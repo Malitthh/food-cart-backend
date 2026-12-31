@@ -861,6 +861,42 @@
     "stock": [52, 20, 18, 17]
   },
   {
+    "name": "Chicken Drumsticks",
+    "description": "With the bone and the skin. Cheap, juicy and hard to overcook.",
+    "image": "chicken-drumsticks",
+    "category": "meat",
+    "farm": "pasture",
+    "unit": "1 kg",
+    "food": "chicken-drumsticks",
+    "packAmount": 1000,
+    "farmCents": 665,
+    "stock": [62, 26, 22, 28]
+  },
+  {
+    "name": "Black Mussels",
+    "description": "Raw, in the shell. Cook them until they open, and leave out those that stay closed.",
+    "image": "mussels",
+    "category": "fish",
+    "farm": "seafood",
+    "unit": "1 kg",
+    "food": "mussels",
+    "packAmount": 1000,
+    "farmCents": 1165,
+    "stock": [20, 12, 14, 0]
+  },
+  {
+    "name": "Whole Squid",
+    "description": "Raw, with the tentacles on. Clean it, cut it into rings and fry it for two minutes.",
+    "image": "squid",
+    "category": "fish",
+    "farm": "seafood",
+    "unit": "500 g",
+    "food": "squid",
+    "packAmount": 500,
+    "farmCents": 1080,
+    "stock": [24, 16, 14, 7]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",

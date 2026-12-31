@@ -65,7 +65,7 @@ export const FOODS = Object.freeze({
   'tuna-steak': food('Tuna steak', 175159, { ...animal, contains: ['fish'] }),
   trout: food('Rainbow trout', 173717, { ...animal, edible: 0.5, contains: ['fish'] }),
   mussels: food('Mussels', 174216, { ...animal, edible: 0.25, contains: ['mollusc'] }),
-  squid: food('Squid', 174223, { ...animal, contains: ['mollusc'] }),
+  squid: food('Squid', 174223, { ...animal, edible: 0.7, contains: ['mollusc'] }),
   'beef-steak': food('Rib eye steak', 173975, animal),
   'chicken-breast': food('Chicken breast', 171077, animal),
   'whole-chicken': food('Whole chicken', 171447, { ...animal, edible: 0.65 }),
