@@ -28,6 +28,7 @@ export function createClient(baseUrl) {
     send,
     get: (path) => send('get', path),
     post: (path, body, headers) => send('post', path, { body, headers }),
+    put: (path, body) => send('put', path, { body }),
     patch: (path, body) => send('patch', path, { body }),
     delete: (path) => send('delete', path),
   };

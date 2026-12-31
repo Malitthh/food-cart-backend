@@ -1,18 +1,21 @@
-# Pipcart API, the back end of the Food Cart project
+# Pipcart API
 
-Pipcart is an online grocery for fresh food in Brisbane, Australia. Customers buy, suppliers offer products, employees deliver, and an admin runs the shop. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
+Pipcart is a marketplace for fresh food around Brisbane, Australia. Farmers publish what they grow, homes and restaurants buy it, and Pipcart stores it in warehouses near the customers and brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
-The hard part of a shop is not showing products. It is what happens when two people buy the last mango or book the last delivery place, when somebody changes the price in their browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
+The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest warehouse has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
 
 The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-frontend).
 
 ## What it can do
 
-- Browse, search and sort the shop, with the average rating of each product
-- Price a basket on the server, choose a delivery time, order, follow the order, cancel it
-- Keep favourites, and review a product after it was delivered
-- Suppliers offer products, employees approve them and move orders to the door
-- The admin sees the sales and decides who has which role
+- **Shop.** Search, sort and review products, with nutrition values for each food
+- **Menus.** Pick dishes, people and portions. The API finds the right packs, tells what to have at home, and compares the cost with a restaurant
+- **Warehouses.** The nearest one delivers. If it lacks something, the customer hears it before ordering and chooses: from the next one, or wait for a transfer. Time and price follow the distance
+- **Farmers** publish products, bring stock, and see what they earned. **Restaurants** buy in bulk
+- **Drivers** get a run with the stops in a good order. **Employees** watch the shelves, approve products and plan runs
+- **The admin** pays the farmers, opens warehouses, reads the sales report and decides who has which role
+
+All products, prices, people and percentages here are made up. Only the nutrition values, suburbs and restaurant prices are real: [their sources](src/data/README.md).
 
 ## What you need
 
@@ -45,33 +48,45 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-Almost 500 tests pass in about ten seconds.
+About a thousand tests pass in one to two minutes.
 
 ## Demo accounts
 
-The password is `Practice-123` for all of them. They exist only in the demo, never on a real server.
+The password is `Practice-123` for all of them. They exist only in the demo, and the demo answers only to your own computer.
 
-| Email                       | Role     |
-| --------------------------- | -------- |
-| `customer@foodcart.example` | customer |
-| `supplier@foodcart.example` | supplier |
-| `employee@foodcart.example` | employee |
-| `admin@foodcart.example`    | admin    |
+| Email                         | Role       |
+| ----------------------------- | ---------- |
+| `customer@foodcart.example`   | customer   |
+| `restaurant@foodcart.example` | restaurant |
+| `farmer@foodcart.example`     | farmer     |
+| `driver@foodcart.example`     | driver     |
+| `employee@foodcart.example`   | employee   |
+| `admin@foodcart.example`      | admin      |
 
 ## Who may do what
 
 Everybody can browse the shop, price a basket, sign up and sign in. The rest needs a permission:
 
-| To do this                           | Permission       | customer | supplier | employee | admin |
-| ------------------------------------ | ---------------- | -------- | -------- | -------- | ----- |
-| Own profile and password             | `profile:own`    | yes      | yes      | yes      | yes   |
-| Buy, own orders, favourites, reviews | `order:buy`      | yes      |          |          |       |
-| Own products and their stock         | `product:own`    |          | yes      |          |       |
-| Approve products, correct any stock  | `product:review` |          |          | yes      | yes   |
-| All orders and the summary           | `order:manage`   |          |          | yes      | yes   |
-| Vehicles                             | `vehicle:manage` |          |          | yes      | yes   |
-| Sales report                         | `report:sales`   |          |          |          | yes   |
-| Users and roles                      | `user:manage`    |          |          |          | yes   |
+| To do this                             | Permission         | customer | restaurant | farmer | driver | employee | admin |
+| -------------------------------------- | ------------------ | -------- | ---------- | ------ | ------ | -------- | ----- |
+| Own profile and password               | `profile:own`      | yes      | yes        | yes    | yes    | yes      | yes   |
+| Close the own account                  | `account:close`    | yes      | yes        |        |        |          |       |
+| Buy, own orders, favourites, reviews   | `order:buy`        | yes      | yes        |        |        |          |       |
+| Pipcart Plus                           | `plus:own`         | yes      |            |        |        |          |       |
+| Business details, for bulk prices      | `business:own`     |          | yes        |        |        |          |       |
+| Own farm page and money earned         | `farm:own`         |          |            | yes    |        |          |       |
+| What stays with Pipcart, and the bonus | `terms:read`       |          |            | yes    |        |          | yes   |
+| Own products, stock and deliveries     | `product:own`      |          |            | yes    |        |          |       |
+| Drive the own runs                     | `run:drive`        |          |            |        | yes    |          |       |
+| Approve products                       | `product:review`   |          |            |        |        | yes      | yes   |
+| All orders and the summary             | `order:manage`     |          |            |        |        | yes      | yes   |
+| Plan runs                              | `run:plan`         |          |            |        |        | yes      | yes   |
+| Shelves and transfers                  | `stock:manage`     |          |            |        |        | yes      | yes   |
+| Vehicles                               | `vehicle:manage`   |          |            |        |        | yes      | yes   |
+| Sales report                           | `report:sales`     |          |            |        |        |          | yes   |
+| Pay farmers                            | `payout:manage`    |          |            |        |        |          | yes   |
+| Open and close warehouses              | `warehouse:manage` |          |            |        |        |          | yes   |
+| Users and roles                        | `user:manage`      |          |            |        |        |          | yes   |
 
 The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test sends every role to every protected endpoint.
 
@@ -91,19 +106,19 @@ Do this before you read code. The commands work in Git Bash, macOS and Linux whi
    curl "http://localhost:5000/api/v1/products?q=strawberry"
    ```
 
-3. Ask what 18 of them cost. Is the delivery free?
+3. Find the warehouse next to you, and copy its `id`:
 
    ```bash
-   curl http://localhost:5000/api/v1/orders/quote -H "Content-Type: application/json" -d '{"items":[{"productId":"ID","quantity":18}]}'
+   curl "http://localhost:5000/api/v1/warehouses/nearest?city=New%20Farm&postalCode=4005"
    ```
 
-4. See when we can come. Choose a time with `"open": true`:
+4. Ask what 18 of them cost at your door. Which ways are there, and is the delivery free?
 
    ```bash
-   curl http://localhost:5000/api/v1/delivery/slots
+   curl http://localhost:5000/api/v1/orders/quote -H "Content-Type: application/json" -d '{"items":[{"productId":"ID","quantity":18}],"to":{"city":"New Farm","postalCode":"4005"}}'
    ```
 
-5. Buy them, with your `day` and `window`. Then send the same command again. How many orders do you have?
+5. Buy them. Take a `day` and `window` with `"open": true` from the last answer. Then send the same command again. How many orders do you have?
 
    ```bash
    curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Example Street","line2":"","city":"New Farm","postalCode":"4005"},"delivery":{"day":"DAY","window":"14-17"}}'
@@ -111,6 +126,11 @@ Do this before you read code. The commands work in Git Bash, macOS and Linux whi
 
 6. Try to cheat: add `,"priceCents":1` after `"quantity":18`, and use a new key.
 7. Try to look at the money: `curl -b cookies.txt http://localhost:5000/api/v1/admin/reports/sales`
+8. Cook for four, and see what a restaurant would take for it:
+
+   ```bash
+   curl http://localhost:5000/api/v1/menus/basket -H "Content-Type: application/json" -d '{"meals":[{"recipeId":"baked-salmon","people":4,"portion":"normal"}]}'
+   ```
 
 For each answer ask: _is this right for the customer, and for the shop?_
 
@@ -120,14 +140,15 @@ All endpoints are described in `docs/openapi.yaml`. Paste the file into the [Swa
 
 ```
 src/access.js        which role may do what
-src/rules/           the business rules: money, order steps, delivery times, approval, shop days
+src/rules/           the business rules: money, distance, warehouses, menus, order steps, shop days
+src/data/            suburbs, nutrition values and recipes, with their sources
 src/schemas/         what input is allowed
 src/routes/          the endpoints: address, permission, input, answer
 src/http/            session cookie, limits, errors, what leaves the server
-src/services/        the work: checkout, approval, reviews, reports
+src/services/        the work: checkout, shelves, transfers, runs, payouts, menus, reports
 src/models/          how the data looks in MongoDB
 src/store/           two databases with one interface: MongoDB, and one in the program for the demo
-src/demo-data/       people, products and four weeks of orders for the demo
+src/demo-data/       people, farms, products and four weeks of orders for the demo
 tests/               rules, API, store, and the repo checking itself
 ```
 
@@ -158,14 +179,25 @@ npm run demo:mongo
 npm run format
 ```
 
-## Run it for real
+## How it keeps data safe
+
+- **Nobody is trusted by default.** A route without a permission stops the server, and an unknown field is refused.
+- **Views, not rows.** Each answer lists its fields. Strangers never see a person, exact stock or what a farmer gets.
+- **Passwords** are stored with scrypt, 12 characters or more, and guessing is limited.
+- **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
+- **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books.
+- **No card numbers.** Customers pay at the door.
+
+What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.
+
+## Run it on your own server
 
 1. Get a MongoDB that runs as a replica set. The free tier of [MongoDB Atlas](https://www.mongodb.com/docs/atlas/getting-started/) does. Checkout needs transactions, and a single MongoDB server has none.
-2. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and `JWT_SECRET`. The file explains each setting.
+2. Copy `.env.example` to `.env` and fill in `DATABASE_URL`. The file explains each setting.
 3. Make the first admin. Add `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `.env`, run `npm run create-admin`, and remove the three lines again.
 4. Start with `npm start`.
 
-With `NODE_ENV=production` the cookie works only over https, and the server refuses to start without a secret of 32 characters.
+With `NODE_ENV=production` the cookie works only over https.
 
 ## Your first change
 
@@ -191,15 +223,15 @@ Red, green, then the description. That is the whole way of working here.
 
 ## Learning path
 
-| Step | Task                                                                                                   | It is good when                                                                            |
-| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 1    | Do "Use it by hand first" and write down each answer you did not expect                                | You can explain every status code you saw                                                  |
-| 2    | In `src/services/orders.js`, remove `stock: { $gte: quantity }` and run the tests                      | You can say which test caught it and what a customer would have suffered. Then put it back |
-| 3    | Do "Your first change"                                                                                 | `npm run check` is green                                                                   |
-| 4    | Add a role `driver` who sees shipped orders and marks them delivered, and nothing else                 | You changed the two tables, and the access test covers your role without a new line        |
-| 5    | Add a smallest order value of $10                                                                      | You tested $9.99 and $10.00, in the quote and in the order                                 |
-| 6    | Let a customer move an order to another delivery time                                                  | The old place is free again, a full time is refused, and two moves at once lose no place   |
-| 7    | Staff can approve a price they have never seen, when the supplier edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
+| Step | Task                                                                                                 | It is good when                                                                            |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1    | Do "Use it by hand first" and write down each answer you did not expect                              | You can explain every status code you saw                                                  |
+| 2    | In `src/services/shelves.js`, remove `quantity: { $gte: quantity }` from `take` and run the tests    | You can say which test caught it and what a customer would have suffered. Then put it back |
+| 3    | Do "Your first change"                                                                               | `npm run check` is green                                                                   |
+| 4    | Add a role `packer` who sees accepted orders and nothing else                                        | You changed the two tables, and the access test covers your role without a new line        |
+| 5    | Add a smallest order value of $10                                                                    | You tested $9.99 and $10.00, in the quote and in the order                                 |
+| 6    | Let a customer move an order to another delivery time                                                | The old place is free again, a full time is refused, and two moves at once lose no place   |
+| 7    | Staff can approve a price they have never seen, when the farmer edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
 
 ## Problems
 

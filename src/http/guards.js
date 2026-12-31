@@ -28,10 +28,12 @@ const address = (req) => ipKeyGenerator(req.ip ?? '');
 const typedEmail = (req) => String(req.body?.email).trim().toLowerCase();
 
 /** Slows down password guessing without locking out people who sign in correctly. */
-export function createLimits({ signupsPerHour }) {
+export function createLimits({ signupsPerHour, requestsPerMinute }) {
   const failures = { windowMs: 15 * MINUTE, skipSuccessfulRequests: true };
   const wrongLogin = { ...failures, requestWasSuccessful: (_req, res) => res.statusCode !== 401 };
   return {
+    // Far more than a person needs, and too little to copy the shop or to keep the server busy.
+    everything: limiter({ windowMs: MINUTE, limit: requestsPerMinute, keyGenerator: address }),
     login: [
       limiter({ ...wrongLogin, limit: 10, keyGenerator: (req) => `${address(req)} ${typedEmail(req)}` }),
       // One password tried on many accounts never reaches the limit above.

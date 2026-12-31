@@ -28,7 +28,7 @@ describe('R3 every role at every protected endpoint', () => {
       const { method, path, access } = route;
       // An empty body and an unknown id: a person who may come in gets 400 or 404, and nothing changes.
       const body = method === 'get' || method === 'delete' ? undefined : {};
-      const { status, error } = await people[who].send(method, path.replace(':id', UNKNOWN_ID), { body });
+      const { status, error } = await people[who].send(method, path.replace(/:\w+/, UNKNOWN_ID), { body });
 
       if (who === 'guest') expect([status, error.code]).toEqual([401, 'NOT_SIGNED_IN']);
       else if (promised[access].includes(who)) expect([200, 204, 400, 404]).toContain(status);

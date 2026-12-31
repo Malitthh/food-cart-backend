@@ -1,28 +1,52 @@
 import { createAccountService } from './accounts.js';
+import { createClosingService } from './closing.js';
 import { createDeliveryService } from './delivery.js';
+import { createFarmService } from './farms.js';
 import { createFavouriteService } from './favourites.js';
+import { createMembershipService } from './memberships.js';
+import { createMenuService } from './menus.js';
 import { createOrderService } from './orders.js';
 import { createPasswords } from './passwords.js';
+import { createPayoutService } from './payouts.js';
 import { createProductService } from './products.js';
 import { createReportService } from './reports.js';
 import { createReviewService } from './reviews.js';
+import { createRunService } from './runs.js';
+import { createShelfService } from './shelves.js';
+import { createTransferService } from './transfers.js';
 import { createUserService } from './users.js';
 import { createVehicleService } from './vehicles.js';
+import { createWarehouseService } from './warehouses.js';
 
 /** Gives every service the parts it needs. */
 export function createServices({ store, clock, passwords = createPasswords() }) {
   const accounts = createAccountService({ store, passwords, clock });
-  const products = createProductService({ store, clock });
+  const shelves = createShelfService({ store, clock });
+  const products = createProductService({ store, shelves, clock });
+  const warehouses = createWarehouseService({ store, shelves });
+  const transfers = createTransferService({ store, shelves, warehouses, clock });
+  const memberships = createMembershipService({ store, clock });
   const delivery = createDeliveryService({ store, clock });
+  const orders = createOrderService({ store, shelves, transfers, memberships, delivery, clock });
+  const payouts = createPayoutService({ store, clock });
   return {
     accounts,
+    closing: createClosingService({ store, passwords }),
+    farms: createFarmService({ store }),
     users: createUserService({ store, accounts }),
     products,
+    menus: createMenuService({ products }),
+    shelves,
+    warehouses,
+    transfers,
+    memberships,
     favourites: createFavouriteService({ store, products }),
     reviews: createReviewService({ store, products, clock }),
     delivery,
-    orders: createOrderService({ store, delivery, clock }),
-    vehicles: createVehicleService({ store }),
-    reports: createReportService({ store, clock }),
+    orders,
+    runs: createRunService({ store, orders, payouts, clock }),
+    payouts,
+    vehicles: createVehicleService({ store, warehouses }),
+    reports: createReportService({ store, shelves, clock }),
   };
 }

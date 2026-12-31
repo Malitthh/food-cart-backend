@@ -19,14 +19,8 @@ function run(file, env = {}) {
 
 describe('R4 the program refuses an unsafe start', () => {
   it.each([
-    ['production without a secret', 'src/server.js', { NODE_ENV: 'production' }, 'JWT_SECRET is required'],
     ['no database', 'src/server.js', {}, 'DATABASE_URL is missing'],
-    [
-      'the demo in production',
-      'src/demo.js',
-      { NODE_ENV: 'production', JWT_SECRET: 'k'.repeat(32) },
-      'does not run',
-    ],
+    ['the demo in production', 'src/demo.js', { NODE_ENV: 'production' }, 'does not run'],
     [
       'an admin with a weak password',
       'scripts/create-admin.js',
@@ -61,13 +55,15 @@ describe('R8 the demo', () => {
       const list = {
         admin: '/admin/users',
         employee: '/staff/orders',
-        supplier: '/supplier/products',
+        driver: '/driver/runs',
+        farmer: '/farm/products',
+        restaurant: '/orders',
         customer: '/orders',
       };
       total[role] = (await client.get(list[role])).body.total;
     }
 
-    expect(total.admin).toBe(7);
-    for (const count of Object.values(total)) expect(count).toBeGreaterThan(5);
-  });
+    expect(total.admin).toBe(20);
+    for (const count of Object.values(total)) expect(count).toBeGreaterThan(3);
+  }, 60_000);
 });

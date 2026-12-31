@@ -1,27 +1,135 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayOf, daysBetween, startOf } from '../../src/rules/days.js';
-import { deliveryFor, totalsFor } from '../../src/rules/money.js';
+import { hoursBefore } from '../../src/rules/delivery.js';
+import { bonusFor, deliveryFor, goodsOf, totalsFor, transferFor } from '../../src/rules/money.js';
 import { ORDER_STATES, canMove } from '../../src/rules/order-states.js';
+import { bulkOffer, shopPrice } from '../../src/rules/prices.js';
 import { statusAfterEdit } from '../../src/rules/products.js';
+import { planHomes } from '../../src/rules/route.js';
+import { findWays, nightsFor } from '../../src/rules/ways.js';
 
 describe('R2 money', () => {
   it.each([
-    ['nothing to deliver', 0, 0],
-    ['one cent of goods', 1, 7_50],
-    ['one cent below the limit', 79_99, 7_50],
-    ['exactly the limit', 80_00, 0],
-    ['one cent above the limit', 80_01, 0],
-  ])('charges the right delivery for %s', (_name, goodsCents, fee) => {
-    expect(deliveryFor(goodsCents)).toBe(fee);
+    ['nothing to deliver', 0, { km: 40 }, 0],
+    ['a home next door', 1, { km: 0 }, 4_90],
+    ['the last km of the start price', 20_00, { km: 10 }, 4_90],
+    ['one km more', 20_00, { km: 11 }, 4_98],
+    ['one cent below the limit', 79_99, { km: 50 }, 8_10],
+    ['exactly the limit', 80_00, { km: 50 }, 0],
+    ['a large order far away: only the km after 50', 80_00, { km: 51 }, 8],
+    ['the farthest home', 20_00, { km: 150 }, 16_10],
+    ['a Plus member one cent below their limit', 39_99, { km: 0, plus: true }, 4_90],
+    ['a Plus member at their limit', 40_00, { km: 0, plus: true }, 0],
+  ])('charges the right delivery for %s', (_name, goodsCents, way, fee) => {
+    expect(deliveryFor(goodsCents, way)).toBe(fee);
   });
 
-  it('adds up lines in cents', () => {
+  it.each([
+    [null, 0],
+    [84, 3_68],
+    [194, 5_88],
+  ])('charges for moving goods over %s km', (km, fee) => {
+    expect(transferFor(km)).toBe(fee);
+  });
+
+  it('adds up everything a customer pays', () => {
     const lines = [
-      { priceCents: 10, quantity: 1 },
-      { priceCents: 20, quantity: 1 },
-      { priceCents: 1_99, quantity: 3 },
+      { priceCents: 10, farmCents: 8, quantity: 1 },
+      { priceCents: 20, farmCents: 15, quantity: 1 },
+      { priceCents: 1_99, farmCents: 1_60, quantity: 3 },
     ];
-    expect(totalsFor(lines)).toEqual({ goodsCents: 6_27, deliveryCents: 7_50, totalCents: 13_77 });
+    expect(goodsOf(lines)).toEqual({ goodsCents: 6_27, farmersCents: 5_03 });
+    expect(totalsFor(6_27, { km: 21, transferKm: 84, plusCents: 9_90 })).toEqual({
+      deliveryCents: 5_78,
+      transferCents: 3_68,
+      plusCents: 9_90,
+      totalCents: 25_63,
+    });
+  });
+
+  it.each([
+    [1_000_00, 0],
+    [1_000_10, 1],
+    [3_000_00, 100_00],
+  ])('gives a farm that earned %i cents a bonus of %i', (earned, bonus) => {
+    expect(bonusFor(earned)).toBe(bonus);
+  });
+
+  it.each([
+    [50, 60],
+    [3_00, 3_60],
+    [4_04, 4_85],
+  ])('puts our share on %i cents for the farmer', (farmCents, priceCents) => {
+    expect(shopPrice(farmCents)).toBe(priceCents);
+  });
+
+  it('takes a smaller share from restaurants', () => {
+    expect(bulkOffer({ from: 10, farmCents: 3_00 }).priceCents).toBe(3_30);
+    expect(bulkOffer(null)).toBeNull();
+  });
+});
+
+describe('R9 the way of the food', () => {
+  const at = (id, lng) => ({ id, name: id, town: id, lat: -27, lng });
+  const home = { lat: -27, lng: 153 };
+  const [near, next, far] = [at('near', 153.1), at('next', 153.5), at('far', 156)];
+  const basket = [
+    { productId: 'milk', quantity: 2 },
+    { productId: 'eggs', quantity: 1 },
+  ];
+  const ways = (stock, warehouses = [far, next, near]) => {
+    const found = findWays(basket, warehouses, home, (id, product) => stock[id]?.[product] ?? 0);
+    return {
+      ...found,
+      ways: found.ways.map(({ kind, warehouse, from }) => [kind, warehouse.id, from?.id ?? null]),
+    };
+  };
+  const full = { milk: 2, eggs: 1 };
+
+  it('is straight from the nearest warehouse when it has everything', () => {
+    expect(ways({ near: full, next: full }).ways).toEqual([['near', 'near', null]]);
+  });
+
+  it('offers the next one, or a transfer of only what is missing', () => {
+    const found = ways({ near: { milk: 2 }, next: full });
+    expect(found.missing).toEqual([{ productId: 'eggs', quantity: 1 }]);
+    expect(found.ways).toEqual([['next', 'next', null], ['transfer', 'near', 'next']]); // prettier-ignore
+  });
+
+  it('brings goods also from a city that is too far for a delivery', () => {
+    expect(ways({ near: { milk: 1 }, far: full }).ways).toEqual([['transfer', 'near', 'far']]);
+  });
+
+  it('never puts one order together from three places', () => {
+    expect(ways({ next: { milk: 2 }, far: { eggs: 1 } }).ways).toEqual([]);
+  });
+
+  it('ends at 150 km', () => {
+    expect(ways({ far: full }, [far])).toEqual({ nearest: null, missing: [], ways: [] });
+  });
+
+  it.each([
+    [null, 0],
+    [7, 1],
+    [150, 1],
+    [151, 2],
+  ])('takes %s km in %i nights', (km, nights) => {
+    expect(nightsFor(km)).toBe(nights);
+  });
+
+  it.each([
+    [0, 2],
+    [50, 2],
+    [51, 4],
+    [100, 4],
+    [150, 6],
+  ])('closes the list for a home %i km away %i hours before', (km, hours) => {
+    expect(hoursBefore(km)).toBe(hours);
+  });
+
+  it('visits the nearest home first, and then the nearest from there', () => {
+    const stops = [at('c', 153.9), at('a', 153.2), at('b', 153.4)];
+    expect(planHomes(near, stops).map(({ id }) => id)).toEqual(['a', 'b', 'c']);
   });
 });
 
@@ -45,13 +153,13 @@ describe('R5 order steps', () => {
 });
 
 describe('R6 approval after an edit', () => {
-  const approved = { status: 'approved', name: 'Banana', unit: '1 kg', priceCents: 100_00 };
+  const approved = { status: 'approved', name: 'Banana', unit: '1 kg', farmCents: 100_00 };
 
   it.each([
-    ['a new price', approved, { priceCents: 100_01 }, 'draft'],
+    ['a new price', approved, { farmCents: 100_01 }, 'draft'],
     ['a smaller unit', approved, { unit: '500 g' }, 'draft'],
     ['a new name', approved, { name: 'Mango' }, 'draft'],
-    ['the same price sent again', approved, { priceCents: 100_00 }, 'approved'],
+    ['the same price sent again', approved, { farmCents: 100_00 }, 'approved'],
     ['a new description', approved, { description: 'Now even fresher' }, 'approved'],
     ['any edit of a rejected one', { ...approved, status: 'rejected' }, { description: 'Better' }, 'draft'],
   ])('%s', (_name, product, changes, status) => {

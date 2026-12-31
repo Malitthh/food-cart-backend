@@ -1,101 +1,124 @@
 import { createHash } from 'node:crypto';
-import { AppError, conflict, notFound } from '../errors.js';
-import { totalsFor } from '../rules/money.js';
+import { conflict, notFound } from '../errors.js';
+import { newCode } from '../rules/codes.js';
+import { addDays, dayOf } from '../rules/days.js';
+import { DELIVERY, freeFrom, totalsFor } from '../rules/money.js';
 import { canMove } from '../rules/order-states.js';
+import { placesFor } from '../rules/space.js';
+import { nightsFor } from '../rules/ways.js';
 import { isDuplicate } from '../store/types.js';
+import { checkQuantities, readBasket, splitItems, wayChanged } from './basket.js';
 import { contains, findPage } from './lists.js';
+import { locateAddress, locateHome } from './locate.js';
+import { plusOf } from './memberships.js';
+import { findMeals } from './menus.js';
 
 const NEWEST_FIRST = Object.freeze({ createdAt: -1 });
-const formatNumber = (value) => `FC-${String(value).padStart(6, '0')}`;
+const WAITING_FOR_RUN = Object.freeze({ status: 'processing', runId: null, arrived: true });
 const fingerprint = (request) => createHash('sha256').update(JSON.stringify(request)).digest('hex');
 const by = (user) => ({ name: user.name, role: user.role });
 
-/** A copy of the product as it is now. Later price changes must not touch old orders. */
-const toLine = (product, quantity) => ({
-  productId: product._id,
-  name: product.name,
-  unit: product.unit,
-  image: product.image,
-  category: product.category,
-  priceCents: product.priceCents,
-  costCents: product.costCents,
-  quantity,
-  lineCents: product.priceCents * quantity,
-});
-
 /** Buying, and the life of an order. Inside a transaction every step waits for the one before: MongoDB needs that. */
-export function createOrderService({ store, delivery, clock }) {
-  async function shopProducts(source, items) {
-    const wanted = { _id: { $in: items.map((item) => item.productId) }, status: 'approved' };
-    const products = await source.products.find(wanted);
-    return new Map(products.map((product) => [String(product._id), product]));
-  }
-
-  function problemWith(product, productId) {
-    if (!product) return { productId, name: 'This product', code: 'NOT_FOR_SALE', available: 0 };
-    return { productId, name: product.name, code: 'OUT_OF_STOCK', available: product.stock };
-  }
-
-  /** Takes every line out of stock, or throws with the full list of what is missing. */
-  async function takeStock(tx, items) {
-    const lines = [];
-    for (const { productId, quantity } of items) {
-      // Check and change are one step. Reading first and saving later would sell the last item twice.
-      const product = await tx.products.update(
-        { _id: productId, status: 'approved', stock: { $gte: quantity } },
-        { $inc: { stock: -quantity, sold: quantity } },
-      );
-      if (product) lines.push(toLine(product, quantity));
+export function createOrderService({ store, shelves, transfers, memberships, delivery, clock }) {
+  /** Takes everything from the shelves, or throws and leaves all of it there. */
+  async function takeGoods(tx, basket, way, { fromHere, fromThere }) {
+    const short = [];
+    for (const item of fromHere) {
+      if (!(await shelves.take(tx, way.warehouse.id, item))) short.push(item.productId);
     }
-    if (lines.length === items.length) return lines;
+    for (const item of fromThere) {
+      if (!(await shelves.take(tx, way.from.id, item))) throw wayChanged();
+    }
+    if (short.length === 0) return;
+    if (way.kind !== 'near') throw wayChanged();
+    const stockOf = await shelves.read(short, tx);
+    const error = basket.shortage(short);
+    for (const item of error.details.items) item.available = stockOf(way.warehouse.id, item.productId);
+    throw error;
+  }
 
-    const taken = new Set(lines.map((line) => String(line.productId)));
-    const missing = items.filter((item) => !taken.has(item.productId));
-    const products = await shopProducts(tx, missing);
-    throw new AppError('OUT_OF_STOCK', 'Some products are not available in this quantity.', {
-      items: missing.map(({ productId }) => {
-        const { name, available } = problemWith(products.get(productId), productId);
-        return { productId, name, available };
-      }),
-    });
+  /** Counts as sold, and makes sure that nobody took the product out of the shop meanwhile. */
+  async function countSold(tx, items) {
+    for (const { productId, quantity } of items) {
+      const forSale = { _id: productId, status: 'approved' };
+      if (!(await tx.products.update(forSale, { $inc: { sold: quantity } }))) throw wayChanged();
+    }
   }
 
   function sameRequest(order, requestHash) {
     if (order.requestHash === requestHash) return order;
-    throw conflict('This order was already sent with a different basket, address or delivery time.');
+    throw conflict('This order was already sent with a different basket, address or delivery.');
+  }
+
+  /** A business gets its invoice from the order, so its name and number must be known before. */
+  function checkBuyer(user) {
+    if (user.role === 'restaurant' && !user.business) throw conflict('Fill in your business details first.');
   }
 
   /** @returns {Promise<{ order: any, created: boolean }>} */
-  async function checkout(user, { items, address, delivery: time }, idempotencyKey) {
-    const requestHash = fingerprint({ items, address, delivery: time });
+  async function checkout(user, request, idempotencyKey) {
+    const { items, delivery: time, reference } = request;
+    const requestHash = fingerprint(request);
     const earlier = { 'customer.id': user._id, idempotencyKey };
     const existing = await store.orders.findOne(earlier);
     if (existing) return { order: sameRequest(existing, requestHash), created: false };
 
-    await delivery.prepare(time);
-    // Outside the transaction, so buyers do not queue for it. A failed checkout leaves a gap, which is harmless.
-    const counter = await store.counters.update({ _id: 'orders' }, { $inc: { value: 1 } });
+    checkBuyer(user);
+    checkQuantities(user, items);
+    const meals = findMeals(request.meals).map(({ recipe, people, portion }) => {
+      return { recipeId: recipe.id, name: recipe.name, meal: recipe.meal, people, portion };
+    });
+    const address = locateAddress(request.address);
+    const places = placesFor(items);
+    const basket = await readBasket({ store, shelves }, items, address);
+    const way = basket.choose(request.way);
+    const { id: warehouseId, km, ...warehouse } = way.warehouse;
+    await delivery.prepare(time, way);
+    const parts = splitItems(items, way, basket.missing);
+    const { lines, ...goods } = basket.linesFor(user);
     const now = clock();
+    const readyDay = way.from && addDays(dayOf(now), nightsFor(way.transferKm));
     try {
       return await store.transaction(async (tx) => {
         const repeated = await tx.orders.findOne(earlier);
         if (repeated) return { order: sameRequest(repeated, requestHash), created: false };
-        const lines = await takeStock(tx, items);
-        await delivery.take(tx, time);
+        await takeGoods(tx, basket, way, parts);
+        await countSold(tx, items);
+        await delivery.take(tx, warehouseId, time, places);
+        const plus = await memberships.pay(tx, user);
+        const fees = { km, transferKm: way.transferKm, plus: plus.counts, plusCents: plus.dueCents };
         const order = await tx.orders.insert({
-          number: formatNumber(counter.value),
+          number: newCode('FC'),
           customer: { id: user._id, name: user.name, email: user.email },
-          items: lines,
-          ...totalsFor(lines),
+          business: user.business,
+          reference,
+          meals,
+          items: lines.map(({ offer: _offer, ...line }) => line),
+          warehouse: { id: warehouseId, ...warehouse },
+          km,
+          from: way.from && { id: way.from.id, name: way.from.name, town: way.from.town },
+          readyDay,
+          arrived: way.from === null,
+          places,
+          ...goods,
+          ...totalsFor(goods.goodsCents, fees),
           address,
           delivery: time,
           status: 'pending',
-          vehicle: null,
+          runId: null,
           history: [{ status: 'pending', at: now, by: by(user) }],
           idempotencyKey,
           requestHash,
           createdAt: now,
         });
+        if (way.from) {
+          const names = new Map(
+            lines.map(({ productId, name, unit }) => [String(productId), { name, unit }]),
+          );
+          const moved = parts.fromThere.map((item) => ({ ...item, ...names.get(item.productId) }));
+          const plan = { way, day: readyDay, items: moved, order };
+          await transfers.planForOrder(tx, plan);
+        }
         return { order, created: true };
       });
     } catch (error) {
@@ -104,39 +127,28 @@ export function createOrderService({ store, delivery, clock }) {
     }
   }
 
-  async function move(tx, order, status, user, changes = {}) {
+  /** The status and the run are part of the search: whoever comes second finds nothing. */
+  async function move(tx, order, status, user) {
     const moved = await tx.orders.update(
-      { _id: order._id, status: order.status },
-      { $set: { status, ...changes }, $push: { history: { status, at: clock(), by: by(user) } } },
+      { _id: order._id, status: order.status, runId: order.runId },
+      { $set: { status }, $push: { history: { status, at: clock(), by: by(user) } } },
     );
     if (!moved) throw conflict('Somebody else changed this order a moment ago. Load it again.');
     return moved;
   }
 
   async function cancel(tx, order, user) {
+    if (order.runId) throw conflict('This order is on a run. Delete the run first.');
     const cancelled = await move(tx, order, 'cancelled', user);
+    const waiting = await transfers.release(tx, order);
     for (const { productId, quantity } of order.items) {
-      await tx.products.update({ _id: productId }, { $inc: { stock: quantity, sold: -quantity } });
+      const here = quantity - (waiting.get(String(productId)) ?? 0);
+      if (here > 0) await shelves.put(tx, order.warehouse.id, { productId, quantity: here });
+      await tx.products.update({ _id: productId }, { $inc: { sold: -quantity } });
     }
-    await delivery.giveBack(tx, order.delivery);
+    await delivery.giveBack(tx, order);
+    await memberships.giveBack(tx, order);
     return cancelled;
-  }
-
-  async function ship(tx, order, user, vehicleId) {
-    const vehicle = await tx.vehicles.update(
-      { _id: vehicleId, status: 'free' },
-      { $set: { status: 'on-delivery' } },
-    );
-    if (!vehicle) {
-      if (await tx.vehicles.findOne({ _id: vehicleId })) throw conflict('This vehicle is not free.');
-      throw notFound('The vehicle');
-    }
-    return move(tx, order, 'shipped', user, { vehicle: { id: vehicle._id, plate: vehicle.plate } });
-  }
-
-  async function deliver(tx, order, user) {
-    await tx.vehicles.update({ _id: order.vehicle.id, status: 'on-delivery' }, { $set: { status: 'free' } });
-    return move(tx, order, 'delivered', user);
   }
 
   const get = async (source, filter) => {
@@ -146,24 +158,54 @@ export function createOrderService({ store, delivery, clock }) {
   };
   const list = (filter, paging) => findPage(store.orders, filter, { ...paging, sort: NEWEST_FIRST });
 
+  /** What the customer may know about the way: who comes, and how many stops are before. Never where those are. */
+  async function withTrip(order) {
+    const run = order.status === 'shipped' && (await store.runs.findOne({ _id: order.runId }));
+    if (!run) return { ...order, trip: null };
+    const own = run.stops.findIndex(
+      ({ kind, orders }) => kind === 'home' && orders.some(({ id }) => String(id) === String(order._id)),
+    );
+    const stopsBefore = run.stops.slice(0, own).filter(({ doneAt }) => !doneAt).length;
+    const [driver] = run.driver.name.split(' ');
+    return { ...order, trip: { driver, plate: run.vehicle.plate, stopsBefore } };
+  }
+
   return {
     checkout,
+    /** For the driver, whose steps are part of a run. */
+    move,
 
-    /** The same numbers as checkout, without buying. */
-    async quote({ items }) {
-      const products = await shopProducts(store, items);
-      const problems = items
-        .filter(({ productId, quantity }) => !(products.get(productId)?.stock >= quantity))
-        .map(({ productId }) => problemWith(products.get(productId), productId));
-      const lines = items
-        .filter(({ productId }) => products.has(productId))
-        .map(({ productId, quantity }) => toLine(products.get(productId), quantity));
-      return { items: lines, ...totalsFor(lines), problems };
+    /** The same numbers as checkout, without buying, for every way there is. */
+    async quote(buyer, { items, to }) {
+      checkQuantities(buyer, items);
+      const home = to && locateHome(to, 'to');
+      const basket = await readBasket({ store, shelves }, items, home);
+      const { lines, goodsCents } = basket.linesFor(buyer);
+      const plus = plusOf(buyer, clock());
+      const problems = basket.problems();
+      const fees = { plus: plus.counts, plusCents: plus.dueCents };
+      const describe = async (way) => ({
+        ...way,
+        ...totalsFor(goodsCents, { km: way.km, transferKm: way.transferKm, ...fees }),
+        days: await delivery.list(way),
+      });
+      return {
+        items: lines,
+        goodsCents,
+        plusCents: plus.dueCents,
+        freeFromCents: freeFrom(plus.counts),
+        freeKm: DELIVERY.freeKm,
+        warehouse: basket.nearest,
+        problem: home && !basket.nearest ? 'TOO_FAR' : null,
+        missing: basket.missingHere(),
+        problems,
+        ways: problems.length > 0 ? [] : await Promise.all(basket.ways.map(describe)),
+      };
     },
 
     listOwn: (user, paging) => list({ 'customer.id': user._id }, paging),
     // Somebody else's order looks the same as one that does not exist.
-    getOwn: (user, id) => get(store, { _id: id, 'customer.id': user._id }),
+    getOwn: async (user, id) => withTrip(await get(store, { _id: id, 'customer.id': user._id })),
 
     cancelOwn: (user, id) =>
       store.transaction(async (tx) => {
@@ -173,25 +215,27 @@ export function createOrderService({ store, delivery, clock }) {
         return cancel(tx, order, user);
       }),
 
-    listAll({ q, status, day, ...paging }) {
+    listAll({ q, status, day, warehouseId, waiting, ...paging }) {
       const text = q && contains(q);
       const found = text && {
-        $or: [{ number: text }, { 'customer.name': text }, { 'customer.email': text }],
+        $or: ['number', 'customer.name', 'customer.email', 'business.name'].map((key) => ({ [key]: text })),
       };
-      return list({ ...found, ...(status && { status }), ...(day && { 'delivery.day': day }) }, paging);
+      const chosen = {
+        ...(status && { status }),
+        ...(day && { 'delivery.day': day }),
+        ...(warehouseId && { 'warehouse.id': warehouseId }),
+      };
+      return list({ $and: [{ ...found }, chosen, waiting ? WAITING_FOR_RUN : {}] }, paging);
     },
     getAny: (id) => get(store, { _id: id }),
 
-    changeStatus: (user, id, { status, vehicleId }) =>
+    changeStatus: (user, id, { status }) =>
       store.transaction(async (tx) => {
         const order = await get(tx, { _id: id });
         if (!canMove(order.status, status)) {
           throw conflict(`An order that is ${order.status} cannot become ${status}.`);
         }
-        if (status === 'cancelled') return cancel(tx, order, user);
-        if (status === 'shipped') return ship(tx, order, user, vehicleId);
-        if (status === 'delivered') return deliver(tx, order, user);
-        return move(tx, order, status, user);
+        return status === 'cancelled' ? cancel(tx, order, user) : move(tx, order, status, user);
       }),
   };
 }

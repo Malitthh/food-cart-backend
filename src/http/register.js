@@ -7,15 +7,15 @@ import { validationError } from './errors.js';
  * One endpoint, described in one place.
  *
  * @typedef {object} Route
- * @property {'get'|'post'|'patch'|'delete'} method
+ * @property {'get'|'post'|'put'|'patch'|'delete'} method
  * @property {string} path
  * @property {string} access a permission from access.js, or 'public'
  * @property {import('zod').ZodType} [body]
  * @property {import('zod').ZodType} [query]
  * @property {import('express').RequestHandler[]} [limits]
  * @property {number} [status] default 200
- * @property {(result: any) => object} [view] shapes a single answer
- * @property {(row: any) => object} [pageOf] shapes each row of a list
+ * @property {(result: any, reader?: any) => object} [view] shapes a single answer for who asks
+ * @property {(row: any, reader?: any) => object} [pageOf] shapes each row of a list
  * @property {(context: { user: any, id: string, body: any, query: any, req: any, res: any }) => Promise<any>} handle
  */
 
@@ -50,9 +50,9 @@ const run = (route) => async (req, res) => {
   res.status(route.status ?? 200);
   const result = await route.handle(context);
   if (res.statusCode === 204) return res.end();
-  if (!route.pageOf) return res.json({ data: route.view ? route.view(result) : result });
+  if (!route.pageOf) return res.json({ data: route.view ? route.view(result, req.user) : result });
   const { rows, page, pageSize, total } = result;
-  return res.json({ data: rows.map(route.pageOf), page, pageSize, total });
+  return res.json({ data: rows.map((row) => route.pageOf(row, req.user)), page, pageSize, total });
 };
 
 /** @param {import('express').Router} router @param {Route[]} routes */

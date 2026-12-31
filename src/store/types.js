@@ -11,7 +11,9 @@
  * @property {(filter: object) => Promise<any | null>} remove
  * @property {(pipeline: object[]) => Promise<any[]>} aggregate
  *
- * @typedef {'users'|'products'|'stockChanges'|'vehicles'|'orders'|'reviews'|'deliverySlots'|'counters'} Name
+ * @typedef {'users'|'sessions'|'farms'|'warehouses'|'products'|'shelves'|'transfers'
+ *   |'stockChanges'|'vehicles'|'orders'|'runs'|'earnings'|'payouts'
+ *   |'reviews'|'deliverySlots'|'counters'} Name
  * @typedef {Record<Name, Collection>} Collections
  *
  * @typedef {Collections & {
@@ -30,12 +32,11 @@ export function duplicateKeyError(fields) {
   return Object.assign(new Error(`Duplicate value for ${fields.join(', ')}`), { code: DUPLICATE_KEY });
 }
 
-/** Rows that must exist before the first request. Safe to run at every start. @param {Store} store */
+/** The row that two admins compete for. Safe to run at every start. @param {Store} store */
 export async function prepareStore(store) {
-  for (const _id of ['orders', 'admins']) {
-    if (await store.counters.findOne({ _id })) continue;
-    await store.counters.insert({ _id, value: 0 }).catch((error) => {
-      if (!isDuplicate(error)) throw error;
-    });
-  }
+  const _id = 'admins';
+  if (await store.counters.findOne({ _id })) return;
+  await store.counters.insert({ _id, value: 0 }).catch((error) => {
+    if (!isDuplicate(error)) throw error;
+  });
 }

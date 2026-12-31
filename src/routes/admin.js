@@ -1,13 +1,30 @@
-import { userView } from '../http/views.js';
+import { memberView, payoutView, userView, warehouseInsideView } from '../http/views.js';
 import * as input from '../schemas/input.js';
 
-export const adminRoutes = ({ users, reports }) => [
+export const adminRoutes = ({ users, payouts, reports, warehouses }) => [
+  {
+    method: 'post',
+    path: '/admin/warehouses',
+    access: 'warehouse:manage',
+    body: input.newWarehouse,
+    status: 201,
+    view: warehouseInsideView,
+    handle: ({ body }) => warehouses.create(body),
+  },
+  {
+    method: 'patch',
+    path: '/admin/warehouses/:id',
+    access: 'warehouse:manage',
+    body: input.warehouseChange,
+    view: warehouseInsideView,
+    handle: ({ id, body }) => warehouses.edit(id, body),
+  },
   {
     method: 'get',
     path: '/admin/users',
     access: 'user:manage',
     query: input.usersQuery,
-    pageOf: userView,
+    pageOf: memberView,
     handle: ({ query }) => users.list(query),
   },
   {
@@ -26,6 +43,15 @@ export const adminRoutes = ({ users, reports }) => [
     body: input.userChange,
     view: userView,
     handle: ({ user, id, body }) => users.edit(user, id, body),
+  },
+  { method: 'get', path: '/admin/payouts', access: 'payout:manage', handle: () => payouts.list() },
+  {
+    method: 'post',
+    path: '/admin/payouts/:id',
+    access: 'payout:manage',
+    status: 201,
+    view: payoutView,
+    handle: ({ user, id }) => payouts.record(user, id),
   },
   {
     method: 'get',

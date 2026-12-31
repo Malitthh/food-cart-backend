@@ -1,4 +1,4 @@
-export const ROLES = Object.freeze(['customer', 'supplier', 'employee', 'admin']);
+export const ROLES = Object.freeze(['customer', 'restaurant', 'farmer', 'driver', 'employee', 'admin']);
 const STAFF = ['employee', 'admin'];
 
 /**
@@ -7,12 +7,22 @@ const STAFF = ['employee', 'admin'];
  */
 export const ACCESS = Object.freeze({
   'profile:own': ROLES,
-  'order:buy': ['customer'],
-  'product:own': ['supplier'],
+  'account:close': ['customer', 'restaurant'],
+  'order:buy': ['customer', 'restaurant'],
+  'plus:own': ['customer'],
+  'business:own': ['restaurant'],
+  'farm:own': ['farmer'],
+  'terms:read': ['farmer', 'admin'],
+  'product:own': ['farmer'],
+  'run:drive': ['driver'],
   'product:review': STAFF,
   'order:manage': STAFF,
+  'run:plan': STAFF,
+  'stock:manage': STAFF,
   'vehicle:manage': STAFF,
   'report:sales': ['admin'],
+  'payout:manage': ['admin'],
+  'warehouse:manage': ['admin'],
   'user:manage': ['admin'],
 });
 

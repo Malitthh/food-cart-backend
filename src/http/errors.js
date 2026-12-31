@@ -22,13 +22,21 @@ function toAppError(error) {
   return null;
 }
 
+const EMAIL = /[^\s"'<>]+@[^\s"'<>]+/g;
+
 /** The last stop for every error. The details of a surprise go to the log, never to the caller. */
 export function errorHandler(log) {
   // Express knows an error handler by its four parameters.
   return (error, req, res, _next) => {
     const known = toAppError(error);
     if (!known)
-      log.error({ message: 'Request failed', method: req.method, path: req.path, stack: error.stack });
+      log.error({
+        message: 'Request failed',
+        // A log is read by more people than the database, so no email of a customer goes in.
+        method: req.method,
+        path: req.path,
+        stack: String(error.stack).replace(EMAIL, '[email]'),
+      });
     const { status, code, message, details } =
       known ?? new AppError('INTERNAL', 'Something went wrong on our side. Please try again.');
     res.status(status).json({ error: { code, message, ...details } });

@@ -26,18 +26,21 @@ async function start() {
   // The demo passwords are in the README, so these accounts must never meet real customers.
   if (settings.production) throw new Error('The demo does not run in production. Use: npm start');
   const config = { ...settings, signupsPerHour: 1000 };
+  // Everybody knows the passwords of the demo, so only this computer may reach it.
+  const host = '127.0.0.1';
 
   const mongo = process.argv.includes('--mongo');
   const store = mongo ? await startMongo() : createMemoryStore();
   const passwords = createPasswords();
   await prepareStore(store);
   await seedDemo({ store, passwords, now: new Date() });
-  const port = await listen({ app: createApp({ store, config, passwords }), store, port: config.port });
+  const app = createApp({ store, config, passwords });
+  const port = await listen({ app, store, port: config.port, host });
 
   console.info(`Pipcart API demo: http://localhost:${port}/api/v1/health`);
   console.info(`Data: ${mongo ? 'MongoDB in memory' : 'in-process store'}, new at every start.`);
   console.info(`Password of every demo account: ${DEMO_PASSWORD}`);
-  for (const [role, email] of Object.entries(DEMO_ACCOUNTS)) console.info(`  ${role.padEnd(9)} ${email}`);
+  for (const [role, email] of Object.entries(DEMO_ACCOUNTS)) console.info(`  ${role.padEnd(10)} ${email}`);
 }
 
 start().catch(stopWithMessage);

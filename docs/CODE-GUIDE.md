@@ -25,8 +25,8 @@ User.create({ name: req.body.name, password: req.body.password, role: req.body.r
 ```
 
 ```js
-// better: the server decides, and the input check refuses the field
-signup: (input) => createUser({ ...input, role: 'customer' }),
+// better: only the doors that are open to everybody, and every other field is refused
+as: z.enum(['customer', 'restaurant', 'farmer']).default('customer'),
 ```
 
 ### 2. Check and change in one step
@@ -42,10 +42,8 @@ req.body.orderItems.forEach(async (item) => {
 
 ```js
 // better: the database lowers the stock only if there is enough
-const product = await tx.products.update(
-  { _id: productId, status: 'approved', stock: { $gte: quantity } },
-  { $inc: { stock: -quantity, sold: quantity } },
-);
+const enough = { productId, warehouseId, quantity: { $gte: quantity } };
+const shelf = await tx.shelves.update(enough, { $inc: { quantity: -quantity } });
 ```
 
 The weak one has a second fault. `forEach` does not wait for `async` work, so the customer hears "success" before anything happened, and also when it fails.
@@ -106,6 +104,20 @@ console.log(candidate_Password);
 // better: only a surprise is logged, and never the input
 log.error({ message: 'Request failed', method: req.method, path: req.path, stack: error.stack });
 ```
+
+### 7. Choose what leaves the server
+
+```js
+// weak: the whole row goes out, with every field that somebody adds next year
+res.status(200).json({ data: { product } });
+```
+
+```js
+// better: a view names each field, and it knows who is reading
+stock: Math.min(product.stock, maxPerLine(reader)),
+```
+
+The exact stock looks harmless. But read it every evening, and you know what a shop sells in a day.
 
 ## Comments
 

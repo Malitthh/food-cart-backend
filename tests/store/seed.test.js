@@ -1,23 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedDemo } from '../../src/demo-data/seed.js';
-import { ORDERS_PER_WINDOW, slotId, startsAt } from '../../src/rules/delivery.js';
-import { totalsFor } from '../../src/rules/money.js';
+import { slotId, startsAt } from '../../src/rules/delivery.js';
+import { goodsOf, totalsFor } from '../../src/rules/money.js';
+import { PLACES_PER_WINDOW, itemsIn } from '../../src/rules/space.js';
+import { nightsFor } from '../../src/rules/ways.js';
 import { cheapPasswords, openStore } from '../support/world.js';
 
 const now = new Date('2026-05-20T04:00:00Z');
 let store;
 let orders;
-beforeEach(async () => {
+// Every test here only reads, so one demo is enough for all.
+beforeAll(async () => {
   store = await openStore();
   await seedDemo({ store, passwords: cheapPasswords, now });
   orders = await store.orders.find({}, { sort: { createdAt: 1 } });
 });
-afterEach(() => store.close());
+afterAll(() => store.close());
 
 describe('R7 the demo data tells a true story', () => {
-  it('has orders that add up, all from the past', () => {
+  it('has orders that add up, all from the past', async () => {
+    const byId = (rows, key) => new Map(rows.map((row) => [String(key(row)), row]));
+    const moved = byId(await store.transfers.find({ order: { $ne: null } }), ({ order }) => order.id);
+    const people = byId(await store.users.find(), ({ _id }) => _id);
     for (const order of orders) {
-      expect(order).toMatchObject(totalsFor(order.items));
+      const transfer = moved.get(String(order._id));
+      const plus = people.get(String(order.customer.id)).plus.active;
+      const way = { km: order.km, transferKm: transfer?.km ?? null, plus, plusCents: order.plusCents };
+      expect(order).toMatchObject({ ...goodsOf(order.items), ...totalsFor(order.goodsCents, way) });
       expect(order.history.at(-1).status).toBe(order.status);
       expect(order.createdAt.getTime()).toBeLessThan(now.getTime());
     }
@@ -31,23 +40,71 @@ describe('R7 the demo data tells a true story', () => {
     }
   });
 
-  it('keeps exactly the vehicles of shipped orders busy', async () => {
+  it('keeps exactly the vehicles of driving runs busy', async () => {
     const busy = (await store.vehicles.find({ status: 'on-delivery' })).map((vehicle) => vehicle.plate);
-    const shipped = orders.filter((order) => order.status === 'shipped').map((order) => order.vehicle.plate);
-    expect(shipped.sort()).toEqual(busy.sort());
+    const driving = (await store.runs.find({ status: 'driving' })).map((run) => run.vehicle.plate);
+    expect(driving.sort()).toEqual(busy.sort());
+    expect(busy).toHaveLength(1);
+  });
+
+  it('has on every shelf what came in minus what went out', async () => {
+    const counted = await store.stockChanges.find();
+    const transfers = await store.transfers.find({ status: 'received' });
+    const planned = await store.transfers.find({ status: 'planned' });
+    const taken = orders.filter((order) => order.status !== 'cancelled');
+    for (const shelf of await store.shelves.find()) {
+      const here = (row) => String(row.id ?? row.warehouseId) === String(shelf.warehouseId);
+      const mine = (row) => String(row.productId) === String(shelf.productId);
+      const sum = (rows) => itemsIn(rows.flatMap(({ items }) => items).filter(mine));
+      const changes = counted.filter((row) => here(row) && mine(row));
+      const moved = itemsIn(
+        planned
+          .filter(({ from }) => here(from))
+          .flatMap(({ items }) => items)
+          .filter(mine),
+      );
+      const late = itemsIn(
+        planned
+          .filter(({ to }) => here(to))
+          .flatMap(({ items }) => items)
+          .filter(mine),
+      );
+      const expected =
+        sum(transfers.filter(({ to }) => here(to))) +
+        changes.reduce((total, { change }) => total + change, 0) -
+        sum(taken.filter(({ warehouse }) => here(warehouse))) -
+        moved +
+        late;
+      expect(shelf.quantity).toBe(expected);
+    }
   });
 
   it('shows every case a visitor should see', async () => {
     const forSale = { status: 'approved' };
     expect(await store.products.count({ ...forSale, stock: 0 })).toBe(1);
-    expect(await store.products.count({ ...forSale, stock: { $gt: 0, $lte: 10 } })).toBe(1);
+    expect(await store.shelves.count({ quantity: 0 })).toBeGreaterThan(4);
     expect(await store.products.count({ status: 'draft' })).toBe(1);
     expect(new Set(orders.map((order) => order.status)).size).toBe(5);
+    expect(new Set(orders.map(({ warehouse }) => warehouse.name)).size).toBe(4);
+    expect(orders.filter(({ plusCents }) => plusCents > 0)).toHaveLength(1);
+    expect(orders.filter(({ business }) => business).length).toBeGreaterThan(5);
+    expect(await store.payouts.count({ bonusCents: { $gt: 0 } })).toBeGreaterThan(0);
   });
 
-  it('gives the next order the next number', async () => {
-    const next = await store.counters.update({ _id: 'orders' }, { $inc: { value: 1 } });
-    expect(orders.at(-1).number).toBe(`FC-${String(next.value - 1).padStart(6, '0')}`);
+  it('has one order that waits for goods, and one farmer on the way', async () => {
+    const [waiting, ...more] = orders.filter(({ arrived }) => !arrived);
+    const [transfer] = await store.transfers.find({ status: 'planned' });
+    expect(more).toEqual([]);
+    expect(String(transfer.order.id)).toBe(String(waiting._id));
+    expect(waiting.delivery.day >= waiting.readyDay).toBe(true);
+    expect(nightsFor(transfer.km)).toBe(1);
+    expect(await store.transfers.count({ 'from.kind': 'farm', status: 'on-the-way' })).toBe(1);
+  });
+
+  it('gives every order a number that does not count', () => {
+    const numbers = orders.map(({ number }) => number);
+    for (const number of numbers) expect(number).toMatch(/^FC-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+    expect(new Set(numbers).size).toBe(orders.length);
   });
 
   it('delivers every finished order inside the time that was chosen', () => {
@@ -62,8 +119,9 @@ describe('R7 the demo data tells a true story', () => {
   it('counts the places that the orders take', async () => {
     const open = orders.filter(({ status }) => status !== 'cancelled');
     for (const { _id, taken } of await store.deliverySlots.find()) {
-      expect(open.filter(({ delivery }) => slotId(delivery) === _id)).toHaveLength(taken);
-      expect(taken).toBeLessThanOrEqual(ORDERS_PER_WINDOW);
+      const own = open.filter(({ warehouse, delivery }) => slotId(warehouse.id, delivery) === _id);
+      expect(own.reduce((sum, { places }) => sum + places, 0)).toBe(taken);
+      expect(taken).toBeLessThanOrEqual(PLACES_PER_WINDOW);
     }
   });
 

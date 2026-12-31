@@ -13,7 +13,7 @@ ajv.addSchema(openapi, 'api');
 const pointer = (parts) => parts.map((part) => part.replaceAll('~', '~0').replaceAll('/', '~1')).join('/');
 const templates = Object.keys(openapi.paths).map((path) => ({
   path,
-  pattern: new RegExp(`^${path.replace('{id}', '[^/]+')}$`),
+  pattern: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`),
 }));
 
 /** An exact address such as /orders/quote wins over /orders/{id}. */

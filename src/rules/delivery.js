@@ -1,12 +1,13 @@
 import { addDays, dayOf, startOf } from './days.js';
+import { DELIVERY } from './money.js';
+import { nightsFor } from './ways.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAYS_TO_CHOOSE = 5;
-const CLOSES_BEFORE = 2 * HOUR;
+const PACK_HOURS = 2;
+const KM_PER_STEP = 50;
 
 export const WINDOWS = Object.freeze(['08-11', '11-14', '14-17', '17-20']);
-/** What two vans and a bike can bring in three hours. */
-export const ORDERS_PER_WINDOW = 8;
 
 /** @typedef {{ day: string, window: string }} DeliveryTime */
 
@@ -14,17 +15,25 @@ export const ORDERS_PER_WINDOW = 8;
 export const startsAt = ({ day, window }) =>
   new Date(startOf(day).getTime() + Number(window.slice(0, 2)) * HOUR);
 
-/** Every time on the list, open or closed. @param {Date} now @returns {DeliveryTime[]} */
-export function timesToChoose(now) {
-  const days = Array.from({ length: DAYS_TO_CHOOSE }, (_, index) => addDays(dayOf(now), index));
+/** The normal way: from the nearest warehouse, which has everything. */
+const NEAR = Object.freeze({ km: 0, transferKm: null });
+
+/** Every time on the list, open or closed. Goods that must move first shift the list by a night or two. */
+export function timesToChoose(now, { transferKm } = NEAR) {
+  const first = nightsFor(transferKm);
+  const days = Array.from({ length: DAYS_TO_CHOOSE }, (_, index) => addDays(dayOf(now), first + index));
   return days.flatMap((day) => WINDOWS.map((window) => ({ day, window })));
 }
 
-/** Two hours before a window starts we begin to pack, so nobody can join any more. */
-export const isOpen = (time, now) => now.getTime() < startsAt(time).getTime() - CLOSES_BEFORE;
+/** Hours to pack and to drive there. A home that is far away needs an earlier start. */
+export const hoursBefore = (km) =>
+  PACK_HOURS * (1 + Math.max(0, Math.ceil((km - DELIVERY.freeKm) / KM_PER_STEP)));
 
-export const isOnTheList = (time, now) =>
-  timesToChoose(now).some(({ day, window }) => day === time.day && window === time.window);
+export const isOpen = (time, now, { km } = NEAR) =>
+  now.getTime() < startsAt(time).getTime() - hoursBefore(km) * HOUR;
 
-/** One row per window in the store. @param {DeliveryTime} time */
-export const slotId = ({ day, window }) => `${day}/${window}`;
+export const isOnTheList = (time, now, way = NEAR) =>
+  timesToChoose(now, way).some(({ day, window }) => day === time.day && window === time.window);
+
+/** One row per warehouse and window in the store. @param {string} warehouseId @param {DeliveryTime} time */
+export const slotId = (warehouseId, { day, window }) => `${warehouseId}/${day}/${window}`;

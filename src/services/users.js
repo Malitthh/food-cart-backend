@@ -15,10 +15,17 @@ export function createUserService({ store, accounts }) {
   }
 
   return {
-    list({ q, role, ...paging }) {
+    async list({ q, role, ...paging }) {
       const text = q && contains(q);
       const filter = { ...(text && { $or: [{ name: text }, { email: text }] }), ...(role && { role }) };
-      return findPage(store.users, filter, { ...paging, sort: { name: 1 } });
+      const found = await findPage(store.users, filter, { ...paging, sort: { name: 1 } });
+      const farms = await store.farms.find({ _id: { $in: found.rows.map(({ _id }) => _id) } });
+      const names = new Map(farms.map((farm) => [String(farm._id), farm.name]));
+      const rows = found.rows.map((user) => {
+        const partner = names.get(String(user._id)) ?? user.business?.name;
+        return { ...user, partner: partner ? { name: partner } : null };
+      });
+      return { ...found, rows };
     },
 
     create: (input) => accounts.createUser(input),

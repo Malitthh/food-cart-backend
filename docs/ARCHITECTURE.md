@@ -28,16 +28,18 @@ The order matters. A person without the right gets 403 before we look at the inp
 
 `src/app.js` puts the parts together. It gets the store, the clock and the log from outside. So a test can move the clock 8 hours, and the demo can use another store.
 
-## Checkout in six steps
+## Checkout, step by step
 
 1. Look for an earlier order with the same `Idempotency-Key`. If there is one, answer with it.
-2. Check that the delivery time is still open, and start a transaction.
-3. For each line, take the stock with one command: _find this product if it is approved and has enough, and lower the stock_. The database does this as one step, so two buyers cannot both get the last item.
-4. If a line fails, throw. The transaction puts everything back, and the answer lists every short line.
-5. Take one place in the delivery time, also with one command: _add one if fewer than eight are taken_. If it is full, the stock goes back too.
-6. Copy names and prices from the products into the order, add the fee, save.
+2. Find the point on the map for the address, and the warehouse that is nearest.
+3. Work out the ways to bring the basket: `near`, or `next` and `transfer` when something is missing there. Take the one the customer chose.
+4. Check that the delivery time is still open for that way, and start a transaction.
+5. For each line, take the stock with one command: _find this shelf if it has enough, and lower it_. The database does this as one step, so two buyers cannot both get the last item.
+6. If a line fails, throw. The transaction puts everything back, and the answer says what changed.
+7. Take the places in the delivery time, also with one command. If it is full, the stock goes back too.
+8. Copy names and prices from the products into the order, add the fees, save. If goods must move first, plan that transfer in the same transaction.
 
-The browser sends ids, quantities, an address and a delivery time. Nothing else counts. Step 1 comes before step 2 on purpose: a repeated order gets its answer, even when its delivery time has closed since.
+The browser sends ids, quantities, an address, a delivery time and the chosen way. Prices, distances and totals never come from it. Step 1 is first on purpose: a repeated order gets its answer, even when its delivery time has closed since.
 
 ## Decisions, and what they cost
 
@@ -45,10 +47,16 @@ The browser sends ids, quantities, an address and a delivery time. Nothing else 
 
 **Transactions need a replica set.** That is more work to set up. In return, a checkout is never half done.
 
-**The session is a signed cookie, not a row in the database.** Every request still loads the account, so a new role or a switched-off account works at once. The cost: logout removes the cookie from the browser, but a stolen copy stays valid for up to 8 hours. A new password ends all sessions.
+**The session is a row in the database, and the cookie is only its key.** The database keeps a hash of that key, so a stolen backup opens no account. Signing out deletes the row, and a copied cookie dies with it. The cost: one more search for every request.
 
 **Limits are counted inside one program.** Two servers would each allow ten wrong logins. Before you run more than one, give `express-rate-limit` a shared store.
 
 **The rating is stored with the product.** Each product keeps the sum and the number of its stars, so a list of 24 products needs no extra search. The cost: a changed review must correct the sum in the same transaction.
 
-**Order numbers may have gaps.** The number is taken before the transaction, so buyers do not wait for each other. A failed checkout leaves a gap.
+**Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
+
+**The shop says less than it knows.** Stock ends at what one buyer may order, delivery times say "2 left" only when it is true, and our share is not public. Farmers and staff see the exact numbers. The cost: two views of one product.
+
+**One order comes from one warehouse.** If the nearest one lacks something, the customer chooses: everything from the next one, or wait until the missing goods are moved. We never send two vans to one door.
+
+**Money for farmers is written down at the door.** Each delivered order makes one row for each farm. A payout marks those rows, and a marked row cannot be paid again.

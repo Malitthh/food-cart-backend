@@ -10,6 +10,7 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 const vehicle = (changes) => ({
+  warehouseId: 'a'.repeat(24),
   plate: 'WP-1',
   make: 'Suzuki',
   model: 'Every',
@@ -44,11 +45,11 @@ describe('R1 the store keeps data whole', () => {
 
   it('loses no step when many writers change one number', async () => {
     const steps = Array.from({ length: 20 }, () =>
-      store.counters.update({ _id: 'orders' }, { $inc: { value: 1 } }),
+      store.counters.update({ _id: 'admins' }, { $inc: { value: 1 } }),
     );
     const values = (await Promise.all(steps)).map((counter) => counter.value);
     expect(new Set(values).size).toBe(20);
-    expect((await store.counters.findOne({ _id: 'orders' })).value).toBe(20);
+    expect((await store.counters.findOne({ _id: 'admins' })).value).toBe(20);
   });
 
   it('refuses a second row with the same unique value', async () => {
@@ -67,8 +68,8 @@ describe('R1 the store keeps data whole', () => {
   });
 
   it('keeps its counters when the server starts again', async () => {
-    await store.counters.update({ _id: 'orders' }, { $inc: { value: 7 } });
+    await store.counters.update({ _id: 'admins' }, { $inc: { value: 7 } });
     await prepareStore(store);
-    expect((await store.counters.findOne({ _id: 'orders' })).value).toBe(7);
+    expect((await store.counters.findOne({ _id: 'admins' })).value).toBe(7);
   });
 });

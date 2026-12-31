@@ -19,11 +19,13 @@ const LARGEST_BODY = '20kb';
  *   clock?: () => Date, log?: Pick<Console, 'error'>, passwords?: object }} parts
  */
 export function createApp({ store, config, clock = () => new Date(), log = console, passwords }) {
-  const sessions = createSessions({ config, clock });
+  const limits = createLimits(config);
+  const sessions = createSessions({ store, config, clock });
   const services = createServices({ store, clock, passwords });
-  const routes = createRoutes({ store, services, sessions, limits: createLimits(config) });
+  const routes = createRoutes({ store, services, sessions, limits });
 
   const api = express.Router();
+  api.use(limits.everything);
   api.use(onlyFromOurPages(config.webOrigins));
   api.use(express.json({ limit: LARGEST_BODY }));
   api.use(cookieParser());

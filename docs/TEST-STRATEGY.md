@@ -5,8 +5,10 @@ What we test in the Pipcart API, why, and what we leave out.
 ## Who depends on it
 
 - **A customer** pays cash at the door. They need the food they ordered, at the price they saw.
-- **A supplier** needs their products, prices and stock to be changed by nobody else.
-- **An employee** needs to know what to pack and which vehicle is free.
+- **A restaurant** plans its menu around the delivery. Late or missing food costs it guests.
+- **A farmer** needs to be paid once, in full, and to be the only one who changes the own products.
+- **A driver** needs the right doors in a good order, and enough room in the van.
+- **An employee** needs to trust what the shelves say.
 - **The admin** decides with the sales report. A wrong number leads to a wrong decision.
 - **The front end** reads the answers. It breaks when a field changes.
 
@@ -14,18 +16,22 @@ What we test in the Pipcart API, why, and what we leave out.
 
 We start from what could hurt these people, then choose tests.
 
-| Risk | What could go wrong                                                     | How bad | How we test it                                                              | Tests                                                                                                                                         |
-| ---- | ----------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1   | Stock is sold twice, lost, or not given back                            | High    | Many buyers at the same moment, repeated requests, a fault half way         | `api/checkout.test.js`, `api/orders.test.js`, `api/products.test.js`, `store/store.test.js`                                                   |
-| R2   | The customer pays a wrong amount                                        | High    | Values around the free delivery limit, prices sent by the browser           | `api/checkout.test.js`, `rules/rules.test.js`                                                                                                 |
-| R3   | Somebody sees or changes what is not theirs                             | High    | Every role at every endpoint, ids of other people, the last admin           | `api/access.test.js`, `api/orders.test.js`, `api/products.test.js`, `api/reviews.test.js`, `api/users.test.js`                                |
-| R4   | A stranger gets into an account, or the server gives away secrets       | High    | Wrong logins, changed tokens, database commands as input, unsafe settings   | `api/accounts.test.js`, `api/protection.test.js`, `api/start.test.js`, `api/users.test.js`, `rules/config.test.js`, `rules/passwords.test.js` |
-| R5   | An order takes a wrong step or gets stuck                               | High    | Every pair of states, one vehicle for two orders                            | `api/orders.test.js`, `api/vehicles.test.js`, `rules/rules.test.js`                                                                           |
-| R6   | The shop shows a product nobody approved, or hides a good one           | Medium  | Approval, edits after approval, filters and pages                           | `api/products.test.js`, `api/reviews.test.js`, `rules/rules.test.js`                                                                          |
-| R7   | The report shows wrong numbers                                          | Medium  | Cancelled orders, midnight in Brisbane, empty days                          | `api/reports.test.js`, `rules/rules.test.js`, `store/seed.test.js`                                                                            |
-| R8   | An answer changes shape and breaks the front end                        | Medium  | Every answer in every API test is compared with `docs/openapi.yaml`         | `api/contract.test.js`, `api/start.test.js`                                                                                                   |
-| R9   | We promise more deliveries than we can bring, or a time that has passed | High    | The last place for two buyers, closed windows, a cancelled order            | `api/delivery.test.js`                                                                                                                        |
-| R10  | A review from somebody who never got the product, or a wrong average    | Medium  | Reviews before and after the delivery, changed reviews, five clicks at once | `api/reviews.test.js`                                                                                                                         |
+| Risk | What could go wrong                                                      | How bad | How we test it                                                                                        | Tests                                                                                                                                         |
+| ---- | ------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1   | Stock is sold twice, lost, or not given back                             | High    | Many buyers at the same moment, repeated requests, a fault half way                                   | `api/checkout.test.js`, `api/orders.test.js`, `api/products.test.js`, `store/store.test.js`                                                   |
+| R2   | Somebody pays a wrong amount                                             | High    | Values around each limit, prices sent by the browser, bulk prices, the fee for Plus                   | `api/checkout.test.js`, `api/money.test.js`, `rules/rules.test.js`                                                                            |
+| R3   | Somebody sees or changes what is not theirs                              | High    | Every role at every endpoint, ids of other people, the last admin                                     | `api/access.test.js`, `api/orders.test.js`, `api/products.test.js`, `api/reviews.test.js`, `api/runs.test.js`, `api/users.test.js`            |
+| R4   | A stranger gets into an account, or the server gives away secrets        | High    | Wrong logins, copied cookies, weak passwords, database commands as input                              | `api/accounts.test.js`, `api/protection.test.js`, `api/start.test.js`, `api/users.test.js`, `rules/config.test.js`, `rules/passwords.test.js` |
+| R5   | An order or a run takes a wrong step or gets stuck                       | High    | Every pair of states, two people who plan the same order                                              | `api/orders.test.js`, `api/runs.test.js`, `api/vehicles.test.js`, `rules/rules.test.js`                                                       |
+| R6   | The shop shows a product nobody approved, or hides a good one            | Medium  | Approval, edits after approval, filters and pages                                                     | `api/products.test.js`, `api/reviews.test.js`, `rules/rules.test.js`                                                                          |
+| R7   | The report shows wrong numbers                                           | Medium  | Cancelled orders, midnight in Brisbane, empty days                                                    | `api/reports.test.js`, `rules/rules.test.js`, `store/seed.test.js`                                                                            |
+| R8   | An answer changes shape and breaks the front end                         | Medium  | Every answer in every API test is compared with the API description                                   | `api/contract.test.js`, `api/start.test.js`                                                                                                   |
+| R9   | We promise more deliveries than we can bring, or a time that has passed  | High    | The last place for two buyers, closed windows, a cancelled order                                      | `api/delivery.test.js`, `rules/rules.test.js`                                                                                                 |
+| R10  | A review from somebody who never got the product, or a wrong average     | Medium  | Reviews before and after the delivery, changed reviews, five clicks at once                           | `api/reviews.test.js`                                                                                                                         |
+| R11  | Data about customers or the business gets out                            | High    | Every public answer is searched for people, margins and exact stock; a closed account leaves no trace | `api/privacy.test.js`                                                                                                                         |
+| R12  | Food comes from the wrong warehouse, late, or at a price nobody was told | High    | The nearest one lacks something, the stock changes meanwhile, a transfer is cancelled                 | `api/stock.test.js`, `api/warehouses.test.js`                                                                                                 |
+| R13  | A farmer is paid twice, too little, or too early                         | High    | Two admins press the button at once, values around the bonus limit                                    | `api/money.test.js`                                                                                                                           |
+| R14  | A recipe buys too little, or a label shows wrong calories                | Medium  | The calories of every food are compared with its fat, protein and carbohydrate                        | `api/menus.test.js`, `rules/menus.test.js`                                                                                                    |
 
 Each group of tests starts with its risk, so you can run one: `npm test -- -t "R1"`. `tests/repo/repo.test.js` fails when a group has no risk, or when the last column is not true.
 
@@ -44,9 +50,9 @@ The API and store tests run on two databases. `npm test` uses the fast one in th
 
 | Technique           | Plain meaning                                    | Example here                                                                              |
 | ------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Boundary values     | Test at the edge, because that is where bugs sit | Goods of $79.99 and $80.00; a password of 7, 8, 72 and 73 letters                         |
+| Boundary values     | Test at the edge, because that is where bugs sit | Goods of $79.99 and $80.00; a password of 11, 12, 128 and 129 letters                     |
 | Equivalence classes | One value from each group that behaves the same  | Quantity as zero, too many, half, text and object                                         |
-| Decision table      | Test each combination of conditions              | Guest and 4 roles × every protected endpoint                                              |
+| Decision table      | Test each combination of conditions              | Guest and 6 roles × every protected endpoint                                              |
 | State change        | Test every step, also the forbidden ones         | All 25 pairs of order states                                                              |
 | Race                | Do two things at the same moment                 | Two buyers for the last item or the last delivery place; two admins who demote each other |
 | Contract check      | The answer has exactly the agreed fields         | `tests/support/contract.js` looks at each answer                                          |
@@ -54,12 +60,12 @@ The API and store tests run on two databases. `npm test` uses the fast one in th
 
 ## Known limits
 
-| What                                                                | Why we accept it now                                                             |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Staff may approve a price that the supplier changed a second before | Rare, and staff see the new price in the list. It is step 6 of the learning path |
-| A stolen cookie works until it is 8 hours old, also after logout    | The cookie is hidden from scripts, and a new password ends all sessions          |
-| Sign-up tells that an email is taken                                | Hiding it needs a working e-mail service, which this project does not have       |
-| There is no "forgot my password"                                    | The same reason. An admin cannot set a password for somebody else either         |
+| What                                                              | Why we accept it now                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Staff may approve a price that the farmer changed a second before | Rare, and staff see the new price in the list. It is in the learning path                   |
+| Sign-up tells that an email is taken                              | Hiding it needs a working e-mail service, which this project does not have                  |
+| Distances are a straight line times 1.3, not the real road        | A route service needs an account. The price is still the same for everybody who lives there |
+| There is no "forgot my password"                                  | The same reason. An admin cannot set a password for somebody else either                    |
 
 ## What we do not test, and why
 

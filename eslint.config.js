@@ -7,7 +7,7 @@ export default [
   js.configs.recommended,
   {
     files: ['**/*.js'],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.node },
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: globals.node },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     plugins: { project: commentRules },
     rules: {

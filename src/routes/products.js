@@ -15,23 +15,24 @@ const shop = ({ products }) => [
     method: 'get',
     path: '/products/:id',
     access: PUBLIC,
+    query: input.oneProductQuery,
     view: productView,
-    handle: ({ id }) => products.getFromShop(id),
+    handle: ({ id, query }) => products.getFromShop(id, query.at),
   },
 ];
 
-const supplier = ({ products }) => [
+const farmer = ({ products }) => [
   {
     method: 'get',
-    path: '/supplier/products',
+    path: '/farm/products',
     access: 'product:own',
-    query: input.supplierProductsQuery,
+    query: input.farmProductsQuery,
     pageOf: productInsideView,
     handle: ({ user, query }) => products.listOwn(user, query),
   },
   {
     method: 'post',
-    path: '/supplier/products',
+    path: '/farm/products',
     access: 'product:own',
     body: input.newProduct,
     status: 201,
@@ -39,8 +40,15 @@ const supplier = ({ products }) => [
     handle: ({ user, body }) => products.create(user, body),
   },
   {
+    method: 'get',
+    path: '/farm/products/:id',
+    access: 'product:own',
+    view: productInsideView,
+    handle: ({ user, id }) => products.getOwn(user, id),
+  },
+  {
     method: 'patch',
-    path: '/supplier/products/:id',
+    path: '/farm/products/:id',
     access: 'product:own',
     body: input.productChange,
     view: productInsideView,
@@ -48,18 +56,10 @@ const supplier = ({ products }) => [
   },
   {
     method: 'delete',
-    path: '/supplier/products/:id',
+    path: '/farm/products/:id',
     access: 'product:own',
     status: 204,
     handle: ({ user, id }) => products.remove(user, id),
-  },
-  {
-    method: 'post',
-    path: '/supplier/products/:id/stock',
-    access: 'product:own',
-    body: input.stockChange,
-    view: productInsideView,
-    handle: ({ user, id, body }) => products.changeOwnStock(user, id, body),
   },
 ];
 
@@ -68,7 +68,7 @@ const staff = ({ products }) => [
     method: 'get',
     path: '/staff/products',
     access: 'product:review',
-    query: input.staffProductsQuery,
+    query: input.farmProductsQuery,
     pageOf: productInsideView,
     handle: ({ query }) => products.listAll(query),
   },
@@ -87,14 +87,6 @@ const staff = ({ products }) => [
     view: productInsideView,
     handle: ({ id, body }) => products.reject(id, body.reason),
   },
-  {
-    method: 'post',
-    path: '/staff/products/:id/stock',
-    access: 'product:review',
-    body: input.stockChange,
-    view: productInsideView,
-    handle: ({ user, id, body }) => products.changeAnyStock(user, id, body),
-  },
 ];
 
-export const productRoutes = (services) => [...shop(services), ...supplier(services), ...staff(services)];
+export const productRoutes = (services) => [...shop(services), ...farmer(services), ...staff(services)];

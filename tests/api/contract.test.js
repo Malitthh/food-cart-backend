@@ -10,7 +10,7 @@ const { routes } = app;
 const described = Object.entries(openapi.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => [`${method} ${path}`, operation]),
 );
-const nameOf = (route) => `${route.method} ${route.path.replace(':id', '{id}')}`;
+const nameOf = (route) => `${route.method} ${route.path.replace(/:(\w+)/, '{$1}')}`;
 const operationOf = (route) => Object.fromEntries(described)[nameOf(route)];
 
 const LENGTHS = ['minLength', 'maxLength', 'minItems', 'maxItems'];

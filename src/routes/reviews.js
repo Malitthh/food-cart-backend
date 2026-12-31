@@ -35,7 +35,7 @@ export const reviewRoutes = ({ reviews, favourites }) => [
     method: 'get',
     path: '/me/favourites',
     access: 'order:buy',
-    view: (products) => products.map(productView),
+    view: (products, reader) => products.map((product) => productView(product, reader)),
     handle: ({ user }) => favourites.list(user),
   },
   {

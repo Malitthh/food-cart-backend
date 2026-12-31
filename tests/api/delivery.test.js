@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORDERS_PER_WINDOW } from '../../src/rules/delivery.js';
+import { PLACES_PER_WINDOW } from '../../src/rules/space.js';
 import { useWorld } from '../support/use-world.js';
 
 // 9:30 on a Friday morning in Brisbane.
@@ -7,11 +7,11 @@ const world = useWorld({ now: '2026-05-01T09:30:00+10:00' });
 const saturday = { day: '2026-05-02', window: '14-17' };
 
 const placesOn = async ({ day, window }) => {
-  const { data: days } = await world.guest().get('/delivery/slots');
+  const { data: days } = await world.guest().get(`/delivery/slots?warehouseId=${world.home.id}`);
   return days.find((entry) => entry.day === day).windows.find((entry) => entry.window === window);
 };
 
-async function fill(product, delivery, count = ORDERS_PER_WINDOW) {
+async function fill(product, delivery, count = PLACES_PER_WINDOW) {
   const customer = await world.as('customer');
   const answers = [];
   for (let order = 0; order < count; order += 1) {
@@ -23,7 +23,7 @@ async function fill(product, delivery, count = ORDERS_PER_WINDOW) {
 
 describe('R9 choosing a delivery time', () => {
   it('offers five days, and closes a window two hours before it starts', async () => {
-    const { data: days } = await world.guest().get('/delivery/slots');
+    const { data: days } = await world.guest().get(`/delivery/slots?warehouseId=${world.home.id}`);
 
     expect(days.map(({ day }) => day)).toEqual([
       '2026-05-01',
@@ -84,7 +84,7 @@ describe('R9 choosing a delivery time', () => {
 describe('R9 no more orders than we can bring', () => {
   it('gives the last place to exactly one of two buyers, and takes no stock from the other', async () => {
     const product = await world.sell({ stock: 20 });
-    await fill(product, saturday, ORDERS_PER_WINDOW - 1);
+    await fill(product, saturday, PLACES_PER_WINDOW - 1);
     const buyers = [await world.as('customer'), await world.as('customer')];
 
     const answers = await Promise.all(
@@ -93,14 +93,24 @@ describe('R9 no more orders than we can bring', () => {
 
     expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
     expect(answers.find(({ status }) => status === 409).error.code).toBe('SLOT_FULL');
-    expect(await world.stockOf(product)).toBe(20 - ORDERS_PER_WINDOW);
+    expect(await world.stockOf(product)).toBe(20 - PLACES_PER_WINDOW);
     expect(await placesOn(saturday)).toEqual({ window: '14-17', left: 0, open: false });
   });
 
   it('takes no place when the stock is too low', async () => {
     const product = await world.sell({ stock: 0 });
     await world.buy(await world.as('customer'), [[product, 1]], { delivery: saturday });
-    expect((await placesOn(saturday)).left).toBe(ORDERS_PER_WINDOW);
+    expect(await world.store.deliverySlots.count({ taken: { $gt: 0 } })).toBe(0);
+  });
+
+  it('says how many places are left only when there are few', async () => {
+    const product = await world.sell();
+    const seen = [(await placesOn(saturday)).left];
+    await fill(product, saturday, PLACES_PER_WINDOW - 3);
+    seen.push((await placesOn(saturday)).left);
+    await fill(product, saturday, 1);
+    seen.push((await placesOn(saturday)).left);
+    expect(seen).toEqual([3, 3, 2]);
   });
 
   it('gives the place back when an order is cancelled', async () => {

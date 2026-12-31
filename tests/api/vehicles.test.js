@@ -7,7 +7,8 @@ const world = useWorld();
 describe('R5 vehicles', () => {
   it('can be added, changed and removed by staff', async () => {
     const employee = await world.as('employee');
-    const { status, data } = await employee.post('/staff/vehicles', vehicleInput({ plate: '582 van' }));
+    const input = vehicleInput({ plate: '582 van', warehouseId: world.home.id });
+    const { status, data } = await employee.post('/staff/vehicles', input);
     expect([status, data.plate, data.status]).toEqual([201, '582 VAN', 'free']);
 
     const path = `/staff/vehicles/${data.id}`;
@@ -20,16 +21,27 @@ describe('R5 vehicles', () => {
     const employee = await world.as('employee');
     const first = await world.addVehicle();
     const second = await world.addVehicle();
-    expect((await employee.post('/staff/vehicles', vehicleInput({ plate: first.plate }))).status).toBe(409);
+    const same = vehicleInput({ plate: first.plate, warehouseId: world.home.id });
+    expect((await employee.post('/staff/vehicles', same)).status).toBe(409);
     expect((await employee.patch(`/staff/vehicles/${second.id}`, { plate: first.plate })).status).toBe(409);
   });
 
-  it('cannot disappear while they carry an order', async () => {
+  it('cannot disappear or move to another city while they are on a run', async () => {
     const product = await world.sell();
     const { data: order } = await world.buy(await world.as('customer'), [[product, 1]]);
-    const { data: shipped } = await world.advance(order, 'processing', 'shipped');
+    await world.advance(order, 'processing');
+    const vehicle = await world.addVehicle();
+    const planned = await world.planRun([order], { vehicle });
     const employee = await world.as('employee');
-    const path = `/staff/vehicles/${shipped.vehicle.id}`;
+    const path = `/staff/vehicles/${vehicle.id}`;
+    const { id: warehouseId } = await world.warehouse({
+      name: 'Gold Coast',
+      town: 'Molendinar',
+      postalCode: '4214',
+    });
+    expect((await employee.delete(path)).status).toBe(409);
+    expect((await employee.patch(path, { warehouseId })).status).toBe(409);
+    await planned.driver.post(`/driver/runs/${planned.run.id}/start`);
 
     expect((await employee.delete(path)).status).toBe(409);
     expect((await employee.patch(path, { status: 'free' })).status).toBe(409);

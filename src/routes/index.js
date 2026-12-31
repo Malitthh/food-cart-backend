@@ -1,10 +1,14 @@
 import { PUBLIC } from '../access.js';
 import { adminRoutes } from './admin.js';
 import { accountRoutes } from './accounts.js';
+import { farmRoutes } from './farms.js';
+import { menuRoutes } from './menus.js';
 import { orderRoutes } from './orders.js';
 import { productRoutes } from './products.js';
 import { reviewRoutes } from './reviews.js';
+import { runRoutes } from './runs.js';
 import { vehicleRoutes } from './vehicles.js';
+import { warehouseRoutes } from './warehouses.js';
 
 /** Every endpoint of the API. The access tests and the check of docs/openapi.yaml walk through this list. */
 export function createRoutes({ store, services, sessions, limits }) {
@@ -20,9 +24,13 @@ export function createRoutes({ store, services, sessions, limits }) {
   return [
     health,
     ...accountRoutes({ ...services, sessions, limits }),
+    ...farmRoutes(services),
     ...productRoutes(services),
+    ...menuRoutes(services),
+    ...warehouseRoutes(services),
     ...reviewRoutes(services),
     ...orderRoutes(services),
+    ...runRoutes(services),
     ...vehicleRoutes(services),
     ...adminRoutes(services),
   ];

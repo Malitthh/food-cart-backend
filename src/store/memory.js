@@ -14,6 +14,14 @@ function deepFreeze(value) {
   return value;
 }
 
+/** Only lists and plain objects are copied. Dates and ids are replaced by an update, never changed. */
+function copyOf(value) {
+  if (Array.isArray(value)) return value.map(copyOf);
+  if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype)
+    return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, copyOf(inner)]));
+}
+
 /** Runs the data through the Mongoose schema, so both stores accept and refuse the same documents. */
 async function toRow(Model, data) {
   const document = new Model(data);
@@ -21,20 +29,29 @@ async function toRow(Model, data) {
   return deepFreeze(document.toObject());
 }
 
-const uniqueKeys = (Model) =>
-  Model.schema
-    .indexes()
-    .filter(([, options]) => options.unique)
-    .map(([fields]) => Object.keys(fields));
+// Asked once, not for every row: Mongoose works through the whole schema each time.
+const UNIQUE = new Map(
+  names.map((name) => [
+    name,
+    [
+      ['_id'],
+      ...models[name].schema
+        .indexes()
+        .filter(([, options]) => options.unique)
+        .map(([fields]) => Object.keys(fields)),
+    ],
+  ]),
+);
 
 const read = (row, path) => String(path.split('.').reduce((value, key) => value?.[key], row));
+const keyOf = (row, fields) => JSON.stringify(fields.map((path) => read(row, path)));
 
-function refuseDuplicates(Model, rows, candidate) {
-  for (const row of rows) {
-    if (String(row._id) === String(candidate._id)) throw duplicateKeyError(['_id']);
-    for (const fields of uniqueKeys(Model)) {
-      if (fields.every((path) => read(row, path) === read(candidate, path))) throw duplicateKeyError(fields);
-    }
+/** `before` is the row that changes. A key that stays the same cannot collide with a new one. */
+function refuseDuplicates(name, rows, candidate, before = null) {
+  for (const fields of UNIQUE.get(name)) {
+    const key = keyOf(candidate, fields);
+    if (before && keyOf(before, fields) === key) continue;
+    if (rows.some((row) => keyOf(row, fields) === key)) throw duplicateKeyError(fields);
   }
 }
 
@@ -56,17 +73,17 @@ function collection(snapshot, name) {
     count: async (filter = {}) => query(filter).find(snapshot[name]).all().length,
     insert: async (data) => {
       const row = await toRow(Model, data);
-      refuseDuplicates(Model, snapshot[name], row);
+      refuseDuplicates(name, snapshot[name], row);
       snapshot[name] = [...snapshot[name], row];
       return row;
     },
     update: async (filter, update) => {
       const row = first(filter);
       if (!row) return null;
-      const copy = new Model(row).toObject();
+      const copy = copyOf(row);
       applyUpdate(copy, update);
       const changed = await toRow(Model, copy);
-      refuseDuplicates(Model, others(row), changed);
+      refuseDuplicates(name, others(row), changed, row);
       snapshot[name] = snapshot[name].map((other) => (other === row ? changed : other));
       return changed;
     },

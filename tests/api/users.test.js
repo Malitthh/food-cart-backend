@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROLES } from '../../src/access.js';
 import { PASSWORD, uniqueEmail } from '../support/data.js';
 import { useWorld } from '../support/use-world.js';
 
@@ -56,7 +57,7 @@ describe('R3 roles are given by an admin', () => {
     expect([status, error.code]).toEqual([403, 'FORBIDDEN']);
   });
 
-  it.each(['customer', 'supplier', 'employee', 'admin'])('can create a %s who can sign in', async (role) => {
+  it.each(ROLES)('can create a %s who can sign in', async (role) => {
     const body = newUser({ role });
     const { status, data } = await (await world.as('admin')).post('/admin/users', body);
     expect([status, data.role]).toEqual([201, role]);
@@ -66,7 +67,7 @@ describe('R3 roles are given by an admin', () => {
 
   it('cannot create the same email twice or an unknown role', async () => {
     const admin = await world.as('admin');
-    const body = newUser({ role: 'supplier' });
+    const body = newUser({ role: 'farmer' });
     await admin.post('/admin/users', body);
     expect((await admin.post('/admin/users', body)).status).toBe(409);
     expect((await admin.post('/admin/users', newUser({ role: 'owner' }))).status).toBe(400);
@@ -88,10 +89,10 @@ describe('R4 a switched-off account', () => {
 describe('R3 the list of accounts', () => {
   it('finds people by role, name and email, without secrets', async () => {
     const admin = await world.as('admin');
-    await admin.post('/admin/users', newUser({ role: 'supplier', name: 'Hillside Farm' }));
+    await admin.post('/admin/users', newUser({ role: 'farmer', name: 'Hillside Farm' }));
     const find = async (query) => (await admin.get(`/admin/users?${query}`)).data;
 
-    expect(await find('role=supplier')).toHaveLength(1);
+    expect(await find('role=farmer')).toHaveLength(1);
     expect(await find('q=hillside')).toHaveLength(1);
     expect(await find(`q=${encodeURIComponent(admin.user.email)}`)).toHaveLength(1);
     expect(JSON.stringify(await find(''))).not.toMatch(/scrypt|passwordHash|sessionVersion/);

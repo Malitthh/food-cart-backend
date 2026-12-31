@@ -5,10 +5,15 @@ info:
   license:
     name: MIT
     identifier: MIT
-  description: |
-    An online grocery for fresh food in Brisbane, Australia. Every field that ends in Cents is a whole number of Australian cents (AUD): 450 is $4.50.
+  description: >
+    An online grocery for fresh food in South East Queensland, Australia. Every
+    field that ends in Cents is a whole number of Australian cents (AUD): 450 is
+    $4.50.
 
-    Every request that changes data is refused when its Origin header is not one of our pages.
+
+    Every request that changes data is refused when its Origin header is not one
+    of our pages.
+
     `x-permission` names the permission in src/access.js.
 servers:
   - url: http://localhost:5000/api/v1
@@ -18,8 +23,11 @@ tags:
   - name: Health
   - name: Account
   - name: Shop
+  - name: Menus
   - name: Orders
-  - name: Supplier
+  - name: Farmer
+  - name: Restaurant
+  - name: Driver
   - name: Staff
   - name: Admin
 paths:
@@ -47,7 +55,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /auth/signup:
     post:
-      summary: Create a customer account and sign in
+      summary: Create an account as a customer, restaurant or farmer, and sign in
       tags:
         - Account
       x-permission: public
@@ -68,13 +76,19 @@ paths:
                   maxLength: 254
                 password:
                   type: string
-                  minLength: 8
-                  maxLength: 72
+                  minLength: 12
+                  maxLength: 128
+                as:
+                  default: customer
+                  type: string
+                  enum:
+                    - customer
+                    - restaurant
+                    - farmer
               required:
                 - name
                 - email
                 - password
-              additionalProperties: false
       responses:
         '201':
           description: Created
@@ -122,7 +136,6 @@ paths:
               required:
                 - email
                 - password
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -232,6 +245,20 @@ paths:
                         postalCode:
                           type: string
                           pattern: ^\d{4}$
+                        pin:
+                          type: object
+                          properties:
+                            lat:
+                              type: number
+                              minimum: -90
+                              maximum: 90
+                            lng:
+                              type: number
+                              minimum: -180
+                              maximum: 180
+                          required:
+                            - lat
+                            - lng
                       required:
                         - name
                         - phone
@@ -239,9 +266,7 @@ paths:
                         - line2
                         - city
                         - postalCode
-                      additionalProperties: false
                     - type: 'null'
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -282,12 +307,11 @@ paths:
                   maxLength: 200
                 next:
                   type: string
-                  minLength: 8
-                  maxLength: 72
+                  minLength: 12
+                  maxLength: 128
               required:
                 - current
                 - next
-              additionalProperties: false
       responses:
         '204':
           description: Done, no content
@@ -299,6 +323,312 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/close:
+    post:
+      summary: Close the own account and forget who it was
+      tags:
+        - Account
+      x-permission: account:close
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+              required:
+                - password
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /places:
+    get:
+      summary: Find a suburb by its name or postcode
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 60
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farms:
+    get:
+      summary: The farms that sell something now
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Farm'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farms/{id}:
+    get:
+      summary: One farm
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Farm'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm:
+    get:
+      summary: My farm, or null before I saved it
+      tags:
+        - Farmer
+      x-permission: farm:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/Farm'
+                      - type: 'null'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    put:
+      summary: Save my farm
+      tags:
+        - Farmer
+      x-permission: farm:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                story:
+                  type: string
+                  minLength: 20
+                  maxLength: 800
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+              required:
+                - name
+                - story
+                - town
+                - postalCode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Farm'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/earnings:
+    get:
+      summary: What I earned, and what was paid
+      tags:
+        - Farmer
+      x-permission: farm:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Earnings'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /business:
+    get:
+      summary: My business, or null before I saved it
+      tags:
+        - Restaurant
+      x-permission: business:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/Business'
+                      - type: 'null'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    put:
+      summary: Save my business. The ABN must have a correct check number
+      tags:
+        - Restaurant
+      x-permission: business:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                abn:
+                  type: string
+              required:
+                - name
+                - abn
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Business'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/Internal'
   /products:
@@ -322,8 +652,16 @@ paths:
               - fruit
               - vegetables
               - berries
+              - fish
+              - meat
               - dairy-eggs
-              - rice-grains
+              - grains-flour
+              - spices
+        - name: farm
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
         - name: sort
           in: query
           schema:
@@ -339,6 +677,11 @@ paths:
           schema:
             type: string
             const: 'true'
+        - name: at
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -378,6 +721,11 @@ paths:
       security: []
       parameters:
         - $ref: '#/components/parameters/Id'
+        - name: at
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
       responses:
         '200':
           description: OK
@@ -391,8 +739,622 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Invalid'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/products:
+    get:
+      summary: The own products
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - approved
+              - rejected
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductInside'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Offer a new product; it starts as a draft
+      tags:
+        - Farmer
+      x-permission: product:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - fish
+                    - meat
+                    - dairy-eggs
+                    - grains-flour
+                    - spices
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                farmCents:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000000
+                bulk:
+                  default: null
+                  anyOf:
+                    - type: object
+                      properties:
+                        from:
+                          type: integer
+                          minimum: 5
+                          maximum: 500
+                        farmCents:
+                          type: integer
+                          minimum: 50
+                          maximum: 1000000
+                      required:
+                        - from
+                        - farmCents
+                    - type: 'null'
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  default: basket
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+                food:
+                  default: null
+                  anyOf:
+                    - type: string
+                      enum:
+                        - banana
+                        - apple
+                        - mango
+                        - pineapple
+                        - watermelon
+                        - coconut-water
+                        - avocado
+                        - orange
+                        - lemon
+                        - lime
+                        - kiwi
+                        - pear
+                        - peach
+                        - carrot
+                        - tomato
+                        - broccoli
+                        - eggplant
+                        - onion
+                        - kale
+                        - sweet-potato
+                        - sweet-corn
+                        - mushroom
+                        - potato
+                        - capsicum
+                        - cucumber
+                        - pumpkin
+                        - garlic
+                        - lettuce
+                        - strawberry
+                        - blueberry
+                        - grapes
+                        - raspberry
+                        - salmon
+                        - prawns
+                        - snapper
+                        - cod
+                        - beef-steak
+                        - chicken-breast
+                        - lamb-chops
+                        - beef-mince
+                        - egg
+                        - milk
+                        - butter
+                        - cheddar
+                        - yoghurt
+                        - brown-rice
+                        - bread
+                        - oats
+                        - flour
+                        - wholemeal-flour
+                        - cinnamon
+                        - turmeric
+                        - paprika
+                        - cumin
+                        - black-pepper
+                        - curry-powder
+                    - type: 'null'
+                packAmount:
+                  default: null
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 50000
+                    - type: 'null'
+              required:
+                - name
+                - description
+                - category
+                - unit
+                - farmCents
+                - lowStockAt
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/products/{id}:
+    get:
+      summary: One of my products
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    patch:
+      summary: Edit an own product; a new name, unit or price needs approval again
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - fish
+                    - meat
+                    - dairy-eggs
+                    - grains-flour
+                    - spices
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                farmCents:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000000
+                bulk:
+                  anyOf:
+                    - type: object
+                      properties:
+                        from:
+                          type: integer
+                          minimum: 5
+                          maximum: 500
+                        farmCents:
+                          type: integer
+                          minimum: 50
+                          maximum: 1000000
+                      required:
+                        - from
+                        - farmCents
+                    - type: 'null'
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+                food:
+                  anyOf:
+                    - type: string
+                      enum:
+                        - banana
+                        - apple
+                        - mango
+                        - pineapple
+                        - watermelon
+                        - coconut-water
+                        - avocado
+                        - orange
+                        - lemon
+                        - lime
+                        - kiwi
+                        - pear
+                        - peach
+                        - carrot
+                        - tomato
+                        - broccoli
+                        - eggplant
+                        - onion
+                        - kale
+                        - sweet-potato
+                        - sweet-corn
+                        - mushroom
+                        - potato
+                        - capsicum
+                        - cucumber
+                        - pumpkin
+                        - garlic
+                        - lettuce
+                        - strawberry
+                        - blueberry
+                        - grapes
+                        - raspberry
+                        - salmon
+                        - prawns
+                        - snapper
+                        - cod
+                        - beef-steak
+                        - chicken-breast
+                        - lamb-chops
+                        - beef-mince
+                        - egg
+                        - milk
+                        - butter
+                        - cheddar
+                        - yoghurt
+                        - brown-rice
+                        - bread
+                        - oats
+                        - flour
+                        - wholemeal-flour
+                        - cinnamon
+                        - turmeric
+                        - paprika
+                        - cumin
+                        - black-pepper
+                        - curry-powder
+                    - type: 'null'
+                packAmount:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 50000
+                    - type: 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Delete an own draft or rejected product
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products:
+    get:
+      summary: All products
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - approved
+              - rejected
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductInside'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/approve:
+    post:
+      summary: Put a product in the shop
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/reject:
+    post:
+      summary: Refuse a product, or take it out of the shop
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - reason
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/stock:
+    post:
+      summary: Correct what lies on a shelf
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                warehouseId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                change:
+                  type: integer
+                  minimum: -100000
+                  maximum: 100000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - warehouseId
+                - change
+                - reason
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
   /products/{id}/reviews:
@@ -461,7 +1423,6 @@ paths:
               required:
                 - stars
                 - text
-              additionalProperties: false
       responses:
         '200':
           description: Changed
@@ -606,492 +1567,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/Internal'
-  /supplier/products:
-    get:
-      summary: The own products
-      tags:
-        - Supplier
-      x-permission: product:own
-      parameters:
-        - name: q
-          in: query
-          schema:
-            type: string
-            maxLength: 100
-        - name: status
-          in: query
-          schema:
-            type: string
-            enum:
-              - draft
-              - approved
-              - rejected
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PageSize'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                  - page
-                  - pageSize
-                  - total
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ProductInside'
-                  page:
-                    type: integer
-                  pageSize:
-                    type: integer
-                  total:
-                    type: integer
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/Internal'
-    post:
-      summary: Offer a new product; it starts as a draft
-      tags:
-        - Supplier
-      x-permission: product:own
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  minLength: 3
-                  maxLength: 60
-                description:
-                  type: string
-                  minLength: 10
-                  maxLength: 500
-                category:
-                  type: string
-                  enum:
-                    - fruit
-                    - vegetables
-                    - berries
-                    - dairy-eggs
-                    - rice-grains
-                unit:
-                  type: string
-                  minLength: 1
-                  maxLength: 20
-                priceCents:
-                  type: integer
-                  minimum: 100
-                  maximum: 100000000
-                costCents:
-                  type: integer
-                  minimum: 0
-                  maximum: 100000000
-                lowStockAt:
-                  type: integer
-                  minimum: 0
-                  maximum: 100000
-                image:
-                  default: basket
-                  type: string
-                  pattern: ^[a-z-]{2,30}$
-                stock:
-                  type: integer
-                  minimum: 0
-                  maximum: 100000
-              required:
-                - name
-                - description
-                - category
-                - unit
-                - priceCents
-                - costCents
-                - lowStockAt
-                - stock
-              additionalProperties: false
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /supplier/products/{id}:
-    patch:
-      summary: Edit an own product; a new name, unit or price needs approval again
-      tags:
-        - Supplier
-      x-permission: product:own
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  minLength: 3
-                  maxLength: 60
-                description:
-                  type: string
-                  minLength: 10
-                  maxLength: 500
-                category:
-                  type: string
-                  enum:
-                    - fruit
-                    - vegetables
-                    - berries
-                    - dairy-eggs
-                    - rice-grains
-                unit:
-                  type: string
-                  minLength: 1
-                  maxLength: 20
-                priceCents:
-                  type: integer
-                  minimum: 100
-                  maximum: 100000000
-                costCents:
-                  type: integer
-                  minimum: 0
-                  maximum: 100000000
-                lowStockAt:
-                  type: integer
-                  minimum: 0
-                  maximum: 100000
-                image:
-                  type: string
-                  pattern: ^[a-z-]{2,30}$
-              additionalProperties: false
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-    delete:
-      summary: Delete an own draft or rejected product
-      tags:
-        - Supplier
-      x-permission: product:own
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      responses:
-        '204':
-          description: Done, no content
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /supplier/products/{id}/stock:
-    post:
-      summary: Add to or take from the own stock
-      tags:
-        - Supplier
-      x-permission: product:own
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                change:
-                  type: integer
-                  minimum: -100000
-                  maximum: 100000
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 200
-              required:
-                - change
-                - reason
-              additionalProperties: false
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /staff/products:
-    get:
-      summary: All products
-      tags:
-        - Staff
-      x-permission: product:review
-      parameters:
-        - name: q
-          in: query
-          schema:
-            type: string
-            maxLength: 100
-        - name: status
-          in: query
-          schema:
-            type: string
-            enum:
-              - draft
-              - approved
-              - rejected
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PageSize'
-        - name: lowStock
-          in: query
-          schema:
-            type: string
-            const: 'true'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                  - page
-                  - pageSize
-                  - total
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ProductInside'
-                  page:
-                    type: integer
-                  pageSize:
-                    type: integer
-                  total:
-                    type: integer
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /staff/products/{id}/approve:
-    post:
-      summary: Put a product in the shop
-      tags:
-        - Staff
-      x-permission: product:review
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /staff/products/{id}/reject:
-    post:
-      summary: Refuse a product, or take it out of the shop
-      tags:
-        - Staff
-      x-permission: product:review
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 200
-              required:
-                - reason
-              additionalProperties: false
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /staff/products/{id}/stock:
-    post:
-      summary: Correct the stock of any product
-      tags:
-        - Staff
-      x-permission: product:review
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                change:
-                  type: integer
-                  minimum: -100000
-                  maximum: 100000
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 200
-              required:
-                - change
-                - reason
-              additionalProperties: false
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/ProductInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
   /delivery/slots:
     get:
-      summary: Delivery times for today and the next four days
-      description: A window closes two hours before it starts. `open` is false when it is closed or full.
+      summary: Delivery times of five days, with the places that are left
+      description: A window closes two hours before it starts. `open` is false when it
+        is closed or full.
       tags:
         - Orders
       x-permission: public
       security: []
+      parameters:
+        - name: warehouseId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
       responses:
         '200':
           description: OK
@@ -1109,6 +1600,10 @@ paths:
                     maxItems: 5
                     items:
                       $ref: '#/components/schemas/DeliveryDay'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/Internal'
   /orders:
@@ -1139,11 +1634,10 @@ paths:
                       quantity:
                         type: integer
                         minimum: 1
-                        maximum: 50
+                        maximum: 500
                     required:
                       - productId
                       - quantity
-                    additionalProperties: false
                 address:
                   type: object
                   properties:
@@ -1169,6 +1663,20 @@ paths:
                     postalCode:
                       type: string
                       pattern: ^\d{4}$
+                    pin:
+                      type: object
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -90
+                          maximum: 90
+                        lng:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                        - lat
+                        - lng
                   required:
                     - name
                     - phone
@@ -1176,13 +1684,13 @@ paths:
                     - line2
                     - city
                     - postalCode
-                  additionalProperties: false
                 delivery:
                   type: object
                   properties:
                     day:
                       type: string
                       format: date
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
                     window:
                       type: string
                       enum:
@@ -1193,12 +1701,63 @@ paths:
                   required:
                     - day
                     - window
-                  additionalProperties: false
+                way:
+                  default: null
+                  anyOf:
+                    - type: object
+                      properties:
+                        kind:
+                          type: string
+                          enum:
+                            - near
+                            - next
+                            - transfer
+                        warehouseId:
+                          type: string
+                          pattern: ^[0-9a-f]{24}$
+                        fromId:
+                          anyOf:
+                            - type: string
+                              pattern: ^[0-9a-f]{24}$
+                            - type: 'null'
+                      required:
+                        - kind
+                        - warehouseId
+                        - fromId
+                    - type: 'null'
+                reference:
+                  default: ''
+                  type: string
+                  minLength: 0
+                  maxLength: 40
+                meals:
+                  default: []
+                  maxItems: 12
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      recipeId:
+                        type: string
+                        pattern: ^[a-z-]{3,40}$
+                      people:
+                        type: integer
+                        minimum: 1
+                        maximum: 20
+                      portion:
+                        type: string
+                        enum:
+                          - small
+                          - normal
+                          - large
+                    required:
+                      - recipeId
+                      - people
+                      - portion
               required:
                 - items
                 - address
                 - delivery
-              additionalProperties: false
       responses:
         '200':
           description: 'This key was used before: the first order again'
@@ -1301,14 +1860,39 @@ paths:
                       quantity:
                         type: integer
                         minimum: 1
-                        maximum: 50
+                        maximum: 500
                     required:
                       - productId
                       - quantity
-                    additionalProperties: false
+                to:
+                  type: object
+                  properties:
+                    city:
+                      type: string
+                      minLength: 2
+                      maxLength: 60
+                    postalCode:
+                      type: string
+                      pattern: ^\d{4}$
+                    pin:
+                      type: object
+                      properties:
+                        lat:
+                          type: number
+                          minimum: -90
+                          maximum: 90
+                        lng:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                      required:
+                        - lat
+                        - lng
+                  required:
+                    - city
+                    - postalCode
               required:
                 - items
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -1414,10 +1998,20 @@ paths:
               - cancelled
         - name: day
           in: query
-          description: The delivery day
           schema:
             type: string
             format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: waiting
+          in: query
+          schema:
+            type: string
+            const: 'true'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1483,7 +2077,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /staff/orders/{id}/status:
     post:
-      summary: Move an order one step; shipped needs a free vehicle
+      summary: Accept or cancel an order. The other steps belong to the driver
       tags:
         - Staff
       x-permission: order:manage
@@ -1499,17 +2093,10 @@ paths:
                 status:
                   type: string
                   enum:
-                    - pending
                     - processing
-                    - shipped
-                    - delivered
                     - cancelled
-                vehicleId:
-                  type: string
-                  pattern: ^[0-9a-f]{24}$
               required:
                 - status
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -1541,6 +2128,12 @@ paths:
       tags:
         - Staff
       x-permission: order:manage
+      parameters:
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
       responses:
         '200':
           description: OK
@@ -1554,10 +2147,381 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/Summary'
+        '400':
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/NotSignedIn'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/drivers:
+    get:
+      summary: Everybody who can drive a run
+      tags:
+        - Staff
+      x-permission: run:plan
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Driver'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/runs:
+    get:
+      summary: All runs, the latest first
+      tags:
+        - Staff
+      x-permission: run:plan
+      parameters:
+        - name: day
+          in: query
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - planned
+              - driving
+              - done
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Run'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: 'Plan a run: one driver, one vehicle, one delivery time'
+      tags:
+        - Staff
+      x-permission: run:plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                day:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                window:
+                  type: string
+                  enum:
+                    - 08-11
+                    - 11-14
+                    - 14-17
+                    - 17-20
+                driverId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                vehicleId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                orderIds:
+                  minItems: 1
+                  maxItems: 16
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[0-9a-f]{24}$
+              required:
+                - day
+                - window
+                - driverId
+                - vehicleId
+                - orderIds
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/runs/{id}:
+    get:
+      summary: One run
+      tags:
+        - Staff
+      x-permission: run:plan
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Delete a run that has not started
+      tags:
+        - Staff
+      x-permission: run:plan
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/runs:
+    get:
+      summary: My runs, the latest first
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - name: day
+          in: query
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - planned
+              - driving
+              - done
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Run'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/runs/{id}:
+    get:
+      summary: One of my runs
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/runs/{id}/start:
+    post:
+      summary: Start the run on its day
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/runs/{id}/stops:
+    post:
+      summary: This stop is done. The orders follow by themselves
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stop:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
+              required:
+                - stop
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
   /staff/vehicles:
@@ -1575,8 +2539,13 @@ paths:
               - free
               - on-delivery
               - off-road
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
         - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/VehiclePageSize'
       responses:
         '200':
           description: OK
@@ -1621,6 +2590,9 @@ paths:
             schema:
               type: object
               properties:
+                warehouseId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
                 plate:
                   type: string
                   minLength: 4
@@ -1640,11 +2612,11 @@ paths:
                     - van
                     - lorry
               required:
+                - warehouseId
                 - plate
                 - make
                 - model
                 - type
-              additionalProperties: false
       responses:
         '201':
           description: Created
@@ -1664,6 +2636,8 @@ paths:
           $ref: '#/components/responses/NotSignedIn'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '500':
@@ -1683,6 +2657,9 @@ paths:
             schema:
               type: object
               properties:
+                warehouseId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
                 plate:
                   type: string
                   minLength: 4
@@ -1706,7 +2683,6 @@ paths:
                   enum:
                     - free
                     - off-road
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -1772,7 +2748,9 @@ paths:
             type: string
             enum:
               - customer
-              - supplier
+              - restaurant
+              - farmer
+              - driver
               - employee
               - admin
         - $ref: '#/components/parameters/Page'
@@ -1794,7 +2772,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/User'
+                      $ref: '#/components/schemas/Member'
                   page:
                     type: integer
                   pageSize:
@@ -1830,13 +2808,15 @@ paths:
                   maxLength: 254
                 password:
                   type: string
-                  minLength: 8
-                  maxLength: 72
+                  minLength: 12
+                  maxLength: 128
                 role:
                   type: string
                   enum:
                     - customer
-                    - supplier
+                    - restaurant
+                    - farmer
+                    - driver
                     - employee
                     - admin
                 phone:
@@ -1848,7 +2828,6 @@ paths:
                 - email
                 - password
                 - role
-              additionalProperties: false
       responses:
         '201':
           description: Created
@@ -1898,12 +2877,13 @@ paths:
                   type: string
                   enum:
                     - customer
-                    - supplier
+                    - restaurant
+                    - farmer
+                    - driver
                     - employee
                     - admin
                 active:
                   type: boolean
-              additionalProperties: false
       responses:
         '200':
           description: OK
@@ -1929,6 +2909,64 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
+  /admin/payouts:
+    get:
+      summary: Farms that wait for money
+      tags:
+        - Admin
+      x-permission: payout:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UnpaidFarm'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/payouts/{id}:
+    post:
+      summary: Write down that everything unpaid was paid to this farm
+      tags:
+        - Admin
+      x-permission: payout:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Payout'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
   /admin/reports/sales:
     get:
       summary: Income, cost and best sellers of a period
@@ -1941,11 +2979,13 @@ paths:
           schema:
             type: string
             format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
         - name: to
           in: query
           schema:
             type: string
             format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
       responses:
         '200':
           description: OK
@@ -1965,6 +3005,1009 @@ paths:
           $ref: '#/components/responses/NotSignedIn'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/plus:
+    put:
+      summary: Join or leave Pipcart Plus
+      tags:
+        - Account
+      x-permission: plus:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active:
+                  type: boolean
+              required:
+                - active
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /prices:
+    get:
+      summary: What delivery, Plus and a transfer cost
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Prices'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /terms:
+    get:
+      summary: What stays with Pipcart, and the bonus for farmers
+      tags:
+        - Shop
+      x-permission: terms:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Terms'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /warehouses:
+    get:
+      summary: The open warehouses
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Warehouse'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /warehouses/nearest:
+    get:
+      summary: The warehouse that serves a suburb
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 60
+        - name: postalCode
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Nearest'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/stock:
+    get:
+      summary: What is left of the own products, by warehouse
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - low
+              - empty
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Shelf'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/deliveries:
+    get:
+      summary: The own deliveries to our warehouses
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - planned
+              - on-the-way
+              - received
+              - cancelled
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum:
+              - farm
+              - warehouse
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transfer'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Tell us what you bring, and when
+      tags:
+        - Farmer
+      x-permission: product:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                warehouseId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                day:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                items:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        pattern: ^[0-9a-f]{24}$
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 100000
+                    required:
+                      - productId
+                      - quantity
+              required:
+                - warehouseId
+                - day
+                - items
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/deliveries/{id}/cancel:
+    post:
+      summary: Call off a delivery that has not arrived
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/warehouses:
+    get:
+      summary: Every warehouse with its stock, orders and transfers
+      tags:
+        - Staff
+      x-permission: stock:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WarehouseWatch'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/stock:
+    get:
+      summary: The shelves, the emptiest first
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - low
+              - empty
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Shelf'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/transfers:
+    get:
+      summary: Goods on the move
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - name: warehouseId
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - planned
+              - on-the-way
+              - received
+              - cancelled
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum:
+              - farm
+              - warehouse
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transfer'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Move stock from one warehouse to another
+      tags:
+        - Staff
+      x-permission: stock:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                toId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                items:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        pattern: ^[0-9a-f]{24}$
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 100000
+                    required:
+                      - productId
+                      - quantity
+              required:
+                - fromId
+                - toId
+                - items
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/transfers/{id}/send:
+    post:
+      summary: The truck leaves
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/transfers/{id}/receive:
+    post:
+      summary: Count what arrived and put it on the shelves
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        pattern: ^[0-9a-f]{24}$
+                      quantity:
+                        type: integer
+                        minimum: 0
+                        maximum: 100000
+                    required:
+                      - productId
+                      - quantity
+              required:
+                - items
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/transfers/{id}/cancel:
+    post:
+      summary: Call off a transfer that has not left
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/warehouses:
+    post:
+      summary: Open a warehouse in another city
+      tags:
+        - Admin
+      x-permission: warehouse:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                line1:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+              required:
+                - name
+                - line1
+                - phone
+                - town
+                - postalCode
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WarehouseInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/warehouses/{id}:
+    patch:
+      summary: Change or close a warehouse
+      tags:
+        - Admin
+      x-permission: warehouse:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                line1:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WarehouseInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /foods:
+    get:
+      summary: The foods with a known label, for the form of a farmer
+      tags:
+        - Menus
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Food'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /recipes:
+    get:
+      summary: The dishes for breakfast, lunch and dinner
+      tags:
+        - Menus
+      x-permission: public
+      security: []
+      parameters:
+        - name: meal
+          in: query
+          schema:
+            type: string
+            enum:
+              - breakfast
+              - lunch
+              - dinner
+        - name: vegetarian
+          in: query
+          schema:
+            type: string
+            const: 'true'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecipeInList'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /recipes/{name}:
+    get:
+      summary: One dish for this many people
+      tags:
+        - Menus
+      x-permission: public
+      security: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: people
+          in: query
+          schema:
+            type: string
+            pattern: ^\d{1,6}$
+        - name: portion
+          in: query
+          schema:
+            default: normal
+            type: string
+            enum:
+              - small
+              - normal
+              - large
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /menus/basket:
+    post:
+      summary: The packs that these dishes need
+      tags:
+        - Menus
+      x-permission: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meals:
+                  minItems: 1
+                  maxItems: 12
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      recipeId:
+                        type: string
+                        pattern: ^[a-z-]{3,40}$
+                      people:
+                        type: integer
+                        minimum: 1
+                        maximum: 20
+                      portion:
+                        type: string
+                        enum:
+                          - small
+                          - normal
+                          - large
+                    required:
+                      - recipeId
+                      - people
+                      - portion
+                at:
+                  default: null
+                  anyOf:
+                    - type: string
+                      pattern: ^[0-9a-f]{24}$
+                    - type: 'null'
+              required:
+                - meals
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MenuBasket'
+        '400':
+          $ref: '#/components/responses/Invalid'
         '500':
           $ref: '#/components/responses/Internal'
 components:
@@ -2040,7 +4083,8 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: It clashes with the current state (CONFLICT, OUT_OF_STOCK, SLOT_FULL)
+      description: It clashes with the current state (CONFLICT, OUT_OF_STOCK,
+        SLOT_FULL, NO_DELIVERY)
       content:
         application/json:
           schema:
@@ -2068,6 +4112,8 @@ components:
         - line2
         - city
         - postalCode
+        - lat
+        - lng
       properties:
         name:
           type: string
@@ -2081,6 +4127,10 @@ components:
           type: string
         postalCode:
           type: string
+        lat:
+          type: number
+        lng:
+          type: number
     User:
       type: object
       additionalProperties: false
@@ -2093,6 +4143,7 @@ components:
         - address
         - active
         - createdAt
+        - plus
       properties:
         id:
           type: string
@@ -2104,7 +4155,9 @@ components:
         role:
           enum:
             - customer
-            - supplier
+            - restaurant
+            - farmer
+            - driver
             - employee
             - admin
         phone:
@@ -2118,6 +4171,22 @@ components:
         createdAt:
           type: string
           format: date-time
+        plus:
+          type: object
+          additionalProperties: false
+          required:
+            - active
+            - until
+          properties:
+            active:
+              type: boolean
+            until:
+              oneOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+          description: Pipcart Plus. It counts while active, and until the paid days are
+            over
     Product:
       type: object
       additionalProperties: false
@@ -2131,8 +4200,14 @@ components:
         - stock
         - image
         - status
-        - supplier
         - rating
+        - farm
+        - bulk
+        - here
+        - food
+        - packAmount
+        - contains
+        - nutrition
       properties:
         id:
           type: string
@@ -2146,8 +4221,11 @@ components:
             - fruit
             - vegetables
             - berries
+            - fish
+            - meat
             - dairy-eggs
-            - rice-grains
+            - grains-flour
+            - spices
         unit:
           type: string
         priceCents:
@@ -2156,6 +4234,7 @@ components:
         stock:
           type: integer
           minimum: 0
+          description: In all warehouses together
         image:
           type: string
         status:
@@ -2163,18 +4242,6 @@ components:
             - draft
             - approved
             - rejected
-        supplier:
-          type: object
-          additionalProperties: false
-          required:
-            - id
-            - name
-          properties:
-            id:
-              type: string
-              pattern: ^[0-9a-f]{24}$
-            name:
-              type: string
         rating:
           type: object
           additionalProperties: false
@@ -2191,6 +4258,69 @@ components:
             count:
               type: integer
               minimum: 0
+        farm:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        bulk:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - from
+                - priceCents
+              properties:
+                from:
+                  type: integer
+                  minimum: 5
+                priceCents:
+                  type: integer
+                  minimum: 0
+              description: For restaurants that take at least `from`
+            - type: 'null'
+        here:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: What lies in the warehouse of ?at=. null without it
+        food:
+          type:
+            - string
+            - 'null'
+        packAmount:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: g or ml in one pack
+        contains:
+          oneOf:
+            - type: array
+              items:
+                enum:
+                  - egg
+                  - fish
+                  - gluten
+                  - milk
+                  - shellfish
+                  - soy
+            - type: 'null'
+        nutrition:
+          oneOf:
+            - $ref: '#/components/schemas/Label'
+            - type: 'null'
       description: What everybody sees in the shop
     ProductInside:
       type: object
@@ -2205,12 +4335,18 @@ components:
         - stock
         - image
         - status
-        - supplier
-        - costCents
         - lowStockAt
         - sold
         - rejectionReason
         - rating
+        - farm
+        - bulk
+        - farmCents
+        - here
+        - food
+        - packAmount
+        - contains
+        - nutrition
       properties:
         id:
           type: string
@@ -2224,8 +4360,11 @@ components:
             - fruit
             - vegetables
             - berries
+            - fish
+            - meat
             - dairy-eggs
-            - rice-grains
+            - grains-flour
+            - spices
         unit:
           type: string
         priceCents:
@@ -2241,21 +4380,6 @@ components:
             - draft
             - approved
             - rejected
-        supplier:
-          type: object
-          additionalProperties: false
-          required:
-            - id
-            - name
-          properties:
-            id:
-              type: string
-              pattern: ^[0-9a-f]{24}$
-            name:
-              type: string
-        costCents:
-          type: integer
-          minimum: 0
         lowStockAt:
           type: integer
           minimum: 0
@@ -2279,7 +4403,78 @@ components:
             count:
               type: integer
               minimum: 0
-      description: For the supplier who owns it and for staff
+        farm:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        bulk:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - from
+                - priceCents
+                - farmCents
+              properties:
+                from:
+                  type: integer
+                  minimum: 5
+                priceCents:
+                  type: integer
+                  minimum: 0
+                farmCents:
+                  type: integer
+                  minimum: 0
+              description: For restaurants that take at least `from`
+            - type: 'null'
+        farmCents:
+          type: integer
+          minimum: 0
+          description: What the farmer gets for one
+        here:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: What lies in the warehouse of ?at=. null without it
+        food:
+          type:
+            - string
+            - 'null'
+        packAmount:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: g or ml in one pack
+        contains:
+          oneOf:
+            - type: array
+              items:
+                enum:
+                  - egg
+                  - fish
+                  - gluten
+                  - milk
+                  - shellfish
+                  - soy
+            - type: 'null'
+        nutrition:
+          oneOf:
+            - $ref: '#/components/schemas/Label'
+            - type: 'null'
+      description: For the farmer who owns it and for staff
     OrderLine:
       type: object
       additionalProperties: false
@@ -2288,7 +4483,10 @@ components:
         - name
         - unit
         - image
+        - farm
         - priceCents
+        - normalCents
+        - bulk
         - quantity
         - lineCents
       properties:
@@ -2301,9 +4499,29 @@ components:
           type: string
         image:
           type: string
+        farm:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
         priceCents:
           type: integer
           minimum: 0
+          description: What this buyer pays for one
+        normalCents:
+          type: integer
+          minimum: 0
+          description: The price without the offer for restaurants
+        bulk:
+          type: boolean
+          description: True when the offer for restaurants counts
         quantity:
           type: integer
           minimum: 1
@@ -2323,17 +4541,29 @@ components:
         - totalCents
         - address
         - status
-        - vehicle
         - history
         - createdAt
         - delivery
+        - business
+        - reference
+        - km
+        - places
+        - onRun
+        - trip
+        - warehouse
+        - from
+        - readyDay
+        - arrived
+        - transferCents
+        - plusCents
+        - meals
       properties:
         id:
           type: string
           pattern: ^[0-9a-f]{24}$
         number:
           type: string
-          pattern: ^FC-\d{6,}$
+          pattern: ^FC-[2-9A-Z]{4}-[2-9A-Z]{4}$
         customer:
           type: object
           additionalProperties: false
@@ -2372,20 +4602,6 @@ components:
             - shipped
             - delivered
             - cancelled
-        vehicle:
-          oneOf:
-            - type: object
-              additionalProperties: false
-              required:
-                - id
-                - plate
-              properties:
-                id:
-                  type: string
-                  pattern: ^[0-9a-f]{24}$
-                plate:
-                  type: string
-            - type: 'null'
         history:
           type: array
           minItems: 1
@@ -2415,11 +4631,16 @@ components:
                   - role
                 properties:
                   name:
-                    type: string
+                    type:
+                      - string
+                      - 'null'
+                    description: Null for our staff when the buyer asks
                   role:
                     enum:
                       - customer
-                      - supplier
+                      - restaurant
+                      - farmer
+                      - driver
                       - employee
                       - admin
         createdAt:
@@ -2442,29 +4663,250 @@ components:
             - day
             - window
           additionalProperties: false
+        business:
+          oneOf:
+            - $ref: '#/components/schemas/Business'
+            - type: 'null'
+        reference:
+          type: string
+          description: The own number of a restaurant for this order
+        km:
+          type: integer
+          minimum: 0
+          description: From the warehouse to the home
+        places:
+          type: integer
+          minimum: 1
+          description: How much room it takes in a vehicle
+          maximum: 4
+        onRun:
+          type: boolean
+          description: True when staff have put it on a run
+        trip:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - driver
+                - plate
+                - stopsBefore
+              properties:
+                driver:
+                  type: string
+                plate:
+                  type: string
+                stopsBefore:
+                  type: integer
+                  minimum: 0
+            - type: 'null'
+          description: Only in GET /orders/{id}, while the order is on its way
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+            - lat
+            - lng
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+            lat:
+              type: number
+            lng:
+              type: number
+        from:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+                - town
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+                town:
+                  type: string
+            - type: 'null'
+          description: The warehouse that sends what was missing
+        readyDay:
+          oneOf:
+            - type: string
+              format: date
+            - type: 'null'
+          description: The day on which the missing goods arrive
+        arrived:
+          type: boolean
+          description: False while the order waits for missing goods
+        transferCents:
+          type: integer
+          minimum: 0
+        plusCents:
+          type: integer
+          minimum: 0
+          description: The fee of Pipcart Plus, on the first order of 30 days
+        meals:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderMeal'
     Quote:
       type: object
       additionalProperties: false
       required:
         - items
         - goodsCents
-        - deliveryCents
-        - totalCents
+        - plusCents
+        - freeFromCents
+        - freeKm
+        - warehouse
+        - problem
+        - missing
         - problems
+        - ways
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/OrderLine'
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+              - name
+              - unit
+              - image
+              - farm
+              - priceCents
+              - normalCents
+              - bulk
+              - quantity
+              - lineCents
+              - offer
+            properties:
+              productId:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              unit:
+                type: string
+              image:
+                type: string
+              farm:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{24}$
+                  name:
+                    type: string
+              priceCents:
+                type: integer
+                minimum: 0
+                description: What this buyer pays for one
+              normalCents:
+                type: integer
+                minimum: 0
+                description: The price without the offer for restaurants
+              bulk:
+                type: boolean
+                description: True when the offer for restaurants counts
+              quantity:
+                type: integer
+                minimum: 1
+              lineCents:
+                type: integer
+                minimum: 0
+              offer:
+                oneOf:
+                  - type: object
+                    additionalProperties: false
+                    required:
+                      - from
+                      - priceCents
+                    properties:
+                      from:
+                        type: integer
+                        minimum: 5
+                      priceCents:
+                        type: integer
+                        minimum: 0
+                  - type: 'null'
+                description: What restaurants can get for this product
         goodsCents:
           type: integer
           minimum: 0
-        deliveryCents:
+        plusCents:
           type: integer
           minimum: 0
-        totalCents:
+        freeFromCents:
           type: integer
           minimum: 0
+        freeKm:
+          type: integer
+          minimum: 0
+        warehouse:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+                - town
+                - km
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+                town:
+                  type: string
+                km:
+                  type: integer
+                  minimum: 0
+            - type: 'null'
+          description: The nearest one. null while the address is not known, or too far
+        problem:
+          enum:
+            - TOO_FAR
+            - null
+        missing:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+              - name
+              - wanted
+              - here
+            properties:
+              productId:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              wanted:
+                type: integer
+                minimum: 0
+              here:
+                type: integer
+                minimum: 0
+          description: What the nearest warehouse does not have
         problems:
           type: array
           items:
@@ -2488,6 +4930,13 @@ components:
               available:
                 type: integer
                 minimum: 0
+          description: What nobody can bring
+        ways:
+          type: array
+          items:
+            $ref: '#/components/schemas/Way'
+          description: Empty while the address is not known, or when there are problems
+      description: The same numbers as an order, without buying
     Vehicle:
       type: object
       additionalProperties: false
@@ -2498,6 +4947,8 @@ components:
         - model
         - type
         - status
+        - places
+        - warehouse
       properties:
         id:
           type: string
@@ -2518,27 +4969,62 @@ components:
             - free
             - on-delivery
             - off-road
+        places:
+          type: integer
+          enum:
+            - 3
+            - 8
+            - 16
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
     SalesReport:
       type: object
       additionalProperties: false
       required:
-        - incomeCents
-        - costCents
-        - profitCents
+        - goodsCents
+        - farmersCents
+        - shareCents
+        - deliveryCents
+        - revenueCents
         - orders
         - averageCents
         - byDay
         - topProducts
         - byCategory
+        - topFarms
+        - byBuyer
+        - transferCents
+        - plusCents
+        - bonusCents
+        - keptCents
+        - byWarehouse
       properties:
-        incomeCents:
+        goodsCents:
           type: integer
           minimum: 0
-        costCents:
+        farmersCents:
           type: integer
           minimum: 0
-        profitCents:
+        shareCents:
           type: integer
+          minimum: 0
+        deliveryCents:
+          type: integer
+          minimum: 0
+        revenueCents:
+          type: integer
+          minimum: 0
+          description: 'What Pipcart keeps: its share and the delivery fees'
         orders:
           type: integer
           minimum: 0
@@ -2552,13 +5038,17 @@ components:
             additionalProperties: false
             required:
               - day
-              - incomeCents
+              - goodsCents
+              - revenueCents
               - orders
             properties:
               day:
                 type: string
                 format: date
-              incomeCents:
+              goodsCents:
+                type: integer
+                minimum: 0
+              revenueCents:
                 type: integer
                 minimum: 0
               orders:
@@ -2573,7 +5063,7 @@ components:
               - id
               - name
               - quantity
-              - incomeCents
+              - goodsCents
             properties:
               id:
                 type: string
@@ -2583,7 +5073,7 @@ components:
               quantity:
                 type: integer
                 minimum: 0
-              incomeCents:
+              goodsCents:
                 type: integer
                 minimum: 0
         byCategory:
@@ -2593,28 +5083,101 @@ components:
             additionalProperties: false
             required:
               - category
-              - incomeCents
+              - goodsCents
             properties:
               category:
                 enum:
                   - fruit
                   - vegetables
                   - berries
+                  - fish
+                  - meat
                   - dairy-eggs
-                  - rice-grains
-              incomeCents:
+                  - grains-flour
+                  - spices
+              goodsCents:
                 type: integer
                 minimum: 0
-      description: 'Goods only: delivery fees and cancelled orders are left out'
+        topFarms:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - goodsCents
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              goodsCents:
+                type: integer
+                minimum: 0
+        byBuyer:
+          type: object
+          additionalProperties: false
+          required:
+            - homesCents
+            - restaurantsCents
+          properties:
+            homesCents:
+              type: integer
+              minimum: 0
+            restaurantsCents:
+              type: integer
+              minimum: 0
+        transferCents:
+          type: integer
+          minimum: 0
+        plusCents:
+          type: integer
+          minimum: 0
+        bonusCents:
+          type: integer
+          minimum: 0
+          description: Paid to farmers on top of their share of the price
+        keptCents:
+          type: integer
+          description: revenueCents without bonusCents
+        byWarehouse:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - goodsCents
+              - orders
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              goodsCents:
+                type: integer
+                minimum: 0
+              orders:
+                type: integer
+                minimum: 0
+      description: Cancelled orders are left out
     Summary:
       type: object
       additionalProperties: false
       required:
         - pending
         - processing
+        - waitingForRun
         - shipped
+        - driving
         - lowStock
         - waitingForApproval
+        - waitingForGoods
+        - coming
       properties:
         pending:
           type: integer
@@ -2622,13 +5185,25 @@ components:
         processing:
           type: integer
           minimum: 0
+        waitingForRun:
+          type: integer
+          minimum: 0
         shipped:
+          type: integer
+          minimum: 0
+        driving:
           type: integer
           minimum: 0
         lowStock:
           type: integer
           minimum: 0
         waitingForApproval:
+          type: integer
+          minimum: 0
+        waitingForGoods:
+          type: integer
+          minimum: 0
+        coming:
           type: integer
           minimum: 0
     Health:
@@ -2662,6 +5237,8 @@ components:
                 - CONFLICT
                 - OUT_OF_STOCK
                 - SLOT_FULL
+                - NO_DELIVERY
+                - WAY_CHANGED
                 - TOO_MANY_REQUESTS
                 - INTERNAL
             message:
@@ -2749,3 +5326,1349 @@ components:
                 maximum: 8
               open:
                 type: boolean
+    Member:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - role
+        - phone
+        - address
+        - active
+        - createdAt
+        - plus
+        - partner
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          enum:
+            - customer
+            - restaurant
+            - farmer
+            - driver
+            - employee
+            - admin
+        phone:
+          type: string
+        address:
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        plus:
+          type: object
+          additionalProperties: false
+          required:
+            - active
+            - until
+          properties:
+            active:
+              type: boolean
+            until:
+              oneOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+          description: Pipcart Plus. It counts while active, and until the paid days are
+            over
+        partner:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+            - type: 'null'
+      description: 'For admins: `partner` is the farm of a farmer or the business of a
+        restaurant'
+    Business:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - abn
+      properties:
+        name:
+          type: string
+        abn:
+          type: string
+          pattern: ^\d{11}$
+    Place:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - postalCode
+        - lat
+        - lng
+      properties:
+        name:
+          type: string
+        postalCode:
+          type: string
+          pattern: ^\d{4}$
+        lat:
+          type: number
+        lng:
+          type: number
+    Farm:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - story
+        - town
+        - postalCode
+        - lat
+        - lng
+        - products
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        story:
+          type: string
+        town:
+          type: string
+        postalCode:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        products:
+          type: integer
+          minimum: 0
+          description: How many are for sale
+    Driver:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+    Run:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - day
+        - window
+        - driver
+        - vehicle
+        - status
+        - km
+        - stops
+        - createdAt
+        - warehouse
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^RUN-[2-9A-Z]{4}-[2-9A-Z]{4}$
+        day:
+          type: string
+          format: date
+        window:
+          enum:
+            - 08-11
+            - 11-14
+            - 14-17
+            - 17-20
+        driver:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        vehicle:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - plate
+            - type
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            plate:
+              type: string
+            type:
+              enum:
+                - bike
+                - van
+                - lorry
+        status:
+          enum:
+            - planned
+            - driving
+            - done
+        km:
+          type: integer
+          minimum: 0
+        stops:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - kind
+              - name
+              - phone
+              - line1
+              - line2
+              - city
+              - postalCode
+              - lat
+              - lng
+              - orders
+              - doneAt
+              - cashCents
+            properties:
+              kind:
+                enum:
+                  - warehouse
+                  - home
+              name:
+                type:
+                  - string
+                  - 'null'
+              phone:
+                type:
+                  - string
+                  - 'null'
+              line1:
+                type:
+                  - string
+                  - 'null'
+              line2:
+                type:
+                  - string
+                  - 'null'
+              city:
+                type: string
+              postalCode:
+                type: string
+              lat:
+                type:
+                  - number
+                  - 'null'
+              lng:
+                type:
+                  - number
+                  - 'null'
+              orders:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - id
+                    - number
+                    - items
+                  properties:
+                    id:
+                      type: string
+                      pattern: ^[0-9a-f]{24}$
+                    number:
+                      type: string
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - name
+                          - unit
+                          - quantity
+                        properties:
+                          name:
+                            type: string
+                          unit:
+                            type: string
+                          quantity:
+                            type: integer
+                            minimum: 1
+              doneAt:
+                type:
+                  - string
+                  - 'null'
+                format: date-time
+              cashCents:
+                type:
+                  - integer
+                  - 'null'
+                minimum: 0
+                description: What the driver collects at this home
+        createdAt:
+          type: string
+          format: date-time
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+      description: The warehouse first, then homes. It has no prices of products and
+        no emails.
+    Payout:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - at
+        - cents
+        - orders
+        - bonusCents
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        at:
+          type: string
+          format: date-time
+        cents:
+          type: integer
+          minimum: 0
+        orders:
+          type: integer
+          minimum: 0
+        bonusCents:
+          type: integer
+          minimum: 0
+          description: A part of cents
+    Earnings:
+      type: object
+      additionalProperties: false
+      required:
+        - comingCents
+        - unpaidCents
+        - paidCents
+        - sales
+        - payouts
+      properties:
+        comingCents:
+          type: integer
+          minimum: 0
+          description: Ordered, but not delivered yet
+        unpaidCents:
+          type: integer
+          minimum: 0
+        paidCents:
+          type: integer
+          minimum: 0
+        sales:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - orderNumber
+              - at
+              - cents
+              - paid
+            properties:
+              orderNumber:
+                type: string
+              at:
+                type: string
+                format: date-time
+              cents:
+                type: integer
+                minimum: 0
+              paid:
+                type: boolean
+        payouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payout'
+    UnpaidFarm:
+      type: object
+      additionalProperties: false
+      required:
+        - farm
+        - unpaidCents
+        - orders
+      properties:
+        farm:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        unpaidCents:
+          type: integer
+          minimum: 0
+        orders:
+          type: integer
+          minimum: 0
+    Way:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - warehouse
+        - from
+        - km
+        - transferKm
+        - deliveryCents
+        - transferCents
+        - totalCents
+        - days
+      properties:
+        kind:
+          enum:
+            - near
+            - next
+            - transfer
+          description: 'near: from the nearest warehouse. next: all from the next one.
+            transfer: missing goods come to the nearest first'
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        from:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+                - town
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+                town:
+                  type: string
+            - type: 'null'
+        km:
+          type: integer
+          minimum: 0
+        transferKm:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+        deliveryCents:
+          type: integer
+          minimum: 0
+        transferCents:
+          type: integer
+          minimum: 0
+        totalCents:
+          type: integer
+          minimum: 0
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryDay'
+      description: One way to bring a basket to a home, with its cost and its times
+    Warehouse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - town
+        - postalCode
+        - lat
+        - lng
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        town:
+          type: string
+        postalCode:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+    WarehouseInside:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - town
+        - postalCode
+        - lat
+        - lng
+        - line1
+        - phone
+        - active
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        town:
+          type: string
+        postalCode:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        line1:
+          type: string
+        phone:
+          type: string
+        active:
+          type: boolean
+    WarehouseWatch:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - town
+        - postalCode
+        - lat
+        - lng
+        - line1
+        - phone
+        - active
+        - products
+        - units
+        - low
+        - empty
+        - orders
+        - coming
+        - leaving
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        town:
+          type: string
+        postalCode:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        line1:
+          type: string
+        phone:
+          type: string
+        active:
+          type: boolean
+        products:
+          type: integer
+          minimum: 0
+        units:
+          type: integer
+          minimum: 0
+        low:
+          type: integer
+          minimum: 0
+        empty:
+          type: integer
+          minimum: 0
+        orders:
+          type: integer
+          minimum: 0
+        coming:
+          type: integer
+          minimum: 0
+        leaving:
+          type: integer
+          minimum: 0
+      description: 'low: at or below the limit of the farmer. orders: not sent yet.
+        coming and leaving: transfers'
+    Nearest:
+      type: object
+      additionalProperties: false
+      required:
+        - warehouse
+        - km
+        - delivers
+      properties:
+        warehouse:
+          $ref: '#/components/schemas/Warehouse'
+        km:
+          type: integer
+          minimum: 0
+        delivers:
+          type: boolean
+    Shelf:
+      type: object
+      additionalProperties: false
+      required:
+        - product
+        - warehouse
+        - quantity
+        - lowStockAt
+        - coming
+      properties:
+        product:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - unit
+            - image
+            - category
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            unit:
+              type: string
+            image:
+              type: string
+            category:
+              enum:
+                - fruit
+                - vegetables
+                - berries
+                - fish
+                - meat
+                - dairy-eggs
+                - grains-flour
+                - spices
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        quantity:
+          type: integer
+          minimum: 0
+        lowStockAt:
+          type: integer
+          minimum: 0
+        coming:
+          type: integer
+          minimum: 0
+          description: On its way to this shelf
+      description: One product in one warehouse
+    Transfer:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - from
+        - to
+        - km
+        - day
+        - items
+        - status
+        - order
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^TR-[2-9A-Z]{4}-[2-9A-Z]{4}$
+        from:
+          type: object
+          additionalProperties: false
+          required:
+            - kind
+            - id
+            - name
+            - town
+          properties:
+            kind:
+              enum:
+                - farm
+                - warehouse
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        to:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        km:
+          type: integer
+          minimum: 0
+        day:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+              - name
+              - unit
+              - quantity
+              - received
+            properties:
+              productId:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              unit:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+              received:
+                type:
+                  - integer
+                  - 'null'
+                minimum: 0
+                description: Counted at arrival
+        status:
+          enum:
+            - planned
+            - on-the-way
+            - received
+            - cancelled
+        order:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - number
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                number:
+                  type: string
+            - type: 'null'
+          description: The customer who waits for these goods
+        createdAt:
+          type: string
+          format: date-time
+    Prices:
+      type: object
+      additionalProperties: false
+      required:
+        - startCents
+        - startKm
+        - kmCents
+        - freeFromCents
+        - freeKm
+        - plus
+        - transfer
+      properties:
+        startCents:
+          type: integer
+          minimum: 0
+        startKm:
+          type: integer
+          minimum: 0
+        kmCents:
+          type: integer
+          minimum: 0
+        freeFromCents:
+          type: integer
+          minimum: 0
+        freeKm:
+          type: integer
+          minimum: 0
+        plus:
+          type: object
+          additionalProperties: false
+          required:
+            - cents
+            - days
+            - freeFromCents
+          properties:
+            cents:
+              type: integer
+              minimum: 0
+            days:
+              type: integer
+              minimum: 0
+            freeFromCents:
+              type: integer
+              minimum: 0
+        transfer:
+          type: object
+          additionalProperties: false
+          required:
+            - startCents
+            - kmCents
+          properties:
+            startCents:
+              type: integer
+              minimum: 0
+            kmCents:
+              type: integer
+              minimum: 0
+      description: What delivery, Plus and a transfer cost
+    Terms:
+      type: object
+      additionalProperties: false
+      required:
+        - sharePercent
+        - bulkSharePercent
+        - bonus
+      properties:
+        sharePercent:
+          type: integer
+          minimum: 0
+        bulkSharePercent:
+          type: integer
+          minimum: 0
+        bonus:
+          type: object
+          additionalProperties: false
+          required:
+            - percent
+            - aboveCents
+          properties:
+            percent:
+              type: integer
+              minimum: 0
+            aboveCents:
+              type: integer
+              minimum: 0
+      description: Between Pipcart and its farmers, so not public
+    Label:
+      type: object
+      additionalProperties: false
+      required:
+        - per
+        - kj
+        - kcal
+        - protein
+        - fat
+        - saturated
+        - carbs
+        - sugars
+        - fibre
+        - sodium
+      properties:
+        per:
+          enum:
+            - 100 g
+            - 100 ml
+        kj:
+          type: number
+          minimum: 0
+        kcal:
+          type: number
+          minimum: 0
+        protein:
+          type: number
+          minimum: 0
+        fat:
+          type: number
+          minimum: 0
+        saturated:
+          type: number
+          minimum: 0
+        carbs:
+          type: number
+          minimum: 0
+        sugars:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        fibre:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        sodium:
+          type: number
+          minimum: 0
+      description: 'The raw food, from USDA FoodData Central. Energy in kJ and kcal,
+        sodium in mg, the rest in g. carbs includes fibre. null: the source does
+        not know'
+    Serving:
+      type: object
+      additionalProperties: false
+      required:
+        - kj
+        - kcal
+        - protein
+        - fat
+        - saturated
+        - carbs
+        - sugars
+        - fibre
+        - sodium
+      properties:
+        kj:
+          type: number
+          minimum: 0
+        kcal:
+          type: number
+          minimum: 0
+        protein:
+          type: number
+          minimum: 0
+        fat:
+          type: number
+          minimum: 0
+        saturated:
+          type: number
+          minimum: 0
+        carbs:
+          type: number
+          minimum: 0
+        sugars:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        fibre:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        sodium:
+          type: number
+          minimum: 0
+      description: One serving, added up from the raw foods, with the oil and salt from home
+    Food:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - name
+        - unit
+        - contains
+        - nutrition
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        unit:
+          enum:
+            - g
+            - ml
+        contains:
+          type: array
+          items:
+            enum:
+              - egg
+              - fish
+              - gluten
+              - milk
+              - shellfish
+              - soy
+        nutrition:
+          $ref: '#/components/schemas/Label'
+    EatingOut:
+      type: object
+      additionalProperties: false
+      required:
+        - cents
+        - dish
+        - source
+        - url
+      properties:
+        cents:
+          type: integer
+          minimum: 0
+        dish:
+          type: string
+        source:
+          type: string
+        url:
+          type: string
+          format: uri
+      description: 'What one plate costs elsewhere: the closest dish with a published price'
+    RecipeInList:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - meal
+        - minutes
+        - image
+        - summary
+        - vegetarian
+        - contains
+        - kcal
+        - costCents
+        - eatingOut
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z-]+$
+        name:
+          type: string
+        meal:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+        minutes:
+          type: integer
+          minimum: 1
+        image:
+          type: string
+        summary:
+          type: string
+        vegetarian:
+          type: boolean
+        contains:
+          type: array
+          items:
+            enum:
+              - egg
+              - fish
+              - gluten
+              - milk
+              - shellfish
+              - soy
+        kcal:
+          type: integer
+          minimum: 0
+          description: One person, normal portion
+        costCents:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: The food on one plate at our prices, without what stays in the
+            packs. null when nobody sells one of the foods
+        eatingOut:
+          $ref: '#/components/schemas/EatingOut'
+    Ingredient:
+      type: object
+      additionalProperties: false
+      required:
+        - food
+        - name
+        - amount
+        - unit
+        - about
+      properties:
+        food:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+          minimum: 0
+        unit:
+          enum:
+            - g
+            - ml
+        about:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - count
+                - name
+              properties:
+                count:
+                  type: number
+                  minimum: 0
+                name:
+                  type: string
+            - type: 'null'
+      description: Peeled and ready for the pan
+    Recipe:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - meal
+        - minutes
+        - image
+        - summary
+        - vegetarian
+        - contains
+        - kcal
+        - costCents
+        - eatingOut
+        - people
+        - portion
+        - ingredients
+        - atHome
+        - steps
+        - nutrition
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z-]+$
+        name:
+          type: string
+        meal:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+        minutes:
+          type: integer
+          minimum: 1
+        image:
+          type: string
+        summary:
+          type: string
+        vegetarian:
+          type: boolean
+        contains:
+          type: array
+          items:
+            enum:
+              - egg
+              - fish
+              - gluten
+              - milk
+              - shellfish
+              - soy
+        kcal:
+          type: integer
+          minimum: 0
+          description: One person, normal portion
+        costCents:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: The food on one plate at our prices, without what stays in the
+            packs. null when nobody sells one of the foods
+        eatingOut:
+          $ref: '#/components/schemas/EatingOut'
+        people:
+          type: integer
+          minimum: 1
+          maximum: 20
+        portion:
+          enum:
+            - small
+            - normal
+            - large
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        atHome:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        steps:
+          type: array
+          items:
+            type: string
+        nutrition:
+          $ref: '#/components/schemas/Serving'
+    MenuBasket:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - missing
+        - atHome
+        - goodsCents
+        - costCents
+        - eatingOutCents
+        - savedCents
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - product
+              - quantity
+              - needed
+              - left
+              - unit
+            properties:
+              product:
+                $ref: '#/components/schemas/Product'
+              quantity:
+                type: integer
+                minimum: 1
+              needed:
+                type: number
+                minimum: 0
+              left:
+                type: number
+                minimum: 0
+              unit:
+                enum:
+                  - g
+                  - ml
+        missing:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - food
+              - name
+            properties:
+              food:
+                type: string
+              name:
+                type: string
+        atHome:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - food
+              - name
+              - amount
+              - unit
+            properties:
+              food:
+                type: string
+              name:
+                type: string
+              amount:
+                type: number
+                minimum: 0
+              unit:
+                enum:
+                  - g
+                  - ml
+        goodsCents:
+          type: integer
+          minimum: 0
+          description: What the packs cost
+        costCents:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: The part of it that is on the plates
+        eatingOutCents:
+          type: integer
+          minimum: 0
+        savedCents:
+          type:
+            - integer
+            - 'null'
+          description: eatingOutCents minus costCents
+    OrderMeal:
+      type: object
+      additionalProperties: false
+      required:
+        - recipeId
+        - name
+        - meal
+        - people
+        - portion
+      properties:
+        recipeId:
+          type: string
+        name:
+          type: string
+        meal:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+        people:
+          type: integer
+          minimum: 1
+        portion:
+          enum:
+            - small
+            - normal
+            - large

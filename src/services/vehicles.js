@@ -4,7 +4,18 @@ import { findPage } from './lists.js';
 
 const NOT_ON_DELIVERY = Object.freeze({ status: { $ne: 'on-delivery' } });
 
-export function createVehicleService({ store }) {
+export function createVehicleService({ store, warehouses }) {
+  const withWarehouse = async (vehicle) => ({
+    ...vehicle,
+    warehouse: await warehouses.get(vehicle.warehouseId),
+  });
+
+  async function refusePlanned(id) {
+    if (await store.runs.findOne({ 'vehicle.id': id, status: 'planned' })) {
+      throw conflict('This vehicle has a planned run. Delete the run first.');
+    }
+  }
+
   async function refuseSamePlate(work) {
     try {
       return await work();
@@ -20,18 +31,30 @@ export function createVehicleService({ store }) {
   }
 
   return {
-    list: ({ status, ...paging }) =>
-      findPage(store.vehicles, status ? { status } : {}, { ...paging, sort: { plate: 1 } }),
+    async list({ status, warehouseId, ...paging }) {
+      const filter = { ...(status && { status }), ...(warehouseId && { warehouseId }) };
+      const found = await findPage(store.vehicles, filter, { ...paging, sort: { plate: 1 } });
+      return { ...found, rows: await Promise.all(found.rows.map(withWarehouse)) };
+    },
 
-    create: (input) => refuseSamePlate(() => store.vehicles.insert({ ...input, status: 'free' })),
+    async create(input) {
+      await warehouses.get(input.warehouseId);
+      return withWarehouse(await refuseSamePlate(() => store.vehicles.insert({ ...input, status: 'free' })));
+    },
 
     async edit(id, changes) {
-      const filter = { _id: id, ...(changes.status && NOT_ON_DELIVERY) };
+      if (changes.warehouseId) {
+        await warehouses.get(changes.warehouseId);
+        await refusePlanned(id);
+      }
+      const mustRest = changes.status || changes.warehouseId;
+      const filter = { _id: id, ...(mustRest && NOT_ON_DELIVERY) };
       const vehicle = await refuseSamePlate(() => store.vehicles.update(filter, { $set: changes }));
-      return vehicle ?? explainMiss(id);
+      return vehicle ? withWarehouse(vehicle) : explainMiss(id);
     },
 
     async remove(id) {
+      await refusePlanned(id);
       if (!(await store.vehicles.remove({ _id: id, ...NOT_ON_DELIVERY }))) await explainMiss(id);
     },
   };

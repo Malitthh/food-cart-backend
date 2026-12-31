@@ -1,38 +1,41 @@
-import { SignJWT, jwtVerify } from 'jose';
+import { createHash, randomBytes } from 'node:crypto';
 
 export const COOKIE = 'foodcart_session';
-const EIGHT_HOURS_IN_SECONDS = 8 * 60 * 60;
-const ALGORITHM = 'HS256';
+const EIGHT_HOURS = 8 * 60 * 60 * 1000;
 
-/** Keeps the login in a cookie that page scripts cannot read. */
-export function createSessions({ config, clock }) {
-  const secret = new TextEncoder().encode(config.jwtSecret);
+/** The database only knows the hash. Whoever steals a copy of it cannot sign in with what is there. */
+const hashOf = (token) => createHash('sha256').update(token).digest('base64url');
+
+/**
+ * Keeps the login in a cookie that page scripts cannot read. The cookie holds a random number and nothing else.
+ * What it means is in the database, so signing out really ends it, also for somebody who copied the cookie.
+ */
+export function createSessions({ store, config, clock }) {
   const cookie = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
+  const tokenIn = (req) => (typeof req.cookies[COOKIE] === 'string' ? req.cookies[COOKIE] : '');
 
   return {
     async start(res, user) {
-      const now = Math.floor(clock().getTime() / 1000);
-      const token = await new SignJWT({ version: user.sessionVersion })
-        .setProtectedHeader({ alg: ALGORITHM })
-        .setSubject(String(user._id))
-        .setIssuedAt(now)
-        .setExpirationTime(now + EIGHT_HOURS_IN_SECONDS)
-        .sign(secret);
-      res.cookie(COOKIE, token, { ...cookie, maxAge: EIGHT_HOURS_IN_SECONDS * 1000 });
+      const token = randomBytes(32).toString('base64url');
+      await store.sessions.insert({
+        _id: hashOf(token),
+        userId: user._id,
+        version: user.sessionVersion,
+        expiresAt: new Date(clock().getTime() + EIGHT_HOURS),
+      });
+      res.cookie(COOKIE, token, { ...cookie, maxAge: EIGHT_HOURS });
     },
 
-    end: (res) => res.clearCookie(COOKIE, cookie),
+    async end(req, res) {
+      await store.sessions.remove({ _id: hashOf(tokenIn(req)) });
+      res.clearCookie(COOKIE, cookie);
+    },
 
-    /** Who the cookie says it is, or null when it is missing, changed or too old. */
+    /** Whose session this is, or null when it is missing, unknown or too old. */
     async read(req) {
-      const token = req.cookies[COOKIE];
-      if (!token) return null;
-      try {
-        const { payload } = await jwtVerify(token, secret, { algorithms: [ALGORITHM], currentDate: clock() });
-        return { userId: payload.sub, sessionVersion: payload.version };
-      } catch {
-        return null;
-      }
+      const token = tokenIn(req);
+      const session = token && (await store.sessions.findOne({ _id: hashOf(token) }));
+      return session && session.expiresAt > clock() ? session : null;
     },
   };
 }

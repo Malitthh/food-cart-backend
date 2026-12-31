@@ -1,7 +1,7 @@
 /** Starts to answer requests, and stops cleanly on Ctrl+C or when the host asks. */
-export function listen({ app, store, port, log = console }) {
+export function listen({ app, store, port, host, log = console }) {
   return new Promise((resolve, reject) => {
-    const server = app.listen(port, (error) => {
+    const server = app.listen({ port, host }, (error) => {
       if (error) return reject(error);
       return resolve(server.address().port);
     });

@@ -140,7 +140,7 @@ describe('R6 favourites', () => {
 
   it('refuses a draft and an unknown product', async () => {
     const customer = await world.as('customer');
-    const { data: draft } = await (await world.as('supplier')).post('/supplier/products', productInput());
+    const { data: draft } = await (await world.farmer()).post('/farm/products', productInput());
     for (const id of [draft.id, UNKNOWN_ID]) {
       expect((await customer.post(`/me/favourites/${id}`)).status).toBe(404);
     }

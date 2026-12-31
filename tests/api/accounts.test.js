@@ -1,4 +1,3 @@
-import { UnsecuredJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { COOKIE } from '../../src/http/session.js';
 import { PASSWORD, addressInput, uniqueEmail } from '../support/data.js';
@@ -23,6 +22,19 @@ describe('R4 sign-up', () => {
     expect((await guest.get('/me')).data).toEqual(data);
   });
 
+  it.each(['customer', 'restaurant', 'farmer'])('lets everybody join as a %s', async (as) => {
+    expect((await world.guest().post('/auth/signup', signup({ as }))).data.role).toBe(as);
+  });
+
+  it.each(['driver', 'employee', 'admin'])(
+    'lets nobody join as %s: that is a decision of an admin',
+    async (as) => {
+      const { status, error } = await world.guest().post('/auth/signup', signup({ as }));
+      expect([status, Object.keys(error.fields)]).toEqual([400, ['as']]);
+      expect(await world.store.users.count()).toBe(0);
+    },
+  );
+
   it.each(['role', 'active', 'sessionVersion'])(
     'refuses the field %s and makes no account',
     async (field) => {
@@ -44,13 +56,20 @@ describe('R4 sign-up', () => {
   });
 
   it.each([
-    ['7 letters', 'a'.repeat(7), 400],
-    ['8 letters', 'a'.repeat(8), 201],
-    ['72 letters', 'a'.repeat(72), 201],
-    ['73 letters', 'a'.repeat(73), 400],
-    ['25 letters of 3 bytes', '€'.repeat(25), 400],
-  ])('checks the length of a password: %s', async (_name, password, expected) => {
-    expect((await world.guest().post('/auth/signup', signup({ password }))).status).toBe(expected);
+    ['11 letters', 'river-boats', 400],
+    ['12 letters', 'river-boats2', 201],
+    ['128 letters', 'abcdefgh'.repeat(16), 201],
+    ['129 letters', `${'abcdefgh'.repeat(16)}x`, 400],
+    ['one letter again and again', 'a'.repeat(20), 400],
+    ['a first guess with extras', 'Password-2026!', 400],
+    ['the own name', 'mitchell-river-boats', 400],
+    ['the own email', 'gmitch.shop-and-more', 400],
+    ['four words', 'copper kettle under snow', 201],
+  ])('checks how easy a password is to guess: %s', async (_name, password, expected) => {
+    const body = signup({ password, email: 'gmitch.shop@foodcart.example' });
+    const { status, error } = await world.guest().post('/auth/signup', body);
+    expect(status).toBe(expected);
+    if (expected === 400) expect(Object.keys(error.fields)).toEqual(['password']);
   });
 
   it('explains every wrong field in plain words', async () => {
@@ -141,27 +160,30 @@ describe('R4 the session', () => {
     expect((await client.get('/me')).status).toBe(401);
   });
 
-  it('refuses a changed or unsigned token', async () => {
+  it('holds a random number, and the database only its hash', async () => {
     const { jar, user } = await world.as('admin');
-    const [header, payload, signature] = jar.cookie.split('=')[1].split('.');
-    const otherPayload = Buffer.from(JSON.stringify({ sub: user.id, version: 1, exp: 9_999_999_999 }));
-    const tokens = [
-      [header, otherPayload.toString('base64url'), signature].join('.'),
-      [header, payload, ''].join('.'),
-      new UnsecuredJWT({ version: 1 }).setSubject(user.id).encode(),
-      'nonsense',
-    ];
-    for (const token of tokens) {
-      const guest = world.guest();
-      guest.jar.cookie = `${COOKIE}=${token}`;
-      expect((await guest.get('/me')).status).toBe(401);
+    const token = jar.cookie.split('=')[1];
+    const [row, ...more] = await world.store.sessions.find();
+    expect(token).toMatch(/^[\w-]{43}$/);
+    expect([String(row.userId), more]).toEqual([user.id, []]);
+    expect(JSON.stringify(row)).not.toContain(token);
+
+    for (const guess of [row._id, user.id, `${token}x`, '']) {
+      const thief = world.guest();
+      thief.jar.cookie = `${COOKIE}=${guess}`;
+      expect((await thief.get('/me')).status).toBe(401);
     }
   });
 
-  it('ends in this browser at logout', async () => {
+  it('really ends at logout, also for somebody who copied the cookie', async () => {
     const client = await world.as('customer');
+    const thief = world.guest();
+    thief.jar.cookie = client.jar.cookie;
+    expect((await thief.get('/me')).status).toBe(200);
+
     expect((await client.post('/auth/logout')).status).toBe(204);
-    expect((await client.get('/me')).status).toBe(401);
+
+    expect([(await client.get('/me')).status, (await thief.get('/me')).status]).toEqual([401, 401]);
   });
 
   it('ends everywhere else when the password changes', async () => {
@@ -169,19 +191,19 @@ describe('R4 the session', () => {
     const there = world.guest();
     await there.post('/auth/login', { email: here.user.email, password: PASSWORD });
 
-    const change = await here.post('/me/password', { current: PASSWORD, next: 'A-new-password-1' });
+    const change = await here.post('/me/password', { current: PASSWORD, next: 'copper-kettle-9' });
 
     expect(change.status).toBe(204);
     expect((await here.get('/me')).status).toBe(200);
     expect((await there.get('/me')).status).toBe(401);
     const login = (password) => world.guest().post('/auth/login', { email: here.user.email, password });
     expect((await login(PASSWORD)).status).toBe(401);
-    expect((await login('A-new-password-1')).status).toBe(200);
+    expect((await login('copper-kettle-9')).status).toBe(200);
   });
 
   it('stops guessing of the current password', async () => {
     const client = await world.as('customer');
-    const guess = () => client.post('/me/password', { current: 'Wrong-one', next: 'A-new-password-1' });
+    const guess = () => client.post('/me/password', { current: 'Wrong-one', next: 'copper-kettle-9' });
     const first = await guess();
     expect(first.error.fields).toEqual({ current: 'This is not your current password' });
     for (let count = 0; count < 9; count += 1) await guess();
@@ -191,7 +213,7 @@ describe('R4 the session', () => {
 
 describe('R4 the own profile', () => {
   it('saves name, phone and address, and an empty address', async () => {
-    const client = await world.as('supplier');
+    const client = await world.as('farmer');
     const changes = { name: 'Hillside Farm', phone: '', address: addressInput() };
     expect((await client.patch('/me', changes)).data).toMatchObject(changes);
     expect((await client.patch('/me', { address: null })).data).toMatchObject({

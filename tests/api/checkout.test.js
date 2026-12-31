@@ -52,8 +52,8 @@ describe('R1 stock at checkout', () => {
   });
 
   it('does not sell a draft, and does not tell its name', async () => {
-    const supplier = await world.as('supplier');
-    const { data: draft } = await supplier.post('/supplier/products', productInput({ name: 'Secret Fruit' }));
+    const farmer = await world.farmer();
+    const { data: draft } = await farmer.post('/farm/products', productInput({ name: 'Secret Fruit' }));
 
     const { status, error } = await world.buy(await world.as('customer'), [[draft, 1]]);
 
@@ -130,16 +130,17 @@ describe('R1 the same order sent twice', () => {
 
 describe('R2 what the customer pays', () => {
   it('uses the prices of the shop and keeps them in the order', async () => {
-    const supplier = await world.as('supplier');
-    const { data: product } = await supplier.post('/supplier/products', productInput({ priceCents: 4_85 }));
+    const farmer = await world.farmer();
+    const { data: product } = await farmer.post('/farm/products', productInput({ farmCents: 4_04 }));
     await (await world.as('employee')).post(`/staff/products/${product.id}/approve`);
+    await world.count(product, 5);
     const customer = await world.as('customer');
 
     const { data: order } = await world.buy(customer, [[product, 3]]);
-    await supplier.patch(`/supplier/products/${product.id}`, { priceCents: 900_00 });
+    await farmer.patch(`/farm/products/${product.id}`, { farmCents: 900_00 });
 
     const { data: later } = await customer.get(`/orders/${order.id}`);
-    expect(later).toMatchObject({ goodsCents: 14_55, deliveryCents: 7_50, totalCents: 22_05 });
+    expect(later).toMatchObject({ goodsCents: 14_55, deliveryCents: 4_90, totalCents: 19_45 });
     expect(later.items[0]).toMatchObject({ priceCents: 4_85, quantity: 3, lineCents: 14_55 });
     expect(later.customer).toEqual({
       id: customer.user.id,
@@ -182,7 +183,7 @@ describe('R2 what the customer pays', () => {
 
   it.each([
     ['0', 0],
-    ['51', 51],
+    ['501', 501],
     ['-1', -1],
     ['a half', 1.5],
     ['text', '2'],
@@ -197,6 +198,13 @@ describe('R2 what the customer pays', () => {
   it.each([1, 50])('accepts %i as a quantity', async (quantity) => {
     const product = await world.sell({ stock: 50 });
     expect((await world.buy(await world.as('customer'), [[product, quantity]])).status).toBe(201);
+  });
+
+  it('refuses 51 of one product in a home, where it is a typing mistake', async () => {
+    const product = await world.sell({ stock: 60 });
+    const { status, error } = await world.buy(await world.as('customer'), [[product, 51]]);
+    expect(status).toBe(400);
+    expect(error.fields).toEqual({ items: 'You can order at most 50 of one product' });
   });
 
   it('refuses an empty basket', async () => {
@@ -215,24 +223,25 @@ describe('R2 what the customer pays', () => {
   });
 
   it.each([
-    ['one cent below $80', 79_99, 7_50],
-    ['exactly $80', 80_00, 0],
-  ])('charges delivery for %s in the quote and in the order', async (_name, priceCents, deliveryCents) => {
-    const product = await world.sell({ priceCents });
+    ['five cents below $80', 66_62, 79_95, 4_90],
+    ['exactly $80', 66_66, 80_00, 0],
+  ])('charges delivery for %s in the quote and in the order', async (_name, farmCents, priceCents, fee) => {
+    const product = await world.sell({ farmCents });
     const customer = await world.as('customer');
 
     const { data: quote } = await customer.post('/orders/quote', {
       items: [{ productId: product.id, quantity: 1 }],
+      to: { city: 'New Farm', postalCode: '4005' },
     });
     const { data: order } = await world.buy(customer, [[product, 1]]);
 
-    const expected = { goodsCents: priceCents, deliveryCents, totalCents: priceCents + deliveryCents };
-    expect(quote).toMatchObject({ ...expected, problems: [] });
-    expect(order).toMatchObject(expected);
+    const way = { deliveryCents: fee, transferCents: 0, totalCents: priceCents + fee };
+    expect(quote).toMatchObject({ goodsCents: priceCents, problems: [], ways: [{ kind: 'near', ...way }] });
+    expect(order).toMatchObject({ goodsCents: priceCents, ...way });
   });
 
   it('warns a guest in the quote about lines that cannot be bought', async () => {
-    const short = await world.sell({ name: 'Broccoli', stock: 2, priceCents: 100_00 });
+    const short = await world.sell({ name: 'Broccoli', stock: 2, farmCents: 100_00 });
     const items = [
       { productId: short.id, quantity: 3 },
       { productId: UNKNOWN_ID, quantity: 1 },
@@ -241,11 +250,11 @@ describe('R2 what the customer pays', () => {
     const { data } = await world.guest().post('/orders/quote', { items });
 
     expect(data.problems).toEqual([
-      { productId: short.id, name: 'Broccoli', code: 'OUT_OF_STOCK', available: 2 },
       { productId: UNKNOWN_ID, name: 'This product', code: 'NOT_FOR_SALE', available: 0 },
+      { productId: short.id, name: 'Broccoli', code: 'OUT_OF_STOCK', available: 2 },
     ]);
     expect(data.items).toHaveLength(1);
-    expect(data.goodsCents).toBe(300_00);
+    expect(data.goodsCents).toBe(360_00);
   });
 
   it.each([
