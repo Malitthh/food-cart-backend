@@ -111,7 +111,7 @@ export function createProductService({ store, reader, shelves, clock }) {
     async edit(user, id, changes) {
       const product = await store.products.findOne({ _id: id, farmId: user._id });
       if (!product) throw notFound('The product');
-      if (isOffer(product)) throw conflict('This is an offer of Pipcart. Accept it first, or decline it.');
+      if (isOffer(product)) throw conflict('This is an offer of Buttercup. Accept it first, or decline it.');
       if (!hasFoodAndPack({ ...product, ...changes })) throw invalidField('packAmount', FOOD_AND_PACK);
       const farmCents = changes.farmCents ?? product.farmCents;
       // The old bulk offer must still be cheaper than a new normal price.
@@ -137,7 +137,7 @@ export function createProductService({ store, reader, shelves, clock }) {
         const mayGo = { ...own, stock: 0, status: { $in: ['draft', 'rejected'] } };
         const product = await tx.products.findOne(own);
         if (!product) throw notFound('The product');
-        if (isOffer(product)) throw conflict('This is an offer of Pipcart. You can decline it.');
+        if (isOffer(product)) throw conflict('This is an offer of Buttercup. You can decline it.');
         if (!(await tx.products.remove(mayGo))) {
           throw conflict('A product that is for sale, or still in a warehouse, cannot be deleted.');
         }

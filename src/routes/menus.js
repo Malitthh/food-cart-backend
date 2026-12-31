@@ -1,10 +1,10 @@
 import { PUBLIC } from '../access.js';
-import { menuBasketView, recipeInListView, recipeView } from '../http/menu-views.js';
+import { menuBasketView, recipeInListView, recipeView, savedMenuView } from '../http/menu-views.js';
 import { FOODS, SOLD_FOODS, labelOf } from '../rules/foods.js';
 import * as input from '../schemas/menus.js';
 
 /** Dishes, and what they need. Everybody may look: a hungry visitor is a customer soon. */
-export const menuRoutes = ({ menus }) => [
+export const menuRoutes = ({ menus, savedMenus }) => [
   {
     method: 'get',
     path: '/foods',
@@ -39,5 +39,36 @@ export const menuRoutes = ({ menus }) => [
     body: input.menuBasket,
     view: menuBasketView,
     handle: ({ user, body }) => menus.basket(user, body),
+  },
+  {
+    method: 'get',
+    path: '/me/menus',
+    access: 'order:buy',
+    view: (found) => found.map(savedMenuView),
+    handle: async ({ user }) => savedMenus.list(user),
+  },
+  {
+    method: 'post',
+    path: '/me/menus',
+    access: 'order:buy',
+    body: input.savedMenu,
+    status: 201,
+    view: savedMenuView,
+    handle: ({ user, body }) => savedMenus.save(user, body),
+  },
+  {
+    method: 'put',
+    path: '/me/menus/:id',
+    access: 'order:buy',
+    body: input.savedMenu,
+    view: savedMenuView,
+    handle: ({ user, id, body }) => savedMenus.edit(user, id, body),
+  },
+  {
+    method: 'delete',
+    path: '/me/menus/:id',
+    access: 'order:buy',
+    status: 204,
+    handle: ({ user, id }) => savedMenus.remove(user, id),
   },
 ];

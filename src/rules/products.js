@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 /** What staff look at: products of farmers, and all photos. */
 export const REVIEW_STATES = Object.freeze(['draft', 'approved', 'rejected']);
-/** What Pipcart proposed to a farm: it waits for the farmer, or the farmer said no. */
+/** What Buttercup proposed to a farm: it waits for the farmer, or the farmer said no. */
 export const OFFER_STATES = Object.freeze(['offered', 'declined']);
 export const PRODUCT_STATES = Object.freeze([...REVIEW_STATES, ...OFFER_STATES]);
 export const CATEGORIES = Object.freeze([

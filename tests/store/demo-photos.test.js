@@ -29,7 +29,7 @@ describe('R6 the photos of the demo farms', () => {
   let folder;
   beforeEach(async () => {
     store = await openStore();
-    folder = await mkdtemp(join(tmpdir(), 'pipcart-photos-'));
+    folder = await mkdtemp(join(tmpdir(), 'buttercup-photos-'));
   });
   afterEach(async () => {
     await store.close();

@@ -26,6 +26,7 @@ export function createAccountService({ store, passwords, clock }) {
         business: null,
         plus: { active: false, until: null },
         favourites: [],
+        menus: [],
         active: true,
         sessionVersion: 1,
         createdAt: clock(),

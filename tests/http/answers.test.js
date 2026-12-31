@@ -18,12 +18,13 @@ import { COAST, idOf, useShop } from '../support/shop.js';
 const shop = useShop();
 const HOME = { city: 'New Farm', postalCode: '4005' };
 const TOMORROW = '2026-05-02';
+const MENU = { name: 'Sunday', recipeIds: ['baked-salmon'], people: 2, portion: 'normal' };
 
 /** One of everything, so no list is empty. */
 async function fullShop() {
   const [farmer, employee, admin] = [await shop.farmer(), await shop.as('employee'), await shop.as('admin')];
   const product = await shop.sell({ food: 'salmon', packAmount: 500, stock: 100 }, farmer);
-  const { photos, transfers, reviews, favourites, payouts } = shop.services;
+  const { photos, transfers, reviews, favourites, savedMenus, payouts } = shop.services;
   const photo = await photos.add(farmer, await jpeg());
   await photos.approve(idOf(photo));
   const customer = await shop.as('customer');
@@ -32,6 +33,7 @@ async function fullShop() {
   const order = await deliver();
   await reviews.write(customer, idOf(product), { stars: 5, text: 'Sweet' });
   await favourites.add(customer, idOf(product));
+  await savedMenus.save(customer, MENU);
   await payouts.record(admin, idOf(farmer), (await payouts.list())[0].payCents);
   // A sale that is still to be paid.
   await deliver();
@@ -238,6 +240,10 @@ describe('R8 the answer to the other changes', () => {
     expect(again.status).toBe(200);
     await ask('delete /me/favourites/{id}', customer, { id });
     await ask('post /me/favourites/{id}', customer, { id });
+    const menu = await ask('post /me/menus', customer, { body: { ...MENU, name: 'Monday' } });
+    const own = { id: menu.body.data.id };
+    await ask('put /me/menus/{id}', customer, { ...own, body: { ...MENU, name: 'Tuesday' } });
+    expect((await ask('delete /me/menus/{id}', customer, own)).status).toBe(204);
     await ask('put /business', restaurant, { body: businessInput() });
     const guest = await shop.as('customer');
     const order = await shop.buy(guest, [[product, 1]]);

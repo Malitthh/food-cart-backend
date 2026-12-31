@@ -27,7 +27,7 @@ async function propose(changes) {
   return { employee, farmer, offer, id, change, inShop, ...answer };
 }
 
-describe('R16 an offer of Pipcart', () => {
+describe('R16 an offer of Buttercup', () => {
   it('is in the shop only after the yes of the farm, and the record of it stays', async () => {
     const { employee, offer, accept, inShop } = await propose();
     expect(offer).toMatchObject({ status: 'offered', farmCents: 3_00, priceCents: 3_60 });

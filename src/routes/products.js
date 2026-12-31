@@ -97,7 +97,7 @@ const staff = ({ products }) => [
   },
 ];
 
-/** What Pipcart proposes. The farm answers, and nothing of it is in the shop before. */
+/** What Buttercup proposes. The farm answers, and nothing of it is in the shop before. */
 const offersOfStaff = ({ offers }) => [
   {
     method: 'get',

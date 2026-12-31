@@ -1,6 +1,6 @@
 export const PASSWORD_LENGTH = Object.freeze({ min: 12, max: 128 });
 
-const FIRST_GUESSES = ['password', 'qwerty', '123456', 'letmein', 'pipcart', 'iloveyou', 'welcome'];
+const FIRST_GUESSES = ['password', 'qwerty', '123456', 'letmein', 'buttercup', 'iloveyou', 'welcome'];
 const FEWEST_DIFFERENT_SIGNS = 6;
 
 /**

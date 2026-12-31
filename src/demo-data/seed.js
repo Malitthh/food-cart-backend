@@ -19,7 +19,7 @@ async function inTurn(list, work) {
   return results;
 }
 
-async function createPeople({ accounts, farms, warehouses, vehicles, memberships }) {
+async function createPeople({ accounts, farms, warehouses, vehicles, memberships, savedMenus }) {
   const join = (account, role) => accounts.createUser({ ...account, role, password: DEMO_PASSWORD });
   const buildings = await inTurn(WAREHOUSES, (warehouse) => warehouses.create(warehouse));
   const workers = await inTurn(WORKERS, async ({ role, at, ...account }) => ({
@@ -31,10 +31,11 @@ async function createPeople({ accounts, farms, warehouses, vehicles, memberships
     await farms.save(user, farm);
     return { key, user, farm, favourites };
   });
-  const buyers = await inTurn(BUYERS, async ({ account, door, business, plus }) => {
+  const buyers = await inTurn(BUYERS, async ({ account, door, business, plus, menus = [] }) => {
     const user = await join(account, business ? 'restaurant' : 'customer');
     if (business) await accounts.saveBusiness(user, business);
     if (plus) await memberships.save(user, true);
+    await inTurn(menus, (menu) => savedMenus.save(user, menu));
     const address = { name: user.name, phone: user.phone, ...door };
     const { warehouse } = await warehouses.nearest(door);
     return { ...(await accounts.updateProfile(user, { address })), at: warehouse.name };

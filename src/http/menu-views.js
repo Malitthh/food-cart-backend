@@ -1,3 +1,5 @@
+import { servingOf } from '../rules/menus.js';
+import { findDish } from '../services/menus.js';
 import { productView } from './views.js';
 
 const amountView = ({ food, name, amount, unit, about }) => ({
@@ -31,6 +33,24 @@ export const recipeView = (recipe) => ({
   atHome: recipe.atHome.map(amountView),
   steps: recipe.steps,
   nutrition: recipe.nutrition,
+});
+
+/** Each dish with its label for one person. A dish that left our list is left out. */
+export const savedMenuView = ({ id, name, recipeIds, people, portion }) => ({
+  id,
+  name,
+  people,
+  portion,
+  dishes: recipeIds
+    .map(findDish)
+    .filter(Boolean)
+    .map((recipe) => ({
+      id: recipe.id,
+      name: recipe.name,
+      meal: recipe.meal,
+      image: recipe.image,
+      nutrition: servingOf(recipe, portion),
+    })),
 });
 
 export const menuBasketView = (basket, reader) => ({

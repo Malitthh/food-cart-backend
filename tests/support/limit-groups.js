@@ -8,6 +8,9 @@ export const idOf = (index) => String(index + 1).padStart(24, 'a');
 export const lineOf = (index) => ({ productId: idOf(index), quantity: 1 });
 export const mealOf = () => ({ recipeId: 'banana-pancakes', people: 2, portion: 'normal' });
 
+const dishOf = (index) => `dish-${String.fromCharCode(97 + index)}`;
+export const savedMenu = () => ({ name: 'Sunday', recipeIds: [dishOf(0)], people: 4, portion: 'normal' });
+
 export const NEW_FARM = { city: 'New Farm', postalCode: '4005', pin: { lat: -27.467, lng: 153.05 } };
 export const { city: town, ...place } = NEW_FARM;
 export const TODAY = '2026-05-01';
@@ -72,6 +75,13 @@ export const MEALS = {
   'meals[].recipeId': is.recipe,
   'meals[].people': is.whole(1, 20),
   'meals[].portion': is.choice('small', 'normal', 'large'),
+};
+export const SAVED_MENU = {
+  name: is.text(1, 40),
+  recipeIds: is.list(1, 12, dishOf, 'once'),
+  'recipeIds[]': is.recipe,
+  people: MEALS['meals[].people'],
+  portion: MEALS['meals[].portion'],
 };
 export const VERSION = is.whole(1, 1_000_000);
 export const REASON = is.longText(3, 200);

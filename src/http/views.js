@@ -58,7 +58,7 @@ const newPhotoView = (photo) =>
     createdAt: photo.createdAt.toISOString(),
   };
 
-/** A farm deals with Pipcart. Which of our people wrote the offer is between us. */
+/** A farm deals with Buttercup. Which of our people wrote the offer is between us. */
 const proposalView = (offer, reader) =>
   offer && {
     by: mayUse(reader?.role, 'product:offer') ? { name: offer.by.name } : null,
@@ -151,7 +151,7 @@ export const reviewView = (review) => ({
 
 export const ownReviewView = ({ allowed, review }) => ({ allowed, review: review && reviewView(review) });
 
-/** The parts of the price that only Pipcart and the farmers know stay inside. */
+/** The parts of the price that only Buttercup and the farmers know stay inside. */
 export const quoteView = (quote) => ({
   items: quote.items.map((line) => ({ ...lineView(line), offer: offerView(line.offer) })),
   goodsCents: quote.goodsCents,

@@ -37,7 +37,7 @@ async function start() {
   const app = createApp({ store, config, passwords });
   const port = await listen({ app, store, port: config.port, host });
 
-  console.info(`Pipcart API demo: http://localhost:${port}/api/v1/health`);
+  console.info(`Buttercup API demo: http://localhost:${port}/api/v1/health`);
   console.info(`Data: ${mongo ? 'MongoDB in memory' : 'in-process store'}, new at every start.`);
   console.info(`Password of every demo account: ${DEMO_PASSWORD}`);
   for (const [role, email] of Object.entries(DEMO_ACCOUNTS)) console.info(`  ${role.padEnd(10)} ${email}`);

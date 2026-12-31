@@ -1,4 +1,4 @@
-// The farmer names the price. Pipcart adds its share, and nobody else can set what the customer pays.
+// The farmer names the price. Buttercup adds its share, and nobody else can set what the customer pays.
 export const SHARE_PERCENT = 20;
 export const BULK_SHARE_PERCENT = 10;
 

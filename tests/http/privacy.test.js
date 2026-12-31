@@ -164,11 +164,20 @@ describe('R11 closing an account', () => {
   it('forgets who it was, and keeps what the books need', async () => {
     const { product, customer, order } = await sale();
     await shop.services.reviews.write(customer, idOf(product), { stars: 5, text: 'Sweet' });
+    const menu = { name: 'For Aunt May', recipeIds: ['lentil-soup'], people: 2, portion: 'normal' };
+    await shop.services.savedMenus.save(customer, menu);
     await close(customer);
     const { users, orders, runs, reviews } = shop.store;
     const tables = [users.find({ _id: customer._id }), orders.find(), runs.find(), reviews.find()];
     const everything = JSON.stringify(await Promise.all(tables));
-    const traces = [customer.email, customer.name, 'Emma Clarke', 'Example Street', '0491 570 006'];
+    const traces = [
+      customer.email,
+      customer.name,
+      'Emma Clarke',
+      'Example Street',
+      '0491 570 006',
+      'Aunt May',
+    ];
     for (const trace of traces) expect(everything).not.toContain(trace);
     expect((await shop.orderNow(order)).totalCents).toBe(order.totalCents);
     const login = shop.services.accounts.login({ email: customer.email, password: PASSWORD });

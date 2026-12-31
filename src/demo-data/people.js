@@ -152,6 +152,13 @@ export const BUYERS = [
   {
     account: { name: 'Emma Clarke', email: DEMO_ACCOUNTS.customer, phone: '0491 570 006' },
     door: { line1: '24 Example Street', line2: 'Unit 3', city: 'New Farm', postalCode: '4005' },
+    menus: [
+      { name: 'Slow Sunday', recipeIds: ['french-toast', 'roast-drumsticks'], people: 4, portion: 'normal' },
+      {
+        ...{ name: 'Light day', people: 2, portion: 'normal' },
+        recipeIds: ['yoghurt-bowl', 'tomato-feta-salad', 'baked-salmon'],
+      },
+    ],
   },
   {
     account: { name: 'Jack Turner', email: 'jack@foodcart.example', phone: '0491 570 156' },
@@ -167,6 +174,10 @@ export const BUYERS = [
     door: { line1: '52 Example Lane', line2: 'Kitchen door', city: 'Fortitude Valley', postalCode: '4006' },
     // The example number that the Australian Business Register uses to explain its check digits.
     business: { name: 'The Copper Pan', abn: '51824753556' },
+    menus: [
+      { name: 'Staff lunch', recipeIds: ['lentil-soup', 'cheese-toastie'], people: 8, portion: 'large' },
+      { name: 'Friday special', recipeIds: ['lamb-cutlets'], people: 20, portion: 'normal' },
+    ],
   },
   {
     account: { name: 'Sophie Grant', email: 'goldcoast@foodcart.example', phone: '0491 577 426' },
@@ -183,13 +194,13 @@ export const BUYERS = [
 ];
 
 export const VEHICLES = [
-  { plate: 'PC-01', make: 'Toyota', model: 'HiAce', type: 'van', at: 'Brisbane' },
-  { plate: 'PC-02', make: 'Isuzu', model: 'NPR', type: 'lorry', at: 'Brisbane' },
-  { plate: 'PC-03', make: 'Ford', model: 'Transit', type: 'van', at: 'Brisbane' },
-  { plate: 'PC-04', make: 'Hyundai', model: 'Staria Load', type: 'van', at: 'Gold Coast' },
-  { plate: 'PC-05', make: 'Renault', model: 'Kangoo', type: 'van', at: 'Sunshine Coast' },
-  { plate: 'PC-06', make: 'LDV', model: 'G10', type: 'van', at: 'Toowoomba' },
-  { plate: 'PC-07', make: 'Honda', model: 'CB125F', type: 'bike', at: 'Gold Coast' },
+  { plate: 'BC-01', make: 'Toyota', model: 'HiAce', type: 'van', at: 'Brisbane' },
+  { plate: 'BC-02', make: 'Isuzu', model: 'NPR', type: 'lorry', at: 'Brisbane' },
+  { plate: 'BC-03', make: 'Ford', model: 'Transit', type: 'van', at: 'Brisbane' },
+  { plate: 'BC-04', make: 'Hyundai', model: 'Staria Load', type: 'van', at: 'Gold Coast' },
+  { plate: 'BC-05', make: 'Renault', model: 'Kangoo', type: 'van', at: 'Sunshine Coast' },
+  { plate: 'BC-06', make: 'LDV', model: 'G10', type: 'van', at: 'Toowoomba' },
+  { plate: 'BC-07', make: 'Honda', model: 'CB125F', type: 'bike', at: 'Gold Coast' },
 ];
 
 // They fit every product, because the seed deals them out in turn.
