@@ -8,6 +8,7 @@ import { placesFor } from '../rules/space.js';
 import { nightsFor } from '../rules/ways.js';
 import { isDuplicate } from '../store/types.js';
 import { checkQuantities, readBasket, splitItems, wayChanged } from './basket.js';
+import { withPhotos } from './line-photos.js';
 import { contains, findPage } from './lists.js';
 import { locateAddress, locateHome } from './locate.js';
 import { plusOf } from './memberships.js';
@@ -66,7 +67,7 @@ export function createOrderService({ store, shelves, transfers, memberships, del
   }
 
   /** @returns {Promise<{ order: any, created: boolean }>} */
-  async function checkout(user, request, idempotencyKey) {
+  async function place(user, request, idempotencyKey) {
     const { items, delivery: time, reference } = request;
     const requestHash = fingerprint(request);
     const earlier = { 'customer.id': user._id, idempotencyKey };
@@ -168,7 +169,12 @@ export function createOrderService({ store, shelves, transfers, memberships, del
     if (!order) throw notFound('The order');
     return order;
   };
-  const list = (filter, paging) => findPage(store.orders, filter, { ...paging, sort: NEWEST_FIRST });
+  /** What leaves this service. Inside it an order stays as it is saved. */
+  const show = async (order) => (await withPhotos(store, [order]))[0];
+  async function list(filter, paging) {
+    const found = await findPage(store.orders, filter, { ...paging, sort: NEWEST_FIRST });
+    return { ...found, rows: await withPhotos(store, found.rows) };
+  }
 
   /** What the customer may know about the way: who comes, and how many stops are before. Never where those are. */
   async function withTrip(order) {
@@ -183,7 +189,10 @@ export function createOrderService({ store, shelves, transfers, memberships, del
   }
 
   return {
-    checkout,
+    async checkout(user, request, idempotencyKey) {
+      const { order, created } = await place(user, request, idempotencyKey);
+      return { order: await show(order), created };
+    },
     /** For the driver, whose steps are part of a run. */
     move,
 
@@ -202,7 +211,7 @@ export function createOrderService({ store, shelves, transfers, memberships, del
         days: await delivery.list(way, placesFor(items)),
       });
       return {
-        items: lines,
+        ...(await show({ items: lines })),
         goodsCents,
         plusCents: plus.dueCents,
         freeFromCents: freeFrom(plus.counts),
@@ -217,16 +226,18 @@ export function createOrderService({ store, shelves, transfers, memberships, del
 
     listOwn: (user, paging) => list({ 'customer.id': user._id }, paging),
     // Somebody else's order looks the same as one that does not exist.
-    getOwn: async (user, id) => withTrip(await get(store, { _id: id, 'customer.id': user._id })),
+    getOwn: async (user, id) => show(await withTrip(await get(store, { _id: id, 'customer.id': user._id }))),
 
-    cancelOwn: (user, id) =>
-      store.transaction(async (tx) => {
+    async cancelOwn(user, id) {
+      const cancelled = await store.transaction(async (tx) => {
         const order = await get(tx, { _id: id, 'customer.id': user._id });
         if (order.status !== 'pending')
           throw conflict('This order can no longer be cancelled. Please call us.');
         await memberships.refuseUsed(tx, order);
         return cancel(tx, order, user);
-      }),
+      });
+      return show(cancelled);
+    },
 
     listAll({ q, status, day, warehouseId, waiting, ...paging }) {
       const text = q && contains(q);
@@ -240,15 +251,17 @@ export function createOrderService({ store, shelves, transfers, memberships, del
       };
       return list({ $and: [{ ...found }, chosen, waiting ? WAITING_FOR_RUN : {}] }, paging);
     },
-    getAny: (id) => get(store, { _id: id }),
+    getAny: async (id) => show(await get(store, { _id: id })),
 
-    changeStatus: (user, id, { status }) =>
-      store.transaction(async (tx) => {
+    async changeStatus(user, id, { status }) {
+      const changed = await store.transaction(async (tx) => {
         const order = await get(tx, { _id: id });
         if (!canMove(order.status, status)) {
           throw conflict(`An order that is ${order.status} cannot become ${status}.`);
         }
         return status === 'cancelled' ? cancel(tx, order, user) : move(tx, order, status, user);
-      }),
+      });
+      return show(changed);
+    },
   };
 }

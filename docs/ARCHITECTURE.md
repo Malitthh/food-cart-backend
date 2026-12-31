@@ -56,7 +56,9 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 
 A product shows a picture from the list, or one photo of its own. The way is the same as above, with three differences: the sent picture must be a square of at least 600 pixels, it comes out as 1000 x 1000, and it counts for the product, not for the 12 photos of the farm.
 
-The product row holds `photoId`, the photo that shows, and `newPhotoId`, the one that waits. A yes moves the second to the first and deletes the old photo, all in one transaction. So a product that is for sale never leaves the shop because of a new photo. The picture from the list stays saved as `image`: it is there when the photo is hidden or deleted, and it is what an old order shows.
+The product row holds `photoId`, the photo that shows, and `newPhotoId`, the one that waits. A yes moves the second to the first and deletes the old photo, all in one transaction. So a product that is for sale never leaves the shop because of a new photo. The picture from the list stays saved as `image`: it is there when the photo is hidden or deleted.
+
+A line of an order shows the photo that its product has in the shop today, not the one from the day of the order. The order does not save it, because the old photo is deleted when the next one comes, and a refused one must not come back. Without a photo, or when the product is no longer in the shop, the line shows `image` as it was on that day.
 
 ## A product needs two yeses
 

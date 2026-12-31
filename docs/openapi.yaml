@@ -5837,6 +5837,7 @@ components:
         - name
         - unit
         - image
+        - photoId
         - farm
         - priceCents
         - normalCents
@@ -5853,6 +5854,15 @@ components:
           type: string
         image:
           type: string
+        photoId:
+          type:
+            - string
+            - 'null'
+          pattern: ^[0-9a-f]{24}$
+          description: >
+            The photo that this product shows in the shop today, for GET /photos/{id}, also
+            in an old order. Null when it has none or is no longer in the shop. Then show
+            `image`, which is always there
         farm:
           type: object
           additionalProperties: false
@@ -6138,6 +6148,7 @@ components:
               - name
               - unit
               - image
+              - photoId
               - farm
               - priceCents
               - normalCents
@@ -6155,6 +6166,15 @@ components:
                 type: string
               image:
                 type: string
+              photoId:
+                type:
+                  - string
+                  - 'null'
+                pattern: ^[0-9a-f]{24}$
+                description: >
+                  The photo that this product shows in the shop today, for GET /photos/{id}, also
+                  in an old order. Null when it has none or is no longer in the shop. Then show
+                  `image`, which is always there
               farm:
                 type: object
                 additionalProperties: false

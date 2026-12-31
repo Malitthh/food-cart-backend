@@ -87,6 +87,7 @@ export const lineView = (line) => ({
   name: line.name,
   unit: line.unit,
   image: line.image,
+  photoId: line.photoId ? String(line.photoId) : null,
   farm: idAndName(line.farm),
   priceCents: line.priceCents,
   normalCents: line.normalCents,
