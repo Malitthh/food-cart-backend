@@ -681,6 +681,54 @@
     "stock": [62, 24, 20, 21]
   },
   {
+    "name": "Whole Free Range Chicken",
+    "description": "One bird for four people. It needs about an hour and a half in the oven.",
+    "image": "whole-chicken",
+    "category": "meat",
+    "farm": "pasture",
+    "unit": "1.8 kg",
+    "food": "whole-chicken",
+    "packAmount": 1800,
+    "farmCents": 1490,
+    "stock": [34, 14, 12, 16]
+  },
+  {
+    "name": "Pork Loin Chops",
+    "description": "Thick chops with the bone. Let them rest for five minutes after the pan.",
+    "image": "pork-chops",
+    "category": "meat",
+    "farm": "pasture",
+    "unit": "500 g",
+    "food": "pork-chops",
+    "packAmount": 500,
+    "farmCents": 915,
+    "stock": [36, 16, 14, 20]
+  },
+  {
+    "name": "Streaky Bacon",
+    "description": "Cured pork belly in thin slices. Start it in a cold pan, and it gets crisp.",
+    "image": "bacon",
+    "category": "meat",
+    "farm": "pasture",
+    "unit": "250 g",
+    "food": "bacon",
+    "packAmount": 250,
+    "farmCents": 665,
+    "stock": [70, 30, 26, 24]
+  },
+  {
+    "name": "Rainbow Trout",
+    "description": "One whole fish, gutted, for one person. Fill it with lemon and bake it.",
+    "image": "trout",
+    "category": "fish",
+    "farm": "seafood",
+    "unit": "350 g",
+    "food": "trout",
+    "packAmount": 350,
+    "farmCents": 1000,
+    "stock": [26, 10, 12, 8]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
