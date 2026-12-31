@@ -1,0 +1,207 @@
+# Trug API, the back end of the Food Cart project
+
+Trug is an online grocery for fresh food in Brisbane, Australia. Customers buy, suppliers offer products, employees deliver, and an admin runs the shop. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
+
+The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when somebody changes the price in their browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
+
+The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-frontend).
+
+## What you need
+
+- [Node.js 22.12 or newer](https://nodejs.org/en/download). Check it with `node --version`
+- [Git](https://git-scm.com/downloads)
+
+You need no database and no account to look around.
+
+## Quick start
+
+```bash
+git clone https://github.com/Malitthh/food-cart-backend.git
+cd food-cart-backend
+npm install
+npm run demo
+```
+
+You should see this:
+
+```
+Trug API demo: http://localhost:5000/api/v1/health
+Data: in-process store, new at every start.
+```
+
+Open http://localhost:5000/api/v1/products in a browser: that is the shop. Stop the demo with `Ctrl+C`.
+
+Then run the tests in a second terminal:
+
+```bash
+npm test
+```
+
+More than 400 tests pass in about ten seconds.
+
+## Demo accounts
+
+The password is `Practice-123` for all of them. They exist only in the demo, never on a real server.
+
+| Email                       | Role     |
+| --------------------------- | -------- |
+| `customer@foodcart.example` | customer |
+| `supplier@foodcart.example` | supplier |
+| `employee@foodcart.example` | employee |
+| `admin@foodcart.example`    | admin    |
+
+## Who may do what
+
+Everybody can browse the shop, price a basket, sign up and sign in. The rest needs a permission:
+
+| To do this                          | Permission       | customer | supplier | employee | admin |
+| ----------------------------------- | ---------------- | -------- | -------- | -------- | ----- |
+| Own profile and password            | `profile:own`    | yes      | yes      | yes      | yes   |
+| Buy, and see own orders             | `order:buy`      | yes      |          |          |       |
+| Own products and their stock        | `product:own`    |          | yes      |          |       |
+| Approve products, correct any stock | `product:review` |          |          | yes      | yes   |
+| All orders and the summary          | `order:manage`   |          |          | yes      | yes   |
+| Vehicles                            | `vehicle:manage` |          |          | yes      | yes   |
+| Sales report                        | `report:sales`   |          |          |          | yes   |
+| Users and roles                     | `user:manage`    |          |          |          | yes   |
+
+The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test sends every role to every protected endpoint.
+
+## Use it by hand first
+
+Do this before you read code. The commands work in Git Bash, macOS and Linux while the demo runs.
+
+1. Sign in as a customer. The login is saved in the file `cookies.txt`:
+
+   ```bash
+   curl -c cookies.txt http://localhost:5000/api/v1/auth/login -H "Content-Type: application/json" -d '{"email":"customer@foodcart.example","password":"Practice-123"}'
+   ```
+
+2. Find something to buy, and copy its `id`:
+
+   ```bash
+   curl "http://localhost:5000/api/v1/products?q=strawberry"
+   ```
+
+3. Ask what 18 of them cost. Is the delivery free?
+
+   ```bash
+   curl http://localhost:5000/api/v1/orders/quote -H "Content-Type: application/json" -d '{"items":[{"productId":"ID","quantity":18}]}'
+   ```
+
+4. Buy them. Then send the same command again. How many orders do you have?
+
+   ```bash
+   curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Moray Street","line2":"","city":"New Farm","postalCode":"4005"}}'
+   ```
+
+5. Try to cheat: add `,"priceCents":1` after `"quantity":18`, and use a new key.
+6. Try to look at the money: `curl -b cookies.txt http://localhost:5000/api/v1/admin/reports/sales`
+
+For each answer ask: _is this right for the customer, and for the shop?_
+
+All endpoints are described in `docs/openapi.yaml`. Paste the file into the [Swagger Editor](https://editor.swagger.io) to read it as a page.
+
+## How it is laid out
+
+```
+src/access.js        which role may do what
+src/rules/           the business rules: money, order steps, approval, shop days
+src/schemas/         what input is allowed
+src/routes/          the endpoints: address, permission, input, answer
+src/http/            session cookie, limits, errors, what leaves the server
+src/services/        the work: checkout, approval, reports
+src/models/          how the data looks in MongoDB
+src/store/           two databases with one interface: MongoDB, and one in the program for the demo
+src/demo-data/       people, products and four weeks of orders for the demo
+tests/               rules, API, store, and the repo checking itself
+```
+
+Read [the architecture](docs/ARCHITECTURE.md) for the path of one request, [the test strategy](docs/TEST-STRATEGY.md) for what we test and why, and [the code guide](docs/CODE-GUIDE.md) for the principles, with weak and better examples from this repo.
+
+## Commands
+
+```bash
+# everything GitHub checks: format, lint, tests with coverage, tests on MongoDB
+npm run check
+
+# tests again after each change
+npm run test:watch
+
+# one risk, for example access
+npm test -- -t "R3"
+
+# one file
+npm test -- tests/api/checkout.test.js
+
+# the same API tests on a real MongoDB; the first run downloads it
+npm run test:mongo
+
+# the demo on a real MongoDB
+npm run demo:mongo
+
+# repair the layout of all files
+npm run format
+```
+
+## Run it for real
+
+1. Get a MongoDB that runs as a replica set. The free tier of [MongoDB Atlas](https://www.mongodb.com/docs/atlas/getting-started/) does. Checkout needs transactions, and a single MongoDB server has none.
+2. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and `JWT_SECRET`. The file explains each setting.
+3. Make the first admin. Add `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `.env`, run `npm run create-admin`, and remove the three lines again.
+4. Start with `npm start`.
+
+With `NODE_ENV=production` the cookie works only over https, and the server refuses to start without a secret of 32 characters.
+
+## Your first change
+
+Question: _can a customer see the newest products first?_ Start with a test. Put this in `tests/api/products.test.js`, inside `describe('R6 finding a product', ...)`:
+
+```js
+it('can show the newest product first', async () => {
+  world.time.now = new Date('2026-05-01T08:00:00Z');
+  await world.sell({ name: 'Older' });
+  world.time.now = new Date('2026-05-01T09:00:00Z');
+  await world.sell({ name: 'Newer' });
+  expect(names(await shop('sort=new'))).toEqual(['Newer', 'Older']);
+});
+```
+
+1. Run `npm test -- -t "newest product"`. It is **red**, because the API does not know `new`.
+2. In `src/schemas/input.js`, add `'new'` to the list of `sort` in `shopQuery`.
+3. In `src/services/products.js`, add `new: { createdAt: -1 },` to `SORTS`. Run the test again: green.
+4. Run `npm test`. One test is red now: the description of the API is old. Add `- new` to the list of `sort` in `docs/openapi.yaml`.
+
+Red, green, then the description. That is the whole way of working here.
+
+## Learning path
+
+| Step | Task                                                                                                   | It is good when                                                                            |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| 1    | Do "Use it by hand first" and write down each answer you did not expect                                | You can explain every status code you saw                                                  |
+| 2    | In `src/services/orders.js`, remove `stock: { $gte: quantity }` and run the tests                      | You can say which test caught it and what a customer would have suffered. Then put it back |
+| 3    | Do "Your first change"                                                                                 | `npm run check` is green                                                                   |
+| 4    | Add a role `driver` who sees shipped orders and marks them delivered, and nothing else                 | You changed the two tables, and the access test covers your role without a new line        |
+| 5    | Add a smallest order value of $10                                                                      | You tested $9.99 and $10.00, in the quote and in the order                                 |
+| 6    | Staff can approve a price they have never seen, when the supplier edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
+
+## Problems
+
+| You see                                                             | Do this                                                                                                                                                               |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Port 5000 is in use`                                               | Another program has it; on a Mac it is often AirPlay. Use `PORT=5001 npm run demo`, or in PowerShell `$env:PORT=5001; npm run demo`                                   |
+| `NOT CHECKED: MongoDB cannot start on this computer`                | Windows Smart App Control can block the downloaded MongoDB. Leave the protection on. `npm test` and `npm run demo` work without it, and GitHub runs the MongoDB tests |
+| `MongoDB must run as a replica set`                                 | Your database is a single server. Use Atlas, or start your own with `--replSet`                                                                                       |
+| `429 Too many tries`                                                | Ten wrong passwords in 15 minutes. Wait, or start the demo again                                                                                                      |
+| `403 This website may not change data here`                         | Your front end has another address. Add it to `WEB_ORIGINS`                                                                                                           |
+| The login does not stay with `NODE_ENV=production` on your computer | The cookie needs https. Use `development` there                                                                                                                       |
+
+Something else? Please open an issue.
+
+## Contributing
+
+Fork the repo, make a branch, and run `npm run check` before you open a pull request. A new rule needs a test that was red before your change.
+
+## License
+
+[MIT](LICENSE)
