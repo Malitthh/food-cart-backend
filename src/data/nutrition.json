@@ -456,16 +456,16 @@
     "sodium": 45
   },
   "lamb-chops": {
-    "source": "Lamb, Australian, imported, fresh, loin, separable lean and fat, trimmed to 1/8\" fat, raw",
-    "kj": 849,
-    "kcal": 203,
-    "protein": 19.32,
-    "fat": 13.38,
-    "saturated": 6.401,
+    "source": "Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, trimmed to 1/8\" fat, raw",
+    "kj": 992,
+    "kcal": 237,
+    "protein": 21.3,
+    "fat": 16.9,
+    "saturated": 8.13,
     "carbs": 0,
-    "sugars": null,
-    "fibre": null,
-    "sodium": 70
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 69
   },
   "beef-mince": {
     "source": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",

@@ -537,8 +537,8 @@
     "stock": [88, 38, 32, 36]
   },
   {
-    "name": "Lamb Loin Chops",
-    "description": "Four small chops with a little fat for the taste.",
+    "name": "Lamb Cutlets",
+    "description": "Small, tender chops from the rib, with the long bone left on.",
     "image": "lamb-chops",
     "category": "meat",
     "farm": "pasture",

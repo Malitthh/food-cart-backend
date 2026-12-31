@@ -135,7 +135,7 @@ export const FARMERS = [
   },
   {
     key: 'pasture',
-    favourites: ['Rib Eye Steak', 'Lamb Loin Chops', 'Chicken Breast'],
+    favourites: ['Rib Eye Steak', 'Lamb Cutlets', 'Chicken Breast'],
     account: { name: 'Henry Cooper', email: 'pasture@foodcart.example', phone: '0491 572 549' },
     farm: {
       name: 'Red Gum Pastures',

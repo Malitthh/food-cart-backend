@@ -79,7 +79,7 @@ export const dinner = Object.freeze([
   },
   {
     id: 'eggplant-curry',
-    name: 'Eggplant curry with brown rice',
+    name: 'Eggplant curry with rice',
     meal: 'dinner',
     eatingOut: 'pub',
     minutes: 45,

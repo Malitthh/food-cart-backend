@@ -56,7 +56,7 @@ export const FOODS = Object.freeze({
   cod: food('White fish fillet', 171955, { ...animal, contains: ['fish'] }),
   'beef-steak': food('Rib eye steak', 173975, animal),
   'chicken-breast': food('Chicken breast', 171077, animal),
-  'lamb-chops': food('Lamb loin chops', 172586, { ...animal, edible: 0.8 }),
+  'lamb-chops': food('Lamb cutlets', 174414, { ...animal, edible: 0.7 }),
   'beef-mince': food('Beef mince', 171796, animal),
   egg: food('Eggs', 171287, { ...piece('egg', 50), whole: true, contains: ['egg'] }),
   milk: food('Full cream milk', 171265, { ...drink(1.03), contains: ['milk'] }),
