@@ -39,11 +39,12 @@ const phoneOrEmpty = z
 const reason = text(3, 200);
 export const id = z.string().regex(/^[0-9a-f]{24}$/, 'This is not an id');
 
-// Counted in bytes: a letter like "අ" needs three, and the limit protects the hashing work.
+// Counted in bytes: a sign like "€" needs three, and the limit protects the hashing work.
 const byteLength = (value) => Buffer.byteLength(value, 'utf8');
 const newPassword = z
   .string()
-  .refine((value) => byteLength(value) >= 8 && byteLength(value) <= 72, 'Use 8 to 72 characters');
+  .refine((value) => byteLength(value) >= 8 && byteLength(value) <= 72, 'Use 8 to 72 characters')
+  .meta({ minLength: 8, maxLength: 72 });
 
 const address = z.strictObject({
   name,
@@ -51,7 +52,7 @@ const address = z.strictObject({
   line1: text(3, 100),
   line2: text(0, 100),
   city: text(2, 60),
-  postalCode: z.string().regex(/^\d{5}$/, 'Enter the 5 digits of the postal code'),
+  postalCode: z.string().regex(/^\d{4}$/, 'Enter the 4 digits of the postcode'),
 });
 
 const atLeastOneField = (value) => Object.keys(value).length > 0;
@@ -68,7 +69,7 @@ const paging = (pageSize = 12) => ({
   page: numberInQuery(100_000).default(1),
   pageSize: numberInQuery(48).default(pageSize),
 });
-const search = z.string().trim().max(60).optional();
+const search = z.string().trim().max(100).optional();
 const onlyTrue = z
   .literal('true')
   .transform(() => true)

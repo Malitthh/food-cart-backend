@@ -17,33 +17,34 @@ const HISTORY_DAYS = 28;
 const ORDERS_PER_WEEKDAY = [3, 2, 2, 3, 4, 5, 4];
 const CANCEL_EVERY = 11;
 
+// These phone numbers are reserved for fiction in Australia, so nobody gets a call.
 const PEOPLE = [
-  { name: 'Amaya Fernando', email: DEMO_ACCOUNTS.admin, role: 'admin', phone: '+94 11 234 5670' },
-  { name: 'Ruwan Jayasuriya', email: DEMO_ACCOUNTS.employee, role: 'employee', phone: '+94 11 234 5671' },
-  { name: 'Green Valley Farm', email: DEMO_ACCOUNTS.supplier, role: 'supplier', phone: '+94 52 222 3344' },
+  { name: 'Olivia Bennett', email: DEMO_ACCOUNTS.admin, role: 'admin', phone: '' },
+  { name: 'Liam Walker', email: DEMO_ACCOUNTS.employee, role: 'employee', phone: '0491 570 159' },
+  { name: 'Hillside Farm', email: DEMO_ACCOUNTS.supplier, role: 'supplier', phone: '0491 570 158' },
   {
-    name: 'Lanka Rice and Dairy',
+    name: 'Meadow Lane Dairy',
     email: 'dairy@foodcart.example',
     role: 'supplier',
-    phone: '+94 25 222 7788',
+    phone: '',
   },
-  { name: 'Nimal Perera', email: DEMO_ACCOUNTS.customer, role: 'customer', phone: '+94 77 123 4567' },
-  { name: 'Tharushi Silva', email: 'tharushi@foodcart.example', role: 'customer', phone: '+94 71 987 6543' },
-  { name: 'Kavin Raj', email: 'kavin@foodcart.example', role: 'customer', phone: '+94 76 555 0101' },
+  { name: 'Emma Clarke', email: DEMO_ACCOUNTS.customer, role: 'customer', phone: '0491 570 006' },
+  { name: 'Jack Turner', email: 'jack@foodcart.example', role: 'customer', phone: '0491 570 156' },
+  { name: 'Grace Mitchell', email: 'grace@foodcart.example', role: 'customer', phone: '0491 570 157' },
 ];
 
 const ADDRESSES = [
-  { line1: '24 Temple Road', line2: 'Apartment 3', city: 'Nugegoda', postalCode: '10250' },
-  { line1: '118 Galle Road', line2: '', city: 'Dehiwala', postalCode: '10350' },
-  { line1: '7 Lake Drive', line2: '', city: 'Kandy', postalCode: '20000' },
+  { line1: '24 Moray Street', line2: 'Unit 3', city: 'New Farm', postalCode: '4005' },
+  { line1: '118 Boundary Street', line2: '', city: 'West End', postalCode: '4101' },
+  { line1: '7 Given Terrace', line2: '', city: 'Paddington', postalCode: '4064' },
 ];
 
 const VEHICLES = [
-  { plate: 'WP BAX-4521', make: 'Bajaj', model: 'Pulsar 150', type: 'bike', status: 'free' },
-  { plate: 'WP CAB-7810', make: 'Suzuki', model: 'Every', type: 'van', status: 'on-delivery' },
-  { plate: 'WP NB-2204', make: 'Toyota', model: 'HiAce', type: 'van', status: 'on-delivery' },
-  { plate: 'CP LK-9035', make: 'Isuzu', model: 'Elf', type: 'lorry', status: 'free' },
-  { plate: 'WP BCD-1177', make: 'Honda', model: 'Dio', type: 'bike', status: 'off-road' },
+  { plate: '417 BKT', make: 'Honda', model: 'CB125F', type: 'bike', status: 'free' },
+  { plate: '582 VAN', make: 'Toyota', model: 'HiAce', type: 'van', status: 'on-delivery' },
+  { plate: '306 CRT', make: 'Ford', model: 'Transit', type: 'van', status: 'on-delivery' },
+  { plate: '951 LRY', make: 'Isuzu', model: 'NPR', type: 'lorry', status: 'free' },
+  { plate: '228 SCT', make: 'Yamaha', model: 'NMAX', type: 'bike', status: 'off-road' },
 ];
 
 const inSteps = async (list, work) => {

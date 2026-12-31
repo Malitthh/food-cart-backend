@@ -14,6 +14,6 @@ export function listen({ app, store, port, log = console }) {
 /** A clear last line instead of a long stack when the program cannot start. */
 export function stopWithMessage(error) {
   const busy = error.code === 'EADDRINUSE' && `Port ${error.port} is in use. Stop that program or set PORT.`;
-  console.error(`Cannot start: ${busy || error.message}`);
-  process.exitCode = 1;
+  // Libraries may still have timers running, so end the program as soon as the message is out.
+  process.stderr.write(`Cannot start: ${busy || error.message}\n`, () => process.exit(1));
 }

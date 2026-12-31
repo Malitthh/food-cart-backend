@@ -1,0 +1,2377 @@
+openapi: 3.1.0
+info:
+  title: Trug API, the back end of the Food Cart project
+  version: 2.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    An online grocery for fresh food in Brisbane, Australia. Every field that ends in Cents is a whole number of Australian cents (AUD): 450 is $4.50.
+
+    Every request that changes data is refused when its Origin header is not one of our pages.
+    `x-permission` names the permission in src/access.js.
+servers:
+  - url: http://localhost:5000/api/v1
+security:
+  - session: []
+tags:
+  - name: Health
+  - name: Account
+  - name: Shop
+  - name: Orders
+  - name: Supplier
+  - name: Staff
+  - name: Admin
+paths:
+  /health:
+    get:
+      summary: Is the API up and can it reach its data?
+      tags:
+        - Health
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Health'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /auth/signup:
+    post:
+      summary: Create a customer account and sign in
+      tags:
+        - Account
+      x-permission: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                email:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+              required:
+                - name
+                - email
+                - password
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /auth/login:
+    post:
+      summary: Sign in
+      tags:
+        - Account
+      x-permission: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+              required:
+                - email
+                - password
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /auth/logout:
+    post:
+      summary: Sign out in this browser
+      tags:
+        - Account
+      x-permission: public
+      security: []
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me:
+    get:
+      summary: The signed-in account
+      tags:
+        - Account
+      x-permission: profile:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    patch:
+      summary: Change the own name, phone or address
+      tags:
+        - Account
+      x-permission: profile:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                phone:
+                  type: string
+                  pattern: ^(?:\+?\d(?:[ -]?\d){8,14})?$
+                address:
+                  anyOf:
+                    - type: object
+                      properties:
+                        name:
+                          type: string
+                          minLength: 3
+                          maxLength: 60
+                        phone:
+                          type: string
+                          pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                        line1:
+                          type: string
+                          minLength: 3
+                          maxLength: 100
+                        line2:
+                          type: string
+                          minLength: 0
+                          maxLength: 100
+                        city:
+                          type: string
+                          minLength: 2
+                          maxLength: 60
+                        postalCode:
+                          type: string
+                          pattern: ^\d{4}$
+                      required:
+                        - name
+                        - phone
+                        - line1
+                        - line2
+                        - city
+                        - postalCode
+                      additionalProperties: false
+                    - type: 'null'
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/password:
+    post:
+      summary: Change the own password and end all other sessions
+      tags:
+        - Account
+      x-permission: profile:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                next:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+              required:
+                - current
+                - next
+              additionalProperties: false
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /products:
+    get:
+      summary: Browse the shop
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum:
+              - fruit
+              - vegetables
+              - berries
+              - dairy-eggs
+              - rice-grains
+        - name: sort
+          in: query
+          schema:
+            default: name
+            type: string
+            enum:
+              - name
+              - price
+              - -price
+              - popular
+        - name: inStock
+          in: query
+          schema:
+            type: string
+            const: 'true'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /products/{id}:
+    get:
+      summary: One product of the shop
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /supplier/products:
+    get:
+      summary: The own products
+      tags:
+        - Supplier
+      x-permission: product:own
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - approved
+              - rejected
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductInside'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Offer a new product; it starts as a draft
+      tags:
+        - Supplier
+      x-permission: product:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - dairy-eggs
+                    - rice-grains
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                priceCents:
+                  type: integer
+                  minimum: 100
+                  maximum: 100000000
+                costCents:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  default: basket
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+                stock:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+              required:
+                - name
+                - description
+                - category
+                - unit
+                - priceCents
+                - costCents
+                - lowStockAt
+                - stock
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /supplier/products/{id}:
+    patch:
+      summary: Edit an own product; a new name, unit or price needs approval again
+      tags:
+        - Supplier
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - dairy-eggs
+                    - rice-grains
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                priceCents:
+                  type: integer
+                  minimum: 100
+                  maximum: 100000000
+                costCents:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Delete an own draft or rejected product
+      tags:
+        - Supplier
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /supplier/products/{id}/stock:
+    post:
+      summary: Add to or take from the own stock
+      tags:
+        - Supplier
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                change:
+                  type: integer
+                  minimum: -100000
+                  maximum: 100000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - change
+                - reason
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products:
+    get:
+      summary: All products
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - approved
+              - rejected
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: lowStock
+          in: query
+          schema:
+            type: string
+            const: 'true'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductInside'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/approve:
+    post:
+      summary: Put a product in the shop
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/reject:
+    post:
+      summary: Refuse a product, or take it out of the shop
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - reason
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/stock:
+    post:
+      summary: Correct the stock of any product
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                change:
+                  type: integer
+                  minimum: -100000
+                  maximum: 100000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - change
+                - reason
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /orders:
+    post:
+      summary: Buy the basket
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        pattern: ^[0-9a-f]{24}$
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                    required:
+                      - productId
+                      - quantity
+                    additionalProperties: false
+                address:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      minLength: 3
+                      maxLength: 60
+                    phone:
+                      type: string
+                      pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                    line1:
+                      type: string
+                      minLength: 3
+                      maxLength: 100
+                    line2:
+                      type: string
+                      minLength: 0
+                      maxLength: 100
+                    city:
+                      type: string
+                      minLength: 2
+                      maxLength: 60
+                    postalCode:
+                      type: string
+                      pattern: ^\d{4}$
+                  required:
+                    - name
+                    - phone
+                    - line1
+                    - line2
+                    - city
+                    - postalCode
+                  additionalProperties: false
+              required:
+                - items
+                - address
+              additionalProperties: false
+      responses:
+        '200':
+          description: 'This key was used before: the first order again'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    get:
+      summary: The own orders, newest first
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /orders/quote:
+    post:
+      summary: What a basket costs, without buying
+      tags:
+        - Orders
+      x-permission: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        pattern: ^[0-9a-f]{24}$
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                    required:
+                      - productId
+                      - quantity
+                    additionalProperties: false
+              required:
+                - items
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /orders/{id}:
+    get:
+      summary: One own order
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /orders/{id}/cancel:
+    post:
+      summary: Cancel an own order while it is pending
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/orders:
+    get:
+      summary: All orders, newest first
+      tags:
+        - Staff
+      x-permission: order:manage
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - processing
+              - shipped
+              - delivered
+              - cancelled
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/orders/{id}:
+    get:
+      summary: Any order
+      tags:
+        - Staff
+      x-permission: order:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/orders/{id}/status:
+    post:
+      summary: Move an order one step; shipped needs a free vehicle
+      tags:
+        - Staff
+      x-permission: order:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - pending
+                    - processing
+                    - shipped
+                    - delivered
+                    - cancelled
+                vehicleId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+              required:
+                - status
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/summary:
+    get:
+      summary: What waits for staff
+      tags:
+        - Staff
+      x-permission: order:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Summary'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/vehicles:
+    get:
+      summary: The vehicles
+      tags:
+        - Staff
+      x-permission: vehicle:manage
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - free
+              - on-delivery
+              - off-road
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Vehicle'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Add a vehicle
+      tags:
+        - Staff
+      x-permission: vehicle:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plate:
+                  type: string
+                  minLength: 4
+                  maxLength: 12
+                make:
+                  type: string
+                  minLength: 2
+                  maxLength: 40
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                type:
+                  type: string
+                  enum:
+                    - bike
+                    - van
+                    - lorry
+              required:
+                - plate
+                - make
+                - model
+                - type
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Vehicle'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/vehicles/{id}:
+    patch:
+      summary: Edit a vehicle
+      tags:
+        - Staff
+      x-permission: vehicle:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plate:
+                  type: string
+                  minLength: 4
+                  maxLength: 12
+                make:
+                  type: string
+                  minLength: 2
+                  maxLength: 40
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                type:
+                  type: string
+                  enum:
+                    - bike
+                    - van
+                    - lorry
+                status:
+                  type: string
+                  enum:
+                    - free
+                    - off-road
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Vehicle'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Delete a vehicle that is not on a delivery
+      tags:
+        - Staff
+      x-permission: vehicle:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/users:
+    get:
+      summary: All accounts
+      tags:
+        - Admin
+      x-permission: user:manage
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum:
+              - customer
+              - supplier
+              - employee
+              - admin
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Create an account with any role
+      tags:
+        - Admin
+      x-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                email:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                role:
+                  type: string
+                  enum:
+                    - customer
+                    - supplier
+                    - employee
+                    - admin
+                phone:
+                  default: ''
+                  type: string
+                  pattern: ^(?:\+?\d(?:[ -]?\d){8,14})?$
+              required:
+                - name
+                - email
+                - password
+                - role
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/users/{id}:
+    patch:
+      summary: Change a name, phone or role, or switch an account off
+      tags:
+        - Admin
+      x-permission: user:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                phone:
+                  type: string
+                  pattern: ^(?:\+?\d(?:[ -]?\d){8,14})?$
+                role:
+                  type: string
+                  enum:
+                    - customer
+                    - supplier
+                    - employee
+                    - admin
+                active:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/reports/sales:
+    get:
+      summary: Income, cost and best sellers of a period
+      tags:
+        - Admin
+      x-permission: report:sales
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesReport'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: foodcart_session
+      description: Set by login and sign-up, httpOnly, 8 hours
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{24}$
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: New for each order, the same when you send that order again
+      schema:
+        type: string
+        pattern: ^[\w-]{8,100}$
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100000
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 48
+        default: 12
+    VehiclePageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 48
+        default: 48
+  responses:
+    Invalid:
+      description: The input is wrong (VALIDATION)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotSignedIn:
+      description: No session, or a wrong login (NOT_SIGNED_IN, WRONG_LOGIN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: The role may not do this, or another website asks (FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: It does not exist, or it is not yours (NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: It clashes with the current state (CONFLICT, OUT_OF_STOCK)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooMany:
+      description: Too many tries (TOO_MANY_REQUESTS)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Internal:
+      description: A fault on our side, without details (INTERNAL)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Address:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - phone
+        - line1
+        - line2
+        - city
+        - postalCode
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        city:
+          type: string
+        postalCode:
+          type: string
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - role
+        - phone
+        - address
+        - active
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          enum:
+            - customer
+            - supplier
+            - employee
+            - admin
+        phone:
+          type: string
+        address:
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Product:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - description
+        - category
+        - unit
+        - priceCents
+        - stock
+        - image
+        - status
+        - supplier
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          enum:
+            - fruit
+            - vegetables
+            - berries
+            - dairy-eggs
+            - rice-grains
+        unit:
+          type: string
+        priceCents:
+          type: integer
+          minimum: 0
+        stock:
+          type: integer
+          minimum: 0
+        image:
+          type: string
+        status:
+          enum:
+            - draft
+            - approved
+            - rejected
+        supplier:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+      description: What everybody sees in the shop
+    ProductInside:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - description
+        - category
+        - unit
+        - priceCents
+        - stock
+        - image
+        - status
+        - supplier
+        - costCents
+        - lowStockAt
+        - sold
+        - rejectionReason
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          enum:
+            - fruit
+            - vegetables
+            - berries
+            - dairy-eggs
+            - rice-grains
+        unit:
+          type: string
+        priceCents:
+          type: integer
+          minimum: 0
+        stock:
+          type: integer
+          minimum: 0
+        image:
+          type: string
+        status:
+          enum:
+            - draft
+            - approved
+            - rejected
+        supplier:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        costCents:
+          type: integer
+          minimum: 0
+        lowStockAt:
+          type: integer
+          minimum: 0
+        sold:
+          type: integer
+        rejectionReason:
+          type: string
+      description: For the supplier who owns it and for staff
+    OrderLine:
+      type: object
+      additionalProperties: false
+      required:
+        - productId
+        - name
+        - unit
+        - image
+        - priceCents
+        - quantity
+        - lineCents
+      properties:
+        productId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        unit:
+          type: string
+        image:
+          type: string
+        priceCents:
+          type: integer
+          minimum: 0
+        quantity:
+          type: integer
+          minimum: 1
+        lineCents:
+          type: integer
+          minimum: 0
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - customer
+        - items
+        - goodsCents
+        - deliveryCents
+        - totalCents
+        - address
+        - status
+        - vehicle
+        - history
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^FC-\d{6,}$
+        customer:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - email
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            email:
+              type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        goodsCents:
+          type: integer
+          minimum: 0
+        deliveryCents:
+          type: integer
+          minimum: 0
+        totalCents:
+          type: integer
+          minimum: 0
+        address:
+          $ref: '#/components/schemas/Address'
+        status:
+          enum:
+            - pending
+            - processing
+            - shipped
+            - delivered
+            - cancelled
+        vehicle:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - plate
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                plate:
+                  type: string
+            - type: 'null'
+        history:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - status
+              - at
+              - by
+            properties:
+              status:
+                enum:
+                  - pending
+                  - processing
+                  - shipped
+                  - delivered
+                  - cancelled
+              at:
+                type: string
+                format: date-time
+              by:
+                type: object
+                additionalProperties: false
+                required:
+                  - name
+                  - role
+                properties:
+                  name:
+                    type: string
+                  role:
+                    enum:
+                      - customer
+                      - supplier
+                      - employee
+                      - admin
+        createdAt:
+          type: string
+          format: date-time
+    Quote:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - goodsCents
+        - deliveryCents
+        - totalCents
+        - problems
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        goodsCents:
+          type: integer
+          minimum: 0
+        deliveryCents:
+          type: integer
+          minimum: 0
+        totalCents:
+          type: integer
+          minimum: 0
+        problems:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+              - name
+              - code
+              - available
+            properties:
+              productId:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              code:
+                enum:
+                  - OUT_OF_STOCK
+                  - NOT_FOR_SALE
+              available:
+                type: integer
+                minimum: 0
+    Vehicle:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - plate
+        - make
+        - model
+        - type
+        - status
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        plate:
+          type: string
+        make:
+          type: string
+        model:
+          type: string
+        type:
+          enum:
+            - bike
+            - van
+            - lorry
+        status:
+          enum:
+            - free
+            - on-delivery
+            - off-road
+    SalesReport:
+      type: object
+      additionalProperties: false
+      required:
+        - incomeCents
+        - costCents
+        - profitCents
+        - orders
+        - averageCents
+        - byDay
+        - topProducts
+        - byCategory
+      properties:
+        incomeCents:
+          type: integer
+          minimum: 0
+        costCents:
+          type: integer
+          minimum: 0
+        profitCents:
+          type: integer
+        orders:
+          type: integer
+          minimum: 0
+        averageCents:
+          type: integer
+          minimum: 0
+        byDay:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - day
+              - incomeCents
+              - orders
+            properties:
+              day:
+                type: string
+                format: date
+              incomeCents:
+                type: integer
+                minimum: 0
+              orders:
+                type: integer
+                minimum: 0
+        topProducts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - quantity
+              - incomeCents
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              name:
+                type: string
+              quantity:
+                type: integer
+                minimum: 0
+              incomeCents:
+                type: integer
+                minimum: 0
+        byCategory:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - category
+              - incomeCents
+            properties:
+              category:
+                enum:
+                  - fruit
+                  - vegetables
+                  - berries
+                  - dairy-eggs
+                  - rice-grains
+              incomeCents:
+                type: integer
+                minimum: 0
+      description: 'Goods only: delivery fees and cancelled orders are left out'
+    Summary:
+      type: object
+      additionalProperties: false
+      required:
+        - pending
+        - processing
+        - shipped
+        - lowStock
+        - waitingForApproval
+      properties:
+        pending:
+          type: integer
+          minimum: 0
+        processing:
+          type: integer
+          minimum: 0
+        shipped:
+          type: integer
+          minimum: 0
+        lowStock:
+          type: integer
+          minimum: 0
+        waitingForApproval:
+          type: integer
+          minimum: 0
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          const: ok
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+          properties:
+            code:
+              enum:
+                - VALIDATION
+                - NOT_SIGNED_IN
+                - WRONG_LOGIN
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - OUT_OF_STOCK
+                - TOO_MANY_REQUESTS
+                - INTERNAL
+            message:
+              type: string
+            fields:
+              type: object
+              description: One message for each wrong field, only with 400
+              additionalProperties:
+                type: string
+            items:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - productId
+                  - name
+                  - available
+                properties:
+                  productId:
+                    type: string
+                    pattern: ^[0-9a-f]{24}$
+                  name:
+                    type: string
+                  available:
+                    type: integer
+                    minimum: 0
+              description: Only with OUT_OF_STOCK

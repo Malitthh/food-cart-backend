@@ -16,7 +16,7 @@ const LARGEST_BODY = '20kb';
  * so a test can hand in its own store, clock and log.
  *
  * @param {{ store: import('./store/types.js').Store, config: ReturnType<typeof import('./config.js').loadConfig>,
- *   clock?: () => Date, log?: Pick<Console, 'info' | 'error'>, passwords?: object }} parts
+ *   clock?: () => Date, log?: Pick<Console, 'error'>, passwords?: object }} parts
  */
 export function createApp({ store, config, clock = () => new Date(), log = console, passwords }) {
   const sessions = createSessions({ config, clock });

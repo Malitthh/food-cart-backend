@@ -1,0 +1,20 @@
+import { spawnSync } from 'node:child_process';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+
+// The same API tests as `npm test`, now against a real MongoDB with real transactions.
+const server = await MongoMemoryReplSet.create({ replSet: { count: 1 } }).catch((error) => error);
+
+if (server instanceof Error) {
+  const message = `
+NOT CHECKED: MongoDB cannot start on this computer (${server.message}).
+The API tests did not run against the real database. GitHub runs them for every pull request.
+`;
+  // On a build server a skipped check must never look green. The failed start left a timer, so exit now.
+  process.stderr.write(message, () => process.exit(process.env.CI ? 1 : 0));
+} else {
+  const vitest = ['node_modules/vitest/vitest.mjs', 'run', 'tests/api', 'tests/store'];
+  const env = { ...process.env, MONGO_TEST_URL: server.getUri() };
+  const { status } = spawnSync(process.execPath, vitest, { stdio: 'inherit', env });
+  await server.stop();
+  process.exitCode = status ?? 1;
+}

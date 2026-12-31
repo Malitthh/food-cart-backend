@@ -1,8 +1,8 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Sri Lanka has one time zone and no summer time, so a fixed offset is always right.
-export const SHOP_OFFSET = '+05:30';
-const OFFSET_MS = 5.5 * 60 * 60 * 1000;
+// The shop is in Brisbane. Queensland has no summer time, so a fixed offset is always right.
+export const SHOP_OFFSET = '+10:00';
+const OFFSET_MS = 10 * 60 * 60 * 1000;
 
 export const MAX_REPORT_DAYS = 366;
 export const DEFAULT_REPORT_DAYS = 30;

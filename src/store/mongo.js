@@ -23,14 +23,14 @@ const collections = (session) =>
 
 /** @param {string} url @returns {Promise<import('./types.js').Store>} */
 export async function connectMongoStore(url) {
-  await mongoose.connect(url, { serverSelectionTimeoutMS: 10_000 });
+  await mongoose.connect(url, { serverSelectionTimeoutMS: 10_000, autoIndex: false });
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   // A single server cannot do transactions, and without them a failed checkout would lose stock.
   if (!hello.setName && hello.msg !== 'isdbgrid') {
     await mongoose.disconnect();
     throw new Error('MongoDB must run as a replica set. MongoDB Atlas does; for a local one see the README.');
   }
-  await Promise.all(Object.values(models).map((Model) => Model.init()));
+  await Promise.all(Object.values(models).map((Model) => Model.createIndexes()));
 
   return {
     ...collections(null),

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ROLES } from '../access.js';
 import { ORDER_STATES } from '../rules/order-states.js';
-import { CATEGORIES, MAX_STOCK, PRODUCT_STATES } from '../rules/products.js';
+import { CATEGORIES, PRODUCT_STATES } from '../rules/products.js';
 
 const { Schema } = mongoose;
 const Id = Schema.Types.ObjectId;
@@ -44,7 +44,8 @@ const product = new Schema(
     unit: text,
     priceCents: amount,
     costCents: amount,
-    stock: { ...amount, max: MAX_STOCK },
+    // No upper limit here: a cancelled order must always be able to give its stock back.
+    stock: amount,
     lowStockAt: amount,
     image: text,
     status: { ...text, enum: PRODUCT_STATES },
