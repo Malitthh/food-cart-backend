@@ -100,6 +100,7 @@ order.index({ 'customer.id': 1, idempotencyKey: 1 }, { unique: true });
 order.index({ status: 1, createdAt: -1 });
 order.index({ createdAt: -1 });
 order.index({ 'delivery.day': 1 });
+order.index({ 'customer.id': 1, 'delivery.day': 1 });
 order.index({ 'warehouse.id': 1, status: 1 });
 
 const stop = new Schema(
@@ -150,6 +151,7 @@ const run = new Schema(
 // The database itself refuses to plan a person or a vehicle twice, also when two people plan at once.
 run.index({ day: 1, window: 1, 'driver.id': 1 }, { unique: true });
 run.index({ day: 1, window: 1, 'vehicle.id': 1 }, { unique: true });
+run.index({ 'driver.id': 1, day: 1 });
 
 // What a farm earned with one delivered order. It waits here for a payout.
 const earning = new Schema(
@@ -167,7 +169,7 @@ earning.index({ farmId: 1, orderId: 1 }, { unique: true });
 
 const payout = new Schema(
   {
-    farmId: { type: Id, required: true, index: true },
+    farmId: { type: Id, required: true },
     // The bonus is a part of `cents`.
     cents: amount,
     bonusCents: amount,
@@ -177,6 +179,9 @@ const payout = new Schema(
   },
   options,
 );
+
+payout.index({ farmId: 1, at: 1 });
+payout.index({ at: 1 });
 
 // The id is the warehouse, the day and the window.
 const deliverySlot = new Schema({ _id: String, taken: amount }, options);

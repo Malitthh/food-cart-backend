@@ -1,6 +1,7 @@
 import { PUBLIC } from '../access.js';
 import { adminRoutes } from './admin.js';
 import { accountRoutes } from './accounts.js';
+import { calendarRoutes } from './calendar.js';
 import { farmRoutes } from './farms.js';
 import { menuRoutes } from './menus.js';
 import { orderRoutes } from './orders.js';
@@ -25,6 +26,7 @@ export function createRoutes({ store, services, sessions, limits }) {
   return [
     health,
     ...accountRoutes({ ...services, sessions, limits }),
+    ...calendarRoutes(services),
     ...farmRoutes(services),
     ...photoRoutes({ ...services, limits }),
     ...productRoutes(services),

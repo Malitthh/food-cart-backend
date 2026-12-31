@@ -1,4 +1,5 @@
 import { createAccountService } from './accounts.js';
+import { createCalendarService } from './calendar.js';
 import { createClosingService } from './closing.js';
 import { createDeliveryService } from './delivery.js';
 import { createFarmService } from './farms.js';
@@ -34,6 +35,7 @@ export function createServices({ store, clock, passwords = createPasswords() }) 
   const photos = createPhotoService({ store, pictures: createPictures(), clock });
   return {
     accounts,
+    calendar: createCalendarService({ store, clock }),
     closing: createClosingService({ store, passwords, photos }),
     farms: createFarmService({ store, products, photos }),
     users: createUserService({ store, accounts }),

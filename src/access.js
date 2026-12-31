@@ -7,6 +7,7 @@ const STAFF = ['employee', 'admin'];
  */
 export const ACCESS = Object.freeze({
   'profile:own': ROLES,
+  'calendar:own': ROLES,
   'account:close': ['customer', 'restaurant'],
   'order:buy': ['customer', 'restaurant'],
   'plus:own': ['customer'],

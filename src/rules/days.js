@@ -6,6 +6,8 @@ const OFFSET_MS = 10 * 60 * 60 * 1000;
 
 export const MAX_REPORT_DAYS = 366;
 export const DEFAULT_REPORT_DAYS = 30;
+/** Six weeks: the most that a page with one month has to show. */
+export const MAX_CALENDAR_DAYS = 42;
 
 /** The calendar day in the shop, as YYYY-MM-DD. @param {Date} moment */
 export function dayOf(moment) {
@@ -20,6 +22,13 @@ export function startOf(day) {
 /** @param {string} day @param {number} count */
 export function addDays(day, count) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** @param {string} day @returns {{ first: string, last: string }} */
+export function monthOf(day) {
+  const first = `${day.slice(0, 7)}-01`;
+  // 31 days later it is always the next month.
+  return { first, last: addDays(`${addDays(first, 31).slice(0, 7)}-01`, -1) };
 }
 
 /** Every day from the first to the last, both included. */

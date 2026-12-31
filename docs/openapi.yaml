@@ -3390,6 +3390,66 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/Internal'
+  /calendar:
+    get:
+      summary: What has a date, for the person who asks
+      description: >
+        Shop days, from the first to the last, both included. Without dates it is
+        the current month, and with one of them the month of that day.
+
+        The role decides what comes back. A driver gets the own runs. A customer
+        and a restaurant get the own orders. A farmer gets the own goods on their
+        way to a warehouse, and the own payouts. An employee gets the number of
+        orders per delivery time, all runs and all transfers. An admin gets the
+        same, and the payouts of all farms.
+
+        No entry says who gets the food or where. Entries are in the order of
+        their day and time.
+      tags:
+        - Account
+      x-permission: calendar:own
+      parameters:
+        - name: from
+          in: query
+          description: The first day
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: to
+          in: query
+          description: The last day, at most 42 days with the first one
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: warehouseId
+          in: query
+          description: Only what belongs to this warehouse. Payouts belong to none, so they are left out
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Calendar'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
   /me/plus:
     put:
       summary: Join or leave Pipcart Plus
@@ -6655,6 +6715,317 @@ components:
           minimum: 0
           description: On its way to this shelf
       description: One product in one warehouse
+    Calendar:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+        - entries
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        entries:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/CalendarRun'
+              - $ref: '#/components/schemas/CalendarOrder'
+              - $ref: '#/components/schemas/CalendarOrders'
+              - $ref: '#/components/schemas/CalendarTransfer'
+              - $ref: '#/components/schemas/CalendarPayout'
+    CalendarRun:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - day
+        - window
+        - id
+        - number
+        - status
+        - warehouse
+        - driver
+        - plate
+        - homes
+        - km
+      properties:
+        kind:
+          const: run
+        day:
+          type: string
+          format: date
+        window:
+          enum:
+            - 08-11
+            - 11-14
+            - 14-17
+            - 17-20
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^RUN-[2-9A-Z]{4}-[2-9A-Z]{4}$
+        status:
+          enum:
+            - planned
+            - driving
+            - done
+        warehouse:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        driver:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        plate:
+          type: string
+        homes:
+          type: integer
+          minimum: 0
+          description: How many doors
+        km:
+          type: integer
+          minimum: 0
+    CalendarOrder:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - day
+        - window
+        - id
+        - number
+        - status
+        - totalCents
+      properties:
+        kind:
+          const: order
+        day:
+          type: string
+          format: date
+        window:
+          enum:
+            - 08-11
+            - 11-14
+            - 14-17
+            - 17-20
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^FC-[2-9A-Z]{4}-[2-9A-Z]{4}$
+        status:
+          enum:
+            - pending
+            - processing
+            - shipped
+            - delivered
+            - cancelled
+        totalCents:
+          type: integer
+          minimum: 0
+    CalendarOrders:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - day
+        - window
+        - id
+        - number
+        - status
+        - byStatus
+        - withoutRun
+      properties:
+        kind:
+          const: orders
+        day:
+          type: string
+          format: date
+        window:
+          enum:
+            - 08-11
+            - 11-14
+            - 14-17
+            - 17-20
+        id:
+          type: 'null'
+        number:
+          type: 'null'
+        status:
+          type: 'null'
+        byStatus:
+          description: How many orders have this delivery time
+          type: object
+          additionalProperties: false
+          required:
+            - pending
+            - processing
+            - shipped
+            - delivered
+            - cancelled
+          properties:
+            pending:
+              type: integer
+              minimum: 0
+            processing:
+              type: integer
+              minimum: 0
+            shipped:
+              type: integer
+              minimum: 0
+            delivered:
+              type: integer
+              minimum: 0
+            cancelled:
+              type: integer
+              minimum: 0
+        withoutRun:
+          type: integer
+          minimum: 0
+          description: Pending or processing, and not on a run yet
+    CalendarTransfer:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - day
+        - window
+        - id
+        - number
+        - status
+        - from
+        - warehouse
+        - products
+      properties:
+        kind:
+          const: transfer
+        day:
+          type: string
+          format: date
+        window:
+          type: 'null'
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: string
+          pattern: ^TR-[2-9A-Z]{4}-[2-9A-Z]{4}$
+        status:
+          enum:
+            - planned
+            - on-the-way
+            - received
+            - cancelled
+        from:
+          type: object
+          additionalProperties: false
+          required:
+            - kind
+            - id
+            - name
+            - town
+          properties:
+            kind:
+              enum:
+                - farm
+                - warehouse
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        warehouse:
+          description: Where the goods go
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - town
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+            town:
+              type: string
+        products:
+          type: integer
+          minimum: 0
+          description: How many different products
+    CalendarPayout:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - day
+        - window
+        - id
+        - number
+        - status
+        - farm
+        - cents
+      properties:
+        kind:
+          const: payout
+        day:
+          type: string
+          format: date
+        window:
+          type: 'null'
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        number:
+          type: 'null'
+        status:
+          type: 'null'
+        farm:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{24}$
+            name:
+              type: string
+        cents:
+          type: integer
+          minimum: 0
     Transfer:
       type: object
       additionalProperties: false

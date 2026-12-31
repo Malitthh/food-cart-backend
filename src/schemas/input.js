@@ -263,4 +263,9 @@ export const userChange = z
   .refine(atLeastOneField, NOTHING_TO_CHANGE);
 export const usersQuery = z.strictObject({ q: search, role: role.optional(), ...paging() });
 
+export const calendarQuery = z.strictObject({
+  from: day.optional(),
+  to: day.optional(),
+  warehouseId: id.optional(),
+});
 export const reportQuery = z.strictObject({ from: day.optional(), to: day.optional() });

@@ -70,6 +70,7 @@ Everybody can browse the shop, price a basket, sign up and sign in. The rest nee
 | To do this                             | Permission         | customer | restaurant | farmer | driver | employee | admin |
 | -------------------------------------- | ------------------ | -------- | ---------- | ------ | ------ | -------- | ----- |
 | Own profile and password               | `profile:own`      | yes      | yes        | yes    | yes    | yes      | yes   |
+| Calendar with the own dates            | `calendar:own`     | yes      | yes        | yes    | yes    | yes      | yes   |
 | Close the own account                  | `account:close`    | yes      | yes        |        |        |          |       |
 | Buy, own orders, favourites, reviews   | `order:buy`        | yes      | yes        |        |        |          |       |
 | Pipcart Plus                           | `plus:own`         | yes      |            |        |        |          |       |

@@ -121,6 +121,8 @@ const transfer = new Schema(
 );
 transfer.index({ 'to.id': 1, status: 1 });
 transfer.index({ 'from.id': 1, status: 1 });
+transfer.index({ 'from.id': 1, day: 1 });
+transfer.index({ day: 1 });
 
 const review = new Schema(
   {
