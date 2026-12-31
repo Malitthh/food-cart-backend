@@ -20,15 +20,15 @@ async function propose(changes) {
 describe('R16 an offer of Pipcart', () => {
   it('is in the shop only after the yes of the farm, and the record of it stays', async () => {
     const { farmer, offer, answer, inShop } = await propose();
-    const by = { name: 'Test employee' };
     expect(offer).toMatchObject({ status: 'offered', farmCents: 3_00, priceCents: 3_60 });
-    expect(offer.offer).toEqual({ by, at: world.time.now.toISOString(), version: 1 });
-    expect((await farmer.get('/farm/products?status=offered')).data).toEqual([offer]);
+    const seen = { by: null, at: world.time.now.toISOString(), version: 1 };
+    expect(offer.offer).toEqual({ ...seen, by: { name: 'Test employee' } });
+    expect((await farmer.get('/farm/products?status=offered')).data).toEqual([{ ...offer, offer: seen }]);
     expect(await inShop()).toBe(false);
 
     const { data } = await answer(farmer, 'accept');
 
-    expect(data).toMatchObject({ status: 'approved', farmCents: 3_00, offer: offer.offer });
+    expect(data).toMatchObject({ status: 'approved', farmCents: 3_00, offer: seen });
     expect(await inShop()).toBe(true);
   });
 

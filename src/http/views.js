@@ -1,3 +1,4 @@
+import { mayUse } from '../access.js';
 import { FOODS, labelOf } from '../rules/foods.js';
 import { PLACES_IN, SHOWN_STOCK } from '../rules/space.js';
 
@@ -57,11 +58,16 @@ const newPhotoView = (photo) =>
     createdAt: photo.createdAt.toISOString(),
   };
 
-const proposalView = (offer) =>
-  offer && { by: { name: offer.by.name }, at: offer.at.toISOString(), version: offer.version };
+/** A farm deals with Pipcart. Which of our people wrote the offer is between us. */
+const proposalView = (offer, reader) =>
+  offer && {
+    by: mayUse(reader?.role, 'product:offer') ? { name: offer.by.name } : null,
+    at: offer.at.toISOString(),
+    version: offer.version,
+  };
 
 /** For the farmer and staff only: the shop must not show what the farmer gets. */
-export const productInsideView = (product) => ({
+export const productInsideView = (product, reader) => ({
   ...productView(product),
   stock: product.stock,
   here: product.here ?? null,
@@ -72,7 +78,7 @@ export const productInsideView = (product) => ({
   rejectionReason: product.rejectionReason,
   photoId: product.photoId ? String(product.photoId) : null,
   newPhoto: newPhotoView(product.newPhoto),
-  offer: proposalView(product.offer ?? null),
+  offer: proposalView(product.offer ?? null, reader),
   createdAt: product.createdAt.toISOString(),
 });
 

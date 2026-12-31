@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC } from '../../src/access.js';
-import { PASSWORD } from '../support/data.js';
+import { PUBLIC, mayUse } from '../../src/access.js';
+import { PASSWORD, productInput } from '../support/data.js';
+import { jpeg } from '../support/pictures.js';
 import { useWorld } from '../support/use-world.js';
 
 const world = useWorld();
@@ -67,6 +68,43 @@ describe('R11 what a stranger can read', () => {
     for (const number of numbers)
       expect(number).toMatch(/^FC-[2-9A-HJ-KMNP-TV-Z]{4}-[2-9A-HJ-KMNP-TV-Z]{4}$/);
     expect(new Set(numbers).size).toBe(3);
+  });
+});
+
+describe('R11 the names of our people', () => {
+  /** Everything where one of our people did something for a farm or a buyer. */
+  async function busyDay() {
+    const farmer = await world.farmer();
+    const [employee, admin] = [await world.as('employee'), await world.as('admin')];
+    const product = await world.sell({ stock: 100 }, farmer);
+    const { data: photo } = await farmer.upload('/farm/photos', await jpeg());
+    await employee.post(`/staff/photos/${photo.id}/reject`, { reason: 'Too dark' });
+    const offer = { farmId: farmer.user.id, ...productInput({ name: 'Offered' }) };
+    await employee.post('/staff/products', offer);
+    const delivery = { day: '2026-05-02', items: [{ productId: product.id, quantity: 5 }] };
+    await farmer.post('/farm/deliveries', { warehouseId: world.home.id, ...delivery });
+    const customer = await world.as('customer');
+    const { data: order } = await world.buy(customer, [[product, 2]]);
+    await world.advance(order, 'processing', 'shipped', 'delivered');
+    const [{ payCents: expectedCents }] = (await admin.get('/admin/payouts')).data;
+    const paid = await admin.post(`/admin/payouts/${farmer.user.id}`, { expectedCents });
+    expect(paid.status).toBeLessThan(300);
+    return { farmer, customer, ids: { orders: order.id, products: product.id } };
+  }
+
+  it('stand in no answer to a farmer or a buyer', async () => {
+    const { ids, ...people } = await busyDay();
+    const queries = { '/calendar': '?from=2026-04-20&to=2026-05-20' };
+    for (const [role, client] of Object.entries(people)) {
+      const paths = world.app.routes
+        .filter(({ method, access }) => method === 'get' && mayUse(role, access))
+        .map(({ path }) => (queries[path] ? path + queries[path] : path))
+        .map((path) => path.replace(':id', path.startsWith('/orders') ? ids.orders : ids.products));
+      const answers = await Promise.all(paths.map((path) => client.get(path)));
+      const found = answers.filter(({ status }) => status === 200);
+      expect(found.length).toBeGreaterThan(role === 'farmer' ? 8 : 4);
+      expect(JSON.stringify(found.map(({ body }) => body))).not.toMatch(/Test (employee|admin|driver)/);
+    }
   });
 });
 

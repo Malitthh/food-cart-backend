@@ -5550,13 +5550,16 @@ components:
                 - version
               properties:
                 by:
-                  type: object
-                  additionalProperties: false
-                  required:
-                    - name
-                  properties:
-                    name:
-                      type: string
+                  description: The employee who wrote it. null when the farmer asks, for whom it is Pipcart
+                  oneOf:
+                    - type: object
+                      additionalProperties: false
+                      required:
+                        - name
+                      properties:
+                        name:
+                          type: string
+                    - type: 'null'
                 at:
                   type: string
                   format: date-time
