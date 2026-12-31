@@ -59,17 +59,17 @@
     "fibre": 0.4,
     "sodium": 1
   },
-  "coconut-water": {
-    "source": "Nuts, coconut water (liquid from coconuts)",
-    "kj": 79,
-    "kcal": 19,
-    "protein": 0.72,
-    "fat": 0.2,
-    "saturated": 0.176,
-    "carbs": 3.71,
-    "sugars": 2.61,
-    "fibre": 1.1,
-    "sodium": 105
+  "coconut": {
+    "source": "Nuts, coconut meat, raw",
+    "kj": 1480,
+    "kcal": 354,
+    "protein": 3.33,
+    "fat": 33.5,
+    "saturated": 29.7,
+    "carbs": 15.2,
+    "sugars": 6.23,
+    "fibre": 9,
+    "sodium": 20
   },
   "avocado": {
     "source": "Avocados, raw, California",
@@ -252,28 +252,28 @@
     "sodium": 15
   },
   "mushroom": {
-    "source": "Mushrooms, white, raw",
-    "kj": 93,
+    "source": "Mushrooms, brown, italian, or crimini, raw",
+    "kj": 94,
     "kcal": 22,
-    "protein": 3.09,
-    "fat": 0.34,
-    "saturated": 0.05,
-    "carbs": 3.26,
-    "sugars": 1.98,
-    "fibre": 1,
-    "sodium": 5
+    "protein": 2.5,
+    "fat": 0.1,
+    "saturated": 0.014,
+    "carbs": 4.3,
+    "sugars": 1.72,
+    "fibre": 0.6,
+    "sodium": 6
   },
   "potato": {
-    "source": "Potatoes, flesh and skin, raw",
-    "kj": 322,
-    "kcal": 77,
-    "protein": 2.05,
-    "fat": 0.09,
-    "saturated": 0.025,
-    "carbs": 17.49,
-    "sugars": 0.82,
-    "fibre": 2.1,
-    "sodium": 6
+    "source": "Potatoes, red, flesh and skin, raw",
+    "kj": 295,
+    "kcal": 70,
+    "protein": 1.89,
+    "fat": 0.14,
+    "saturated": 0.035,
+    "carbs": 15.9,
+    "sugars": 1.29,
+    "fibre": 1.7,
+    "sodium": 18
   },
   "capsicum": {
     "source": "Peppers, sweet, red, raw",
@@ -300,16 +300,16 @@
     "sodium": 2
   },
   "pumpkin": {
-    "source": "Pumpkin, raw",
-    "kj": 109,
-    "kcal": 26,
-    "protein": 1,
-    "fat": 0.1,
-    "saturated": 0.052,
-    "carbs": 6.5,
-    "sugars": 2.76,
-    "fibre": 0.5,
-    "sodium": 1
+    "source": "Squash, winter, hubbard, raw",
+    "kj": 167,
+    "kcal": 40,
+    "protein": 2,
+    "fat": 0.5,
+    "saturated": 0.103,
+    "carbs": 8.7,
+    "sugars": 3.95,
+    "fibre": 3.9,
+    "sodium": 7
   },
   "garlic": {
     "source": "Garlic, raw",
@@ -324,16 +324,16 @@
     "sodium": 17
   },
   "lettuce": {
-    "source": "Lettuce, cos or romaine, raw",
-    "kj": 72,
-    "kcal": 17,
-    "protein": 1.23,
-    "fat": 0.3,
-    "saturated": 0.039,
-    "carbs": 3.29,
-    "sugars": 1.19,
-    "fibre": 2.1,
-    "sodium": 8
+    "source": "Lettuce, butterhead (includes boston and bibb types), raw",
+    "kj": 55,
+    "kcal": 13,
+    "protein": 1.35,
+    "fat": 0.22,
+    "saturated": 0.029,
+    "carbs": 2.23,
+    "sugars": 0.94,
+    "fibre": 1.1,
+    "sodium": 5
   },
   "strawberry": {
     "source": "Strawberries, raw",
@@ -407,17 +407,17 @@
     "fibre": null,
     "sodium": 119
   },
-  "snapper": {
-    "source": "Fish, snapper, mixed species, raw",
-    "kj": 418,
-    "kcal": 100,
-    "protein": 20.51,
-    "fat": 1.34,
-    "saturated": 0.285,
+  "bream": {
+    "source": "Fish, scup, raw",
+    "kj": 440,
+    "kcal": 105,
+    "protein": 18.9,
+    "fat": 2.73,
+    "saturated": 0.64,
     "carbs": 0,
     "sugars": 0,
     "fibre": 0,
-    "sodium": 64
+    "sodium": 42
   },
   "cod": {
     "source": "Fish, cod, Atlantic, raw",
@@ -432,16 +432,16 @@
     "sodium": 54
   },
   "beef-steak": {
-    "source": "Beef, Australian, imported, grass-fed, loin, top sirloin cap-off steak/roast, boneless, separable lean and fat, raw",
-    "kj": 532,
-    "kcal": 127,
-    "protein": 21.77,
-    "fat": 4.45,
-    "saturated": 1.859,
-    "carbs": 0.01,
+    "source": "Beef, Australian, imported, grass-fed, rib, ribeye steak/roast lip-on, boneless, separable lean and fat, raw",
+    "kj": 906,
+    "kcal": 217,
+    "protein": 19.8,
+    "fat": 15.2,
+    "saturated": 6.78,
+    "carbs": 0.11,
     "sugars": 0,
     "fibre": 0,
-    "sodium": 59
+    "sodium": 60
   },
   "chicken-breast": {
     "source": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",

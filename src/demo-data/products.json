@@ -49,7 +49,7 @@
     "stock": [42, 18, 40, 9]
   },
   {
-    "name": "Seedless Watermelon",
+    "name": "Watermelon",
     "description": "Cool, crunchy and easy to share. One is enough for eight people.",
     "image": "watermelon",
     "category": "fruit",
@@ -61,14 +61,14 @@
     "stock": [0, 0, 0, 0]
   },
   {
-    "name": "Drinking Coconut",
-    "description": "Young and full of water. Open the top and put in a straw.",
+    "name": "Brown Coconut",
+    "description": "Ripe, with thick white flesh. Tap it all around with a hammer, and it opens in two.",
     "image": "coconut",
     "category": "fruit",
     "farm": "orchard",
     "unit": "1 piece",
-    "food": "coconut-water",
-    "packAmount": 300,
+    "food": "coconut",
+    "packAmount": 680,
     "farmCents": 375,
     "stock": [96, 40, 36, 0]
   },
@@ -98,8 +98,8 @@
     "stock": [70, 33, 28, 41]
   },
   {
-    "name": "Dutch Carrot",
-    "description": "Small and sweet, with the green tops still on. Roast them whole.",
+    "name": "Sweet Carrot",
+    "description": "Crunchy and sweet, without the green tops. Good raw, roasted or in a soup.",
     "image": "carrot",
     "category": "vegetables",
     "farm": "vegetables",
@@ -111,8 +111,8 @@
     "stock": [180, 55, 47, 90]
   },
   {
-    "name": "Vine Tomato",
-    "description": "Ripened on the vine, so they taste like tomato. Keep them out of the fridge.",
+    "name": "Cherry Vine Tomato",
+    "description": "Small, and ripened on the vine, so they taste like tomato. Keep them out of the fridge.",
     "image": "tomato",
     "category": "vegetables",
     "farm": "vegetables",
@@ -222,8 +222,8 @@
     "stock": [30, 12, 0, 0]
   },
   {
-    "name": "Green Grapes",
-    "description": "Crisp, sweet and without seeds. Best straight from the fridge.",
+    "name": "Table Grapes",
+    "description": "Yellow and pink, crisp and sweet. Best straight from the fridge.",
     "image": "grapes",
     "category": "berries",
     "farm": "orchard",
@@ -297,8 +297,8 @@
     "stock": [34, 15, 0, 14]
   },
   {
-    "name": "Aged Cheddar",
-    "description": "Aged for a year. Crumbly, strong and good with apples.",
+    "name": "Marbled Cheddar",
+    "description": "White and orange cheddar pressed together, in slices. It melts well.",
     "image": "cheese",
     "category": "dairy-eggs",
     "farm": "dairy",
@@ -309,8 +309,8 @@
     "stock": [48, 20, 26, 15]
   },
   {
-    "name": "Button Mushroom",
-    "description": "Small, white and mild. Wipe them, do not wash them.",
+    "name": "Swiss Brown Mushroom",
+    "description": "Firm, with more taste than the white ones. Wipe them, do not wash them.",
     "image": "mushroom",
     "category": "vegetables",
     "farm": "vegetables",
@@ -357,8 +357,8 @@
     "stock": [58, 22, 20, 16]
   },
   {
-    "name": "Packham Pear",
-    "description": "Firm when it arrives, soft and sweet four days later.",
+    "name": "Blush Pear",
+    "description": "Red on one side, gold on the other. Firm when it arrives, soft and sweet four days later.",
     "image": "pear",
     "category": "fruit",
     "farm": "orchard",
@@ -381,8 +381,8 @@
     "stock": [40, 18, 16, 0]
   },
   {
-    "name": "Washed Potato",
-    "description": "Good for roasting, for mash and for chips. Keep them in the dark.",
+    "name": "Red Potato",
+    "description": "Thin red skin, so there is nothing to peel. Good for roasting, for mash and for salads.",
     "image": "potato",
     "category": "vegetables",
     "farm": "vegetables",
@@ -417,8 +417,8 @@
     "stock": [95, 36, 30, 41]
   },
   {
-    "name": "Butternut Pumpkin",
-    "description": "Smooth and sweet. The best one for soup.",
+    "name": "Red Kuri Pumpkin",
+    "description": "Small and nutty. The skin gets soft in the pot, so you can eat it too.",
     "image": "pumpkin",
     "category": "vegetables",
     "farm": "vegetables",
@@ -441,8 +441,8 @@
     "stock": [105, 40, 33, 45]
   },
   {
-    "name": "Cos Lettuce",
-    "description": "Crisp, long leaves that hold a dressing well.",
+    "name": "Butter Lettuce",
+    "description": "Soft, round leaves that hold a dressing well.",
     "image": "lettuce",
     "category": "vegetables",
     "farm": "vegetables",
@@ -489,13 +489,13 @@
     "stock": [40, 22, 20, 8]
   },
   {
-    "name": "Whole Snapper",
+    "name": "Whole Sea Bream",
     "description": "Scaled and gutted. One feeds two people from the oven.",
     "image": "whole-fish",
     "category": "fish",
     "farm": "seafood",
     "unit": "800 g",
-    "food": "snapper",
+    "food": "bream",
     "packAmount": 800,
     "farmCents": 1490,
     "stock": [18, 10, 12, 0]
@@ -513,7 +513,7 @@
     "stock": [35, 16, 18, 9]
   },
   {
-    "name": "Sirloin Steak",
+    "name": "Rib Eye Steak",
     "description": "Two grass-fed steaks. Take them out of the fridge half an hour early.",
     "image": "beef-steak",
     "category": "meat",
@@ -609,8 +609,8 @@
     "stock": [84, 30, 26, 38]
   },
   {
-    "name": "Ground Cinnamon",
-    "description": "Warm and sweet. Half a teaspoon changes a bowl of porridge.",
+    "name": "Cinnamon Sticks",
+    "description": "Warm and sweet. Grate a little over pancakes or a bowl of porridge.",
     "image": "cinnamon",
     "category": "spices",
     "farm": "grain",
