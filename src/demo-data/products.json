@@ -729,6 +729,66 @@
     "stock": [26, 10, 12, 8]
   },
   {
+    "name": "Creamy Feta",
+    "description": "White and salty. Crumble it over a salad or warm vegetables.",
+    "image": "feta",
+    "category": "dairy-eggs",
+    "farm": "dairy",
+    "unit": "200 g",
+    "food": "feta",
+    "packAmount": 200,
+    "farmCents": 540,
+    "stock": [60, 26, 30, 18]
+  },
+  {
+    "name": "Thickened Cream",
+    "description": "Thick and rich. It whips up in two minutes, and makes any sauce softer.",
+    "image": "cream",
+    "category": "dairy-eggs",
+    "farm": "dairy",
+    "unit": "300 ml",
+    "food": "cream",
+    "packAmount": 300,
+    "farmCents": 330,
+    "stock": [72, 28, 36, 20]
+  },
+  {
+    "name": "Spaghetti",
+    "description": "Dried pasta from durum wheat. Ten minutes in salted water.",
+    "image": "spaghetti",
+    "category": "grains-flour",
+    "farm": "grain",
+    "unit": "500 g",
+    "food": "spaghetti",
+    "packAmount": 500,
+    "farmCents": 290,
+    "stock": [150, 56, 48, 60]
+  },
+  {
+    "name": "Red Lentils",
+    "description": "Dry, and ready without soaking. They turn soft in 15 minutes. Good in soup and dhal.",
+    "image": "red-lentils",
+    "category": "grains-flour",
+    "farm": "grain",
+    "unit": "500 g",
+    "food": "red-lentils",
+    "packAmount": 500,
+    "farmCents": 330,
+    "stock": [90, 34, 30, 38]
+  },
+  {
+    "name": "Dried Chickpeas",
+    "description": "Soak them overnight, then boil them for an hour. For hummus and curry.",
+    "image": "chickpeas",
+    "category": "grains-flour",
+    "farm": "grain",
+    "unit": "500 g",
+    "food": "chickpeas",
+    "packAmount": 500,
+    "farmCents": 345,
+    "stock": [84, 32, 28, 36]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
