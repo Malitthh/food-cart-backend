@@ -1,6 +1,13 @@
 import mongoose from 'mongoose';
 import { models } from '../models/index.js';
 
+/**
+ * MongoDB cuts a long error text, also in the middle of an emoji. The driver then refuses to read the whole
+ * answer, and "this name is taken" becomes an error that nobody knows. An insert has no such check in the driver.
+ */
+const READ_CUT_ERRORS = Object.freeze({ enableUtf8Validation: false });
+const CHANGE = Object.freeze({ returnDocument: 'after', runValidators: true, ...READ_CUT_ERRORS });
+
 /** @returns {import('./types.js').Collection} */
 function collection(Model, session = null) {
   return {
@@ -10,7 +17,7 @@ function collection(Model, session = null) {
     count: (filter = {}) => Model.countDocuments(filter).session(session).exec(),
     insert: async (data) => (await new Model(data).save({ session })).toObject(),
     update: (filter, update) =>
-      Model.findOneAndUpdate(filter, update, { returnDocument: 'after', runValidators: true, session })
+      Model.findOneAndUpdate(filter, update, { ...CHANGE, session })
         .lean()
         .exec(),
     remove: (filter) => Model.findOneAndDelete(filter, { session }).lean().exec(),
