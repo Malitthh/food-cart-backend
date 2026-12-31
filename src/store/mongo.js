@@ -45,7 +45,12 @@ export async function connectMongoStore(url) {
     transaction: async (work) => {
       const session = await mongoose.startSession();
       try {
-        return await session.withTransaction(() => work(collections(session)));
+        return await session.withTransaction(async () => {
+          const tx = collections(session);
+          // The driver reads the first answer of a transaction without READ_CUT_ERRORS, so it is never a change.
+          await tx.counters.findOne({ _id: 'admins' });
+          return work(tx);
+        });
       } finally {
         await session.endSession();
       }
