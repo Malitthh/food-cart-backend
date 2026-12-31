@@ -789,6 +789,78 @@
     "stock": [84, 32, 28, 36]
   },
   {
+    "name": "Sweet Cherries",
+    "description": "Dark red and firm. Keep the stems on until you eat them.",
+    "image": "cherries",
+    "category": "berries",
+    "farm": "orchard",
+    "unit": "500 g",
+    "food": "cherries",
+    "packAmount": 500,
+    "farmCents": 995,
+    "stock": [32, 16, 14, 10]
+  },
+  {
+    "name": "Baby Spinach",
+    "description": "Tender leaves for a salad. In a hot pan they shrink to almost nothing.",
+    "image": "spinach",
+    "category": "vegetables",
+    "farm": "vegetables",
+    "unit": "200 g",
+    "food": "spinach",
+    "packAmount": 200,
+    "farmCents": 410,
+    "stock": [76, 30, 26, 34]
+  },
+  {
+    "name": "Mixed Zucchini",
+    "description": "One striped and one light green. Fry them, grate them, or cut them into ribbons.",
+    "image": "zucchini",
+    "category": "vegetables",
+    "farm": "vegetables",
+    "unit": "2 pack",
+    "food": "zucchini",
+    "packAmount": 400,
+    "farmCents": 290,
+    "stock": [98, 36, 32, 44]
+  },
+  {
+    "name": "Cauliflower",
+    "description": "White and tight. Roast it in a hot oven until the edges are brown.",
+    "image": "cauliflower",
+    "category": "vegetables",
+    "farm": "vegetables",
+    "unit": "1 head",
+    "food": "cauliflower",
+    "packAmount": 900,
+    "farmCents": 370,
+    "stock": [56, 22, 20, 40]
+  },
+  {
+    "name": "Fresh Ginger",
+    "description": "Hot and juicy. Scrape the skin off with a spoon.",
+    "image": "ginger",
+    "category": "vegetables",
+    "farm": "vegetables",
+    "unit": "150 g",
+    "food": "ginger",
+    "packAmount": 150,
+    "farmCents": 370,
+    "stock": [64, 26, 24, 22]
+  },
+  {
+    "name": "Coriander Seeds",
+    "description": "Whole seeds, warm with a little orange. Crush them just before you cook.",
+    "image": "coriander-seeds",
+    "category": "spices",
+    "farm": "grain",
+    "unit": "35 g",
+    "food": "coriander-seeds",
+    "packAmount": 35,
+    "farmCents": 245,
+    "stock": [52, 20, 18, 17]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
