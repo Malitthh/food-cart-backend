@@ -3,6 +3,7 @@ import { createAsk } from '../support/answers.js';
 import {
   PASSWORD,
   addressInput,
+  businessInput,
   farmInput,
   productInput,
   uniqueEmail,
@@ -172,5 +173,93 @@ describe('R8 the answer to a change', () => {
     for (const stop of [0, 1])
       await ask('post /driver/runs/{id}/stops', driver, { id: run.id, body: { stop } });
     expect((await shop.orderNow(order)).status).toBe('delivered');
+  });
+});
+
+describe('R8 the answer to the other changes', () => {
+  const made = ({ body }) => body.data.id;
+
+  it('is what docs/openapi.yaml promises for photos', async () => {
+    const { ask } = createAsk(shop);
+    const [farmer, employee, body] = [await shop.farmer(), await shop.as('employee'), await jpeg(600, 600)];
+    const [first, second] = [
+      made(await ask('post /farm/photos', farmer, { body })),
+      made(await ask('post /farm/photos', farmer, { body })),
+    ];
+    const { body: sorted } = await ask('put /farm/photos/order', farmer, { body: { ids: [second, first] } });
+    expect(sorted.data.map(({ id }) => id)).toEqual([second, first]);
+    await ask('patch /farm/photos/{id}', farmer, { id: first, body: { caption: 'Our dam' } });
+    await ask('post /staff/photos/{id}/approve', employee, { id: first });
+    await ask('post /staff/photos/{id}/reject', employee, { id: first, body: { reason: 'Too dark' } });
+    await ask('delete /farm/photos/{id}', farmer, { id: first });
+
+    const { id } = (await ask('post /farm/products', farmer, { body: productInput() })).body.data;
+    await ask('post /farm/products/{id}/photo', farmer, { id, body });
+    const offer = { farmId: idOf(farmer), ...productInput() };
+    const offered = made(await ask('post /staff/products', employee, { body: offer }));
+    await ask('post /staff/products/{id}/photo', employee, { id: offered, body });
+    await ask('delete /staff/products/{id}/photo', employee, { id: offered });
+  });
+
+  it('is what docs/openapi.yaml promises for offers and stock', async () => {
+    const { ask } = createAsk(shop);
+    const [farmer, employee] = [await shop.farmer(), await shop.as('employee')];
+    const offer = { farmId: idOf(farmer), ...productInput() };
+    const id = made(await ask('post /staff/products', employee, { body: offer }));
+    const changed = await ask('patch /staff/products/{id}', employee, { id, body: { farmCents: 4_00 } });
+    const { version } = changed.body.data.offer;
+    await ask('post /farm/products/{id}/decline', farmer, { id, body: { version, reason: 'Too low' } });
+    expect((await ask('delete /staff/products/{id}', employee, { id })).status).toBe(204);
+
+    const product = await shop.sell({}, farmer);
+    const warehouseId = idOf(shop.home);
+    const counted = { warehouseId, change: 5, reason: 'Counted' };
+    const { body } = await ask('post /staff/products/{id}/stock', employee, {
+      id: idOf(product),
+      body: counted,
+    });
+    expect(body.data.stock).toBe(25);
+    const items = shop.linesOf([[product, 5]]);
+    const bring = { warehouseId, day: TOMORROW, items };
+    const delivery = made(await ask('post /farm/deliveries', farmer, { body: bring }));
+    await ask('post /farm/deliveries/{id}/cancel', farmer, { id: delivery });
+    const coast = await shop.warehouse(COAST);
+    const plan = { fromId: warehouseId, toId: idOf(coast), items };
+    const transfer = made(await ask('post /staff/transfers', employee, { body: plan }));
+    await ask('post /staff/transfers/{id}/cancel', employee, { id: transfer });
+  });
+
+  it('is what docs/openapi.yaml promises for a buyer', async () => {
+    const { ask } = createAsk(shop);
+    const { product, customer, restaurant } = await fullShop();
+    const id = idOf(product);
+    const again = await ask('post /products/{id}/reviews', customer, { id, body: { stars: 4, text: '' } });
+    expect(again.status).toBe(200);
+    await ask('delete /me/favourites/{id}', customer, { id });
+    await ask('post /me/favourites/{id}', customer, { id });
+    await ask('put /business', restaurant, { body: businessInput() });
+    const guest = await shop.as('customer');
+    const order = await shop.buy(guest, [[product, 1]]);
+    const { body } = await ask('post /orders/{id}/cancel', guest, { id: idOf(order) });
+    expect(body.data.status).toBe('cancelled');
+    expect((await ask('post /me/close', guest, { body: { password: PASSWORD } })).status).toBe(204);
+    expect((await ask('post /auth/logout', customer)).status).toBe(204);
+  });
+
+  it('is what docs/openapi.yaml promises for the office', async () => {
+    const { ask } = createAsk(shop);
+    const { farmer, admin, employee, run } = await fullShop();
+    expect((await ask('delete /staff/runs/{id}', employee, { id: idOf(run) })).status).toBe(204);
+    const id = idOf(await shop.addVehicle());
+    await ask('patch /staff/vehicles/{id}', employee, { id, body: { status: 'off-road' } });
+    await ask('delete /staff/vehicles/{id}', employee, { id });
+    const [{ payCents }] = await shop.services.payouts.list();
+    await ask('post /admin/payouts/{id}', admin, { id: idOf(farmer), body: { expectedCents: payCents } });
+    const coast = idOf(await shop.warehouse(COAST));
+    await ask('patch /admin/warehouses/{id}', admin, { id: coast, body: { active: false } });
+    const person = { name: 'New Driver', email: uniqueEmail(), password: PASSWORD, role: 'driver' };
+    const user = made(await ask('post /admin/users', admin, { body: person }));
+    const { body } = await ask('patch /admin/users/{id}', admin, { id: user, body: { active: false } });
+    expect(body.data).toMatchObject({ role: 'driver' });
   });
 });
