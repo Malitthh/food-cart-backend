@@ -1,9 +1,11 @@
 import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { AppError, conflict } from '../../src/errors.js';
 import { errorHandler } from '../../src/http/errors.js';
 import { onlyFromOurPages } from '../../src/http/guards.js';
-import { onlyAFewAtOnce } from '../../src/http/uploads.js';
+import { onlyAFewAtOnce, readPicture } from '../../src/http/uploads.js';
+import { PHOTO_TYPES } from '../../src/rules/photos.js';
 
 /** The code that a step hands on, or "ok". */
 function ask(step, req, res = {}) {
@@ -86,5 +88,39 @@ describe('R15 how many uploads may be on their way', () => {
     first.end();
     expect(start(guard, 'c').answer).toBe('ok');
     expect(start(guard, 'a').answer).toBe('TOO_MANY_REQUESTS');
+  });
+});
+
+describe('R15 the body of an upload', () => {
+  const MOST = 8 * 1024 * 1024;
+  const read = readPicture(PHOTO_TYPES);
+
+  /** What is read of a body with these headers: its size, or the message for the field. */
+  function send(size, { type = 'image/jpeg', ...headers } = {}) {
+    const req = Object.assign(Readable.from([Buffer.alloc(size, 1)]), {
+      headers: { 'content-type': type, 'content-length': String(size), ...headers },
+    });
+    return new Promise((resolve) => {
+      read(req, {}, (error) =>
+        resolve(error ? (error.details?.fields.photo ?? error.status) : req.body.length),
+      );
+    });
+  }
+
+  it('may have 8 MB and not one byte more', async () => {
+    expect(await send(MOST)).toBe(MOST);
+    expect(await send(MOST + 1)).toBe('Use a picture of at most 8 MB');
+  });
+
+  it.each([
+    ['nothing', 0, {}],
+    ['a type we do not take', 10, { type: 'image/gif' }],
+    ['a web page', 10, { type: 'text/html' }],
+  ])('is refused when it is %s', async (_name, size, headers) => {
+    expect(await send(size, headers)).toBe('Send a JPEG, PNG or WebP picture');
+  });
+
+  it('is refused when it is packed, because it could be huge inside', async () => {
+    expect(await send(10, { 'content-encoding': 'gzip' })).toBe(415);
   });
 });
