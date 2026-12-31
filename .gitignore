@@ -1,12 +1,8 @@
-# Dependencies
-node_modules
-
-# yarn error logs
-yarn-error.log
-
-# Environment varibales
-.env*
-!.env*.example
-
-# Code coverage
-coverage
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.env
+*.log
+cookies.txt

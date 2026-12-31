@@ -1,0 +1,111 @@
+{
+  "dairy/01.webp": {
+    "caption": "Black and white cows on the green hills",
+    "author": "Rafael Peier",
+    "source": "https://unsplash.com/photos/two-cows-stand-in-a-vibrant-green-hilly-landscape-rkrbGxF-r6I",
+    "licence": "Unsplash License"
+  },
+  "dairy/02.webp": {
+    "caption": "The herd grazing in the afternoon",
+    "author": "SOL",
+    "source": "https://unsplash.com/photos/cows-grazing-in-a-green-field-with-a-large-tree-vpfBsRsXPng",
+    "licence": "Unsplash License"
+  },
+  "dairy/03.webp": {
+    "caption": "A brown hen out on the grass",
+    "author": "Rahime Gül",
+    "source": "https://www.pexels.com/photo/free-range-brown-hen-in-sunny-pasture-36660076/",
+    "licence": "Pexels License"
+  },
+  "grain/01.webp": {
+    "caption": "Wheat harvest behind the trees, silo on the right",
+    "author": "David Maunsell",
+    "source": "https://unsplash.com/photos/green-tree-on-brown-field-during-daytime-VdSGlHE05RE",
+    "licence": "Unsplash License"
+  },
+  "grain/02.webp": {
+    "caption": "Ripe wheat, ready to cut",
+    "author": "David Maunsell",
+    "source": "https://unsplash.com/photos/brown-wheat-field-during-daytime-JU8ruU7LxKs",
+    "licence": "Unsplash License"
+  },
+  "grain/03.webp": {
+    "caption": "The harvester at work on a dry day",
+    "author": "David Maunsell",
+    "source": "https://unsplash.com/photos/brown-truck-on-brown-field-during-daytime-D17ByOD8twQ",
+    "licence": "Unsplash License"
+  },
+  "orchard/01.webp": {
+    "caption": "The path between the apple trees",
+    "author": "Mark Stebnicki",
+    "source": "https://www.pexels.com/photo/an-apple-orchard-with-a-dirt-path-leading-to-it-28387811/",
+    "licence": "Pexels License"
+  },
+  "orchard/02.webp": {
+    "caption": "Red apples ripening on the branch",
+    "author": "Mark Stebnicki",
+    "source": "https://www.pexels.com/photo/an-apple-tree-with-red-apples-on-it-28387801/",
+    "licence": "Pexels License"
+  },
+  "orchard/03.webp": {
+    "caption": "Sheds and silo at the end of the row",
+    "author": "Mark Stebnicki",
+    "source": "https://www.pexels.com/photo/a-field-with-a-grain-silo-in-the-background-28387803/",
+    "licence": "Pexels License"
+  },
+  "pasture/01.webp": {
+    "caption": "Cattle in the shade of the gum trees",
+    "author": "DJ Paine",
+    "source": "https://unsplash.com/photos/a-herd-of-cattle-grazing-on-a-dry-grass-field-i74zZqUWiyM",
+    "licence": "Unsplash License"
+  },
+  "pasture/02.webp": {
+    "caption": "Hereford cattle between the trees",
+    "author": "Scott Horn",
+    "source": "https://unsplash.com/photos/herd-of-brown-and-white-cows-on-grass-field-Ni_97AeTtFs",
+    "licence": "Unsplash License"
+  },
+  "pasture/03.webp": {
+    "caption": "Sheep grazing below dry hills",
+    "author": "Ch Photography",
+    "source": "https://unsplash.com/photos/a-herd-of-sheep-grazing-on-a-lush-green-field-PJ7lpdVOIzc",
+    "licence": "Unsplash License"
+  },
+  "seafood/01.webp": {
+    "caption": "A fishing boat on its mooring in the bay",
+    "author": "Nico Smit",
+    "source": "https://unsplash.com/photos/white-boat-on-sea-during-daytime-v0JVTncOx6o",
+    "licence": "Unsplash License"
+  },
+  "seafood/02.webp": {
+    "caption": "Net, rope and chain on the side of a prawn trawler",
+    "author": "David Clode",
+    "source": "https://unsplash.com/photos/yellow-and-green-rope-on-blue-wooden-door-oYKlzgRjF8g",
+    "licence": "Unsplash License"
+  },
+  "seafood/03.webp": {
+    "caption": "Two old fishing boats in a quiet bay",
+    "author": "Kshithij Chandrashekar",
+    "source": "https://unsplash.com/photos/a-couple-of-boats-that-are-in-the-water-Gb2fex5GfmI",
+    "licence": "Unsplash License",
+    "status": "draft"
+  },
+  "vegetables/01.webp": {
+    "caption": "Rows of leafy greens below the hills",
+    "author": "Kindel Media",
+    "source": "https://www.pexels.com/photo/green-plants-on-brown-soil-under-blue-sky-7457035/",
+    "licence": "Pexels License"
+  },
+  "vegetables/02.webp": {
+    "caption": "Leafy greens in long straight rows",
+    "author": "Kindel Media",
+    "source": "https://www.pexels.com/photo/a-plantation-of-green-leafy-vegetables-on-a-farm-7457047/",
+    "licence": "Pexels License"
+  },
+  "vegetables/03.webp": {
+    "caption": "Young lettuce beside a row of curly greens",
+    "author": "Kindel Media",
+    "source": "https://www.pexels.com/photo/plantation-of-green-vegetables-7457048/",
+    "licence": "Pexels License"
+  }
+}

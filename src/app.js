@@ -1,80 +1,48 @@
-const express = require('express');
-const app = express();
-const cors = require('cors');
-const morgan = require('morgan');
-const rateLimit = require('express-rate-limit');
-const helmet = require('helmet');
-const mongoSanitize = require('express-mongo-sanitize');
-const xss = require('xss-clean');
-const path = require('path');
-const hpp = require('hpp');
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import helmet from 'helmet';
+import { notFound } from './errors.js';
+import { errorHandler } from './http/errors.js';
+import { createLimits, onlyFromOurPages } from './http/guards.js';
+import { registerRoutes } from './http/register.js';
+import { createSessions } from './http/session.js';
+import { createRoutes } from './routes/index.js';
+import { createServices } from './services/index.js';
 
-const userRouter = require('./routers/userRouter');
-const indexRoutes = require('./routers/indexRoutes');
-const vehicleRouter = require('./routers/vehicleRouter');
-const productRouter = require('./routers/productRouter');
-const orderRouter = require('./routers/orderRouter');
+const LARGEST_BODY = '20kb';
 
-const globalErrorHandler = require('./middlewares/globalErrorHandler');
+/**
+ * Builds the API from its parts. Nothing here reads the environment or opens a connection,
+ * so a test can hand in its own store, clock and log.
+ *
+ * @param {{ store: import('./store/types.js').Store, config: ReturnType<typeof import('./config.js').loadConfig>,
+ *   clock?: () => Date, log?: Pick<Console, 'error'>, passwords?: object }} parts
+ */
+export function createApp({ store, config, clock = () => new Date(), log = console, passwords }) {
+  const limits = createLimits(config);
+  const sessions = createSessions({ store, config, clock });
+  const services = createServices({ store, clock, passwords });
+  const routes = createRoutes({ store, services, sessions, limits });
 
-const AppError = require('./utils/appError');
+  const api = express.Router();
+  api.use(limits.everything);
+  api.use(onlyFromOurPages(config.webOrigins));
+  api.use(express.json({ limit: LARGEST_BODY }));
+  api.use(cookieParser());
+  api.use(async (req, res, next) => {
+    const session = await sessions.read(req);
+    req.user = session && (await services.accounts.findBySession(session));
+    // Answers hold personal data, so no browser or proxy may keep a copy.
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  registerRoutes(api, routes);
 
-// view engine setup
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-app.use(express.json());
-
-console.log(process.env.NODE_ENV);
-
-// set security http headers
-app.use(helmet());
-
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
+  const app = express();
+  app.set('trust proxy', config.trustProxy);
+  app.use(helmet());
+  app.use('/api/v1', api);
+  app.use((_req, _res, next) => next(notFound('This address')));
+  app.use(errorHandler(log));
+  return Object.assign(app, { routes });
 }
-
-// $ CORS
-app.use(cors());
-
-//  set limit request from same API in timePeroid from same ip
-const limiter = rateLimit({
-  max: 1000, //   max number of limits
-  windowMs: 60 * 60 * 1000, // hour
-  message: ' Too many req from this IP , please Try  again in an Hour ! ',
-});
-
-app.use('/api', limiter);
-
-//  Body Parser  => reading data from body into req.body protect from scraping etc
-app.use(express.json({ limit: '10kb' }));
-
-// Data sanitization against NoSql query injection
-app.use(mongoSanitize()); //   filter out the dollar signs protect from  query injection attact
-
-// Data sanitization against XSS
-app.use(xss()); //    protect from molision code coming from html
-
-// testing middleware
-app.use((req, res, next) => {
-  console.log('this is a middleware');
-  next();
-});
-
-// routes
-app.use('/api/v1', indexRoutes);
-app.use('/api/v1/users', userRouter);
-app.use('/api/v1/vehicles', vehicleRouter);
-app.use('/api/v1/products', productRouter);
-app.use('/api/v1/orders', orderRouter);
-
-
-// handling all (get,post,update,delete.....) unhandled routes
-app.all('*', (req, res, next) => {
-  next(new AppError(`Can't find ${req.originalUrl} on the server`, 404));
-});
-
-// error handling middleware
-app.use(globalErrorHandler);
-
-module.exports = app;
