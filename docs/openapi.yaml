@@ -740,8 +740,9 @@ paths:
       summary: The picture itself
       description: >
         Everybody gets an approved photo. A waiting or refused one is there only
-        for its farmer and for staff, and 404 for everybody else. The bytes behind
-        an id never change, so a browser may keep an approved photo for a week.
+        for its farmer and for staff, and 404 for everybody else. The same is true
+        for every photo of a farmer whose account is switched off. A browser may
+        keep an approved photo for one hour.
       tags:
         - Shop
       x-permission: public
@@ -753,7 +754,7 @@ paths:
           description: OK
           headers:
             Cache-Control:
-              description: private, max-age=604800, immutable for an approved photo, and no-store for others
+              description: private, max-age=3600 for an approved photo, and no-store for others
               schema:
                 type: string
           content:
@@ -1586,7 +1587,8 @@ paths:
     get:
       summary: The photos of all farms, the oldest first
       description: >
-        Ask for the status draft to see the ones that wait.
+        Ask for the status draft to see the ones that wait. Photos of a farmer
+        whose account is switched off do not wait.
       tags:
         - Staff
       x-permission: product:review
@@ -3215,8 +3217,9 @@ paths:
     patch:
       summary: Change a name, phone or role, or switch an account off
       description: >
-        Switching off a farmer deletes the photos of the farm for good. They do
-        not come back when the account is switched on again.
+        Switching off a farmer hides the farm and its photos from everybody but
+        staff. Nothing is deleted, so everything is back when the account is
+        switched on again. The products stay in the shop.
       tags:
         - Admin
       x-permission: user:manage

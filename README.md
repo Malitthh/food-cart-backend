@@ -186,7 +186,7 @@ npm run format
 - **Passwords** are stored with scrypt, 12 characters or more, and guessing is limited.
 - **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
 - **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books, and so do the name and ABN of a business on its old invoices.
-- **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and staff look at it before anybody else can.
+- **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and staff look at it before anybody else can. A farmer can change a caption later, so an employee can also take an approved photo down again.
 - **No card numbers.** Customers pay at the door.
 
 What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.

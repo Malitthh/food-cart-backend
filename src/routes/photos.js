@@ -3,8 +3,8 @@ import { ownPhotoView, photoInsideView } from '../http/farm-views.js';
 import { PHOTO_TYPES } from '../rules/photos.js';
 import * as input from '../schemas/input.js';
 
-// Only the browser of one person may keep it. A shared copy would live on after the photo is deleted.
-const A_WEEK = 'private, max-age=604800, immutable';
+// Only the browser of one person may keep it, and only for an hour: a photo can be hidden, refused or deleted.
+const AN_HOUR = 'private, max-age=3600';
 
 const forEverybody = ({ photos }) => [
   {
@@ -14,7 +14,7 @@ const forEverybody = ({ photos }) => [
     sends: 'image/webp',
     async handle({ user, id, res }) {
       const { bytes, open } = await photos.read(id, user);
-      if (open) res.set('Cache-Control', A_WEEK);
+      if (open) res.set('Cache-Control', AN_HOUR);
       return bytes;
     },
   },

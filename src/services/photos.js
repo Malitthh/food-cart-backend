@@ -3,6 +3,7 @@ import { mayUse } from '../access.js';
 import { AppError, conflict, invalidField, notFound } from '../errors.js';
 import { MAX_PHOTOS } from '../rules/photos.js';
 import { findPage } from './lists.js';
+import { switchedOff } from './switched-off.js';
 
 const IN_ORDER = Object.freeze({ sort: { position: 1, _id: 1 } });
 const APPROVED = 'approved';
@@ -23,7 +24,7 @@ export function createPhotoService({ store, pictures, clock }) {
 
   /**
    * Two uploads at once would both count 11 photos. Writing the row of the farmer makes them clash,
-   * and also stops a photo that arrives while an admin switches the account off.
+   * and also stops a photo that arrives while the account ends or is switched off.
    */
   const oneByOne = (user, work) =>
     store.transaction(async (tx) => {
@@ -49,9 +50,11 @@ export function createPhotoService({ store, pictures, clock }) {
     throw conflict(`The photo is already ${changes.status}.`);
   }
 
-  const maySee = (photo, reader) =>
-    photo.status === APPROVED ||
-    (reader && (mayUse(reader.role, 'product:review') || String(reader._id) === String(photo.farmId)));
+  const isInside = (photo, reader) =>
+    reader && (mayUse(reader.role, 'product:review') || String(reader._id) === String(photo.farmId));
+
+  const isOpen = async (photo) =>
+    photo.status === APPROVED && (await switchedOff(store, [photo.farmId])).size === 0;
 
   return {
     listOwn: (user) => listOf(store, user._id),
@@ -115,8 +118,14 @@ export function createPhotoService({ store, pictures, clock }) {
       }
     },
 
+    /** Nobody has to look at photos of a farm that is switched off, so those do not wait. */
     async listAll({ status, ...paging }) {
-      const filter = status ? { status } : {};
+      const farms = await store.farms.find();
+      const off = await switchedOff(
+        store,
+        farms.map(({ _id }) => _id),
+      );
+      const filter = { ...(status && { status }), $nor: [{ status: 'draft', farmId: { $in: [...off] } }] };
       const found = await findPage(store.photos, filter, { ...paging, sort: { createdAt: 1 } });
       return { ...found, rows: await withFarms(found.rows) };
     },
@@ -130,12 +139,17 @@ export function createPhotoService({ store, pictures, clock }) {
       return Map.groupBy(photos, ({ farmId }) => String(farmId));
     },
 
-    /** A hidden photo and one that never existed get the same answer. */
+    /**
+     * A hidden photo and one that never existed get the same answer.
+     * @returns {Promise<{ bytes: Buffer, open: boolean }>} `open` when everybody may see it now
+     */
     async read(id, reader) {
       const photo = await store.photos.findOne({ _id: id });
-      const file = photo && maySee(photo, reader) && (await store.photoFiles.findOne({ _id: id }));
+      const open = Boolean(photo) && (await isOpen(photo));
+      const maySee = open || (photo && isInside(photo, reader));
+      const file = maySee && (await store.photoFiles.findOne({ _id: id }));
       if (!file) throw notFound('The photo');
-      return { bytes: plainBytes(file.bytes), open: photo.status === APPROVED };
+      return { bytes: plainBytes(file.bytes), open };
     },
   };
 }

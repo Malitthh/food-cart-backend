@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PASSWORD, UNKNOWN_ID, farmInput, productInput } from '../support/data.js';
-import { jpeg, png } from '../support/pictures.js';
+import { jpeg } from '../support/pictures.js';
 import { useWorld } from '../support/use-world.js';
 
 const world = useWorld();
@@ -64,7 +64,7 @@ describe('R6 a photo is public only after somebody looked at it', () => {
     expect(status).toBe(200);
     expect(headers.get('content-type')).toBe('image/webp');
     expect(headers.get('x-content-type-options')).toBe('nosniff');
-    expect(headers.get('cache-control')).toBe('private, max-age=604800, immutable');
+    expect(headers.get('cache-control')).toBe('private, max-age=3600');
     const shown = { id: photo.id, caption: '', width: 64, height: 48 };
     expect([(await page()).photos, (await inList()).cover]).toEqual([[shown], shown]);
 
@@ -229,37 +229,48 @@ describe('R6 the farmer arranges the page', () => {
   });
 });
 
-describe('R11 the end of a farmer account', () => {
-  const left = async () => [await world.store.photos.count(), await world.store.photoFiles.count()];
+const left = async () => [await world.store.photos.count(), await world.store.photoFiles.count()];
 
-  it('takes the photos of this farm with it, and only those', async () => {
-    const { farmer, page } = await openFarm();
-    const { farmer: other } = await openFarm();
-    const [photo] = await addPhotos(farmer, 2);
-    await addPhotos(other, 1);
-    await approve(photo);
-    const admin = await world.as('admin');
+describe('R6 a farmer who is switched off', () => {
+  it('is hidden with every photo, and is back as before when switched on', async () => {
+    const { farmer, page, inList } = await openFarm();
+    const { farmer: other, inList: otherInList } = await openFarm();
+    const [photo, waiting] = await addPhotos(farmer, 2);
+    const [otherPhoto] = await addPhotos(other, 1);
+    await approve(photo, otherPhoto);
+    const [admin, employee] = [await world.as('admin'), await world.as('employee')];
+    const turn = (active) => admin.patch(`/admin/users/${farmer.user.id}`, { active });
+    const look = async (person) => {
+      const { status, headers } = await person.get(`/photos/${photo.id}`);
+      return [status, headers.get('cache-control')];
+    };
+    const waitingIds = async () => idsOf((await employee.get('/staff/photos?status=draft')).data);
+    const before = [await page(), await inList()];
+    expect(await look(world.guest())).toEqual([200, 'private, max-age=3600']);
+    expect(await waitingIds()).toEqual([waiting.id]);
 
-    await admin.patch(`/admin/users/${farmer.user.id}`, { active: false });
+    await turn(false);
 
-    expect(await left()).toEqual([1, 1]);
-    expect((await world.guest().get(`/photos/${photo.id}`)).status).toBe(404);
-    expect((await page()).photos).toEqual([]);
-    await admin.patch(`/admin/users/${farmer.user.id}`, { active: true });
-    expect(await left()).toEqual([1, 1]);
+    expect(await look(world.guest())).toEqual([404, 'no-store']);
+    expect(await look(await world.as('customer'))).toEqual([404, 'no-store']);
+    expect(await look(employee)).toEqual([200, 'no-store']);
+    expect((await world.guest().get(`/farms/${farmer.user.id}`)).status).toBe(404);
+    expect(await inList()).toBeUndefined();
+    expect(await waitingIds()).toEqual([]);
+    expect((await otherInList()).cover.id).toBe(otherPhoto.id);
+    expect(await left()).toEqual([3, 3]);
+
+    await turn(true);
+
+    expect([await page(), await inList()]).toEqual(before);
+    expect(await look(world.guest())).toEqual([200, 'private, max-age=3600']);
+    expect(await waitingIds()).toEqual([waiting.id]);
+    expect(await left()).toEqual([3, 3]);
   });
+});
 
-  it('leaves no photo that arrived in the same moment', async () => {
-    const farmer = await world.farmer();
-    const admin = await world.as('admin');
-    const picture = await png(1500, 1500);
-    const upload = farmer.upload('/farm/photos', picture, 'image/png');
-    await admin.patch(`/admin/users/${farmer.user.id}`, { active: false });
-    expect([201, 401]).toContain((await upload).status);
-    expect(await left()).toEqual([0, 0]);
-  });
-
-  it('also when an admin made the farmer a customer before', async () => {
+describe('R11 the end of an account', () => {
+  it('deletes the photos of a farmer who became a customer', async () => {
     const farmer = await world.farmer();
     await addPhotos(farmer, 1);
     await (await world.as('admin')).patch(`/admin/users/${farmer.user.id}`, { role: 'customer' });

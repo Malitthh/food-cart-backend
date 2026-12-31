@@ -36,7 +36,7 @@ export function createServices({ store, clock, passwords = createPasswords() }) 
     accounts,
     closing: createClosingService({ store, passwords, photos }),
     farms: createFarmService({ store, products, photos }),
-    users: createUserService({ store, accounts, photos }),
+    users: createUserService({ store, accounts }),
     photos,
     products,
     menus: createMenuService({ products }),

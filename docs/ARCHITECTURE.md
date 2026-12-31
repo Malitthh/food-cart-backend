@@ -50,7 +50,7 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 5. From these colours we write a new WebP, with less quality until it fits into 400 kB. The sent file is never saved.
 6. The photo waits as a `draft`, like a product. An employee says yes, or no with a reason.
 
-`GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for staff. Everybody else gets the same 404 as for an id that never existed.
+`GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for staff. Everybody else gets the same 404 as for an id that never existed. When an admin switches a farmer off, the farm and all its photos hide in the same way. Nothing is deleted, because an admin also switches people on again.
 
 ## Decisions, and what they cost
 
@@ -66,7 +66,7 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 
 **Photos lie in the database.** A backup has everything, both stores work the same, and deleting a farm photo is one transaction. The bytes have a collection of their own, so a list can never load them. The cost: the database does the work of a file server. With thousands of farms, move `photoFiles` to a file store.
 
-**A photo stays in one browser, not in a shared cache.** The bytes behind an id never change, so a browser may keep them for a week. A copy between us and the reader would live on after the farmer deletes the photo. The cost: each new visitor asks this API.
+**A photo stays in one browser, not in a shared cache.** A browser may keep a photo for an hour. Longer is too long for something that can be hidden or refused, and to ask each time is a question for every photo of a page. A copy between us and the reader would live on after the farmer deletes the photo. The cost: each new visitor asks this API.
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 

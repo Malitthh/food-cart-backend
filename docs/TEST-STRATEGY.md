@@ -61,17 +61,17 @@ The API and store tests run on two databases. `npm test` uses the fast one in th
 
 ## Known limits
 
-| What                                                                  | Why we accept it now                                                                                           |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Staff may approve a price that the farmer changed a second before     | Rare, and staff see the new price in the list. It is in the learning path                                      |
-| Sign-up tells that an email is taken                                  | Hiding it needs a working e-mail service, which this project does not have                                     |
-| Distances are a straight line times 1.3, not the real road            | A route service needs an account. The price is still the same for everybody who lives there                    |
-| A driver who is switched off on the road leaves an open run           | An admin switches the account on again, and the driver finishes it                                             |
-| Staff can cancel the order with the Plus fee after the month was used | Rare, and it costs us one delivery fee. A customer cannot do it alone                                          |
-| There is no "forgot my password"                                      | The same reason. An admin cannot set a password for somebody else either                                       |
-| A farmer cannot close the own account                                 | Products, stock and open payments must be settled first. An admin switches it off, and that deletes the photos |
-| A caption or headline is public at once, like the story of the farm   | Staff can refuse the photo. Words that need a yes would need one for the story too                             |
-| A browser may show a deleted photo for up to a week                   | Only one that has shown it before. Nobody else gets it any more                                                |
+| What                                                                  | Why we accept it now                                                                                                        |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Staff may approve a price that the farmer changed a second before     | Rare, and staff see the new price in the list. It is in the learning path                                                   |
+| Sign-up tells that an email is taken                                  | Hiding it needs a working e-mail service, which this project does not have                                                  |
+| Distances are a straight line times 1.3, not the real road            | A route service needs an account. The price is still the same for everybody who lives there                                 |
+| A driver who is switched off on the road leaves an open run           | An admin switches the account on again, and the driver finishes it                                                          |
+| Staff can cancel the order with the Plus fee after the month was used | Rare, and it costs us one delivery fee. A customer cannot do it alone                                                       |
+| There is no "forgot my password"                                      | The same reason. An admin cannot set a password for somebody else either                                                    |
+| A farmer cannot close the own account                                 | Products, stock and open payments must be settled first. An admin switches it off. That hides the farm but not its products |
+| A caption or headline is public at once, like the story of the farm   | Staff can refuse the photo. Words that need a yes would need one for the story too                                          |
+| A browser may show a hidden or deleted photo for up to an hour        | Only one that has shown it before. Nobody else gets it any more                                                             |
 
 ## What we do not test, and why
 

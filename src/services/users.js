@@ -6,7 +6,7 @@ function stopsBeingAdmin(user, { role = 'admin', active = true }) {
 }
 
 /** Accounts and roles, for admins. */
-export function createUserService({ store, accounts, photos }) {
+export function createUserService({ store, accounts }) {
   async function refuseLastAdmin(tx, id) {
     // Two admins removing each other at the same time read different rows. Writing one shared row makes them clash.
     await tx.counters.update({ _id: 'admins' }, { $inc: { value: 1 } });
@@ -39,8 +39,6 @@ export function createUserService({ store, accounts, photos }) {
           throw new AppError('FORBIDDEN', 'You cannot change your own role.');
         }
         if (stopsBeingAdmin(user, changes)) await refuseLastAdmin(tx, user._id);
-        // This is how the account of a farmer ends, and pictures of a farm can show people and their home.
-        if (changes.active === false) await photos.removeAll(tx, user._id);
         // A switched-off account must not find its old sessions alive when it is switched on again.
         const endSessions = changes.active === false && { $inc: { sessionVersion: 1 } };
         return tx.users.update({ _id: user._id }, { $set: changes, ...endSessions });
