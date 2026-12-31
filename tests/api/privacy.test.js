@@ -9,7 +9,7 @@ const HOME = { city: 'New Farm', postalCode: '4005' };
 
 /** One finished sale, so there is something to leak. */
 async function sale() {
-  const product = await world.sell({ stock: 300, name: 'Blue Swimmer Crab' });
+  const product = await world.sell({ stock: 7_300, name: 'Blue Swimmer Crab' });
   const customer = await world.as('customer');
   const { data: order } = await world.buy(customer, [[product, 2]]);
   await world.advance(order, 'processing', 'shipped', 'delivered');
@@ -38,7 +38,8 @@ describe('R11 what a stranger can read', () => {
     expect(answers.filter(({ status }) => status === 200).length).toBeGreaterThan(8);
     expect(open).not.toMatch(/@foodcart|farmCents|farmersCents|sharePercent|bonus|passwordHash|"sold"/i);
     expect(open).not.toContain('Example Street');
-    expect(open).not.toContain('298');
+    // The two that were sold are gone. A number of its own, because 298 is also the energy of coriander.
+    expect(open).not.toMatch(/\b7298\b/);
   });
 
   it('counts the stock only up to ten, for a restaurant too', async () => {
