@@ -673,6 +673,9 @@ paths:
   /farm/photos/{id}:
     patch:
       summary: Change the caption of my photo
+      description: >
+        An approved photo stays approved. A refused one goes back to draft, so
+        staff look at it again.
       tags:
         - Farmer
       x-permission: farm:own

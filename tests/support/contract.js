@@ -31,10 +31,16 @@ function schemaFor(path, method, status) {
   return ajv.getSchema(`api#/${pointer([...place, 'content', 'application/json', 'schema'])}`);
 }
 
+function checkBytes(path, method, status, type) {
+  if (openapi.paths[path][method].responses[status]?.content?.[type]) return;
+  throw new Error(`${method} ${path} ${status} should not send ${type}`);
+}
+
 /** Throws when an answer is not what the description promises. */
-export function checkAnswer({ method, pathname, status, body }) {
+export function checkAnswer({ method, pathname, status, body, type }) {
   const path = findPath(pathname);
   if (!path || !openapi.paths[path][method]) return;
+  if (Buffer.isBuffer(body)) return void checkBytes(path, method, status, type);
   const validate = schemaFor(path, method, status);
   if (!validate && body !== null) throw new Error(`${method} ${path} ${status} should have no body`);
   if (validate && !validate(body)) {

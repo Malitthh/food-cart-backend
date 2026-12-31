@@ -1,5 +1,6 @@
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { AppError } from '../errors.js';
+import { onlyAFewAtOnce } from './uploads.js';
 
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MINUTE = 60 * 1000;
@@ -25,10 +26,11 @@ const limiter = (options) =>
   });
 
 const address = (req) => ipKeyGenerator(req.ip ?? '');
+const person = (req) => String(req.user._id);
 const typedEmail = (req) => String(req.body?.email).trim().toLowerCase();
 
 /** Slows down password guessing without locking out people who sign in correctly. */
-export function createLimits({ signupsPerHour, requestsPerMinute }) {
+export function createLimits({ signupsPerHour, photosPerHour, requestsPerMinute }) {
   const failures = { windowMs: 15 * MINUTE, skipSuccessfulRequests: true };
   const wrongLogin = { ...failures, requestWasSuccessful: (_req, res) => res.statusCode !== 401 };
   return {
@@ -40,6 +42,10 @@ export function createLimits({ signupsPerHour, requestsPerMinute }) {
       limiter({ ...wrongLogin, limit: 100, keyGenerator: address }),
     ],
     signup: [limiter({ windowMs: 60 * MINUTE, limit: signupsPerHour, keyGenerator: address })],
-    password: [limiter({ ...failures, limit: 10, keyGenerator: (req) => String(req.user._id) })],
+    password: [limiter({ ...failures, limit: 10, keyGenerator: person })],
+    photo: [
+      limiter({ windowMs: 60 * MINUTE, limit: photosPerHour, keyGenerator: person }),
+      onlyAFewAtOnce({ perPerson: 3, everybody: 20 }),
+    ],
   };
 }

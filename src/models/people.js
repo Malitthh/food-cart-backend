@@ -31,7 +31,18 @@ user.index({ role: 1, active: 1 });
 
 // One farm for each farmer, so it has the id of the farmer.
 const farm = new Schema(
-  { _id: Id, name: text, story: text, town: text, postalCode: text, lat: degree, lng: degree },
+  {
+    _id: Id,
+    name: text,
+    headline: textOrEmpty,
+    story: text,
+    town: text,
+    postalCode: text,
+    lat: degree,
+    lng: degree,
+    // Products of this farm, in the order its page shows them.
+    favourites: [Id],
+  },
   options,
 );
 

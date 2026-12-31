@@ -13,7 +13,7 @@
  *
  * @typedef {'users'|'sessions'|'farms'|'warehouses'|'products'|'shelves'|'transfers'
  *   |'stockChanges'|'vehicles'|'orders'|'runs'|'earnings'|'payouts'
- *   |'reviews'|'deliverySlots'|'counters'} Name
+ *   |'reviews'|'deliverySlots'|'counters'|'photos'|'photoFiles'} Name
  * @typedef {Record<Name, Collection>} Collections
  *
  * @typedef {Collections & {

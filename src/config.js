@@ -36,6 +36,7 @@ export function loadConfig(env) {
     webOrigins: values.WEB_ORIGINS.split(',').map((origin) => origin.trim()),
     trustProxy: values.TRUST_PROXY,
     signupsPerHour: 20,
+    photosPerHour: 60,
     requestsPerMinute: 600,
   });
 }

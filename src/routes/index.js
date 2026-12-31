@@ -4,6 +4,7 @@ import { accountRoutes } from './accounts.js';
 import { farmRoutes } from './farms.js';
 import { menuRoutes } from './menus.js';
 import { orderRoutes } from './orders.js';
+import { photoRoutes } from './photos.js';
 import { productRoutes } from './products.js';
 import { reviewRoutes } from './reviews.js';
 import { runRoutes } from './runs.js';
@@ -25,6 +26,7 @@ export function createRoutes({ store, services, sessions, limits }) {
     health,
     ...accountRoutes({ ...services, sessions, limits }),
     ...farmRoutes(services),
+    ...photoRoutes({ ...services, limits }),
     ...productRoutes(services),
     ...menuRoutes(services),
     ...warehouseRoutes(services),

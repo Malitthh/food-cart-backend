@@ -31,9 +31,24 @@ function essence(schema) {
 }
 const inCode = (schema) => essence(z.toJSONSchema(schema, { io: 'input' }));
 
+/** The types of the pictures that go in and come out. */
+const picturesOf = ({ requestBody, responses }) => ({
+  upload: Object.keys(requestBody?.content ?? {}).filter((type) => type.startsWith('image/')),
+  sends: Object.keys(responses[200]?.content ?? {}).find((type) => type.startsWith('image/')),
+});
+
 describe('R8 docs/openapi.yaml', () => {
   it('describes exactly the endpoints that exist', () => {
     expect(described.map(([name]) => name).sort()).toEqual(routes.map(nameOf).sort());
+  });
+
+  it('names the pictures that go in and come out', () => {
+    for (const route of routes) {
+      const { upload = [], sends } = route;
+      expect({ [nameOf(route)]: picturesOf(operationOf(route)) }).toEqual({
+        [nameOf(route)]: { upload, sends },
+      });
+    }
   });
 
   it.each(routes.map((route) => [nameOf(route), route]))('%s: permission, body and query', (_name, route) => {
@@ -42,7 +57,7 @@ describe('R8 docs/openapi.yaml', () => {
     expect(operation.security).toEqual(route.access === PUBLIC ? [] : undefined);
     expect(Object.keys(operation.responses)).toContain(String(route.status ?? 200));
 
-    const body = operation.requestBody?.content['application/json'].schema;
+    const body = operation.requestBody?.content['application/json']?.schema;
     expect(body && essence(body)).toEqual(route.body && inCode(route.body));
 
     const parameters = (operation.parameters ?? []).map(({ $ref, ...parameter }) =>

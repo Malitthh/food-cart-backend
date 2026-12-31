@@ -8,6 +8,8 @@ import { createMenuService } from './menus.js';
 import { createOrderService } from './orders.js';
 import { createPasswords } from './passwords.js';
 import { createPayoutService } from './payouts.js';
+import { createPhotoService } from './photos.js';
+import { createPictures } from './pictures.js';
 import { createProductService } from './products.js';
 import { createReportService } from './reports.js';
 import { createReviewService } from './reviews.js';
@@ -29,11 +31,13 @@ export function createServices({ store, clock, passwords = createPasswords() }) 
   const delivery = createDeliveryService({ store, clock });
   const orders = createOrderService({ store, shelves, transfers, memberships, delivery, clock });
   const payouts = createPayoutService({ store, clock });
+  const photos = createPhotoService({ store, pictures: createPictures(), clock });
   return {
     accounts,
-    closing: createClosingService({ store, passwords }),
-    farms: createFarmService({ store }),
-    users: createUserService({ store, accounts }),
+    closing: createClosingService({ store, passwords, photos }),
+    farms: createFarmService({ store, products, photos }),
+    users: createUserService({ store, accounts, photos }),
+    photos,
     products,
     menus: createMenuService({ products }),
     shelves,

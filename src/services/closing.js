@@ -10,7 +10,7 @@ const DONE = Object.freeze(['delivered', 'cancelled']);
  * The right to be forgotten. What was sold and for how much must stay, because the books need it.
  * Who bought it, and where that person lives, goes.
  */
-export function createClosingService({ store, passwords }) {
+export function createClosingService({ store, passwords, photos }) {
   /** The suburb stays, with its middle instead of the door. */
   function withoutDoor({ city, postalCode }) {
     const { lat, lng } = findPlace(city, postalCode);
@@ -48,6 +48,8 @@ export function createClosingService({ store, passwords }) {
         for (const { _id } of await tx.reviews.find({ customerId: user._id })) {
           await tx.reviews.update({ _id }, { $set: { author: 'A customer' } });
         }
+        // An admin can make a farmer a customer. The photos of that farm are still here then.
+        await photos.removeAll(tx, user._id);
         const gone = {
           name: NOBODY,
           email,

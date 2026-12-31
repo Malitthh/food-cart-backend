@@ -1,5 +1,6 @@
 import { PUBLIC } from '../access.js';
-import { earningsView, farmView } from '../http/views.js';
+import { farmPageView, farmView, ownFarmView } from '../http/farm-views.js';
+import { earningsView } from '../http/views.js';
 import { searchPlaces } from '../rules/places.js';
 import * as input from '../schemas/input.js';
 
@@ -22,7 +23,7 @@ const forEverybody = ({ farms }) => [
     method: 'get',
     path: '/farms/:id',
     access: PUBLIC,
-    view: farmView,
+    view: farmPageView,
     handle: ({ id }) => farms.getFromShop(id),
   },
 ];
@@ -33,7 +34,7 @@ const farmer = ({ farms, payouts }) => [
     path: '/farm',
     access: 'farm:own',
     // A new farmer has no farm yet. That is an answer, not a mistake.
-    view: (farm) => farm && farmView(farm),
+    view: (farm) => farm && ownFarmView(farm),
     handle: ({ user }) => farms.getOwn(user),
   },
   {
@@ -41,7 +42,7 @@ const farmer = ({ farms, payouts }) => [
     path: '/farm',
     access: 'farm:own',
     body: input.farm,
-    view: farmView,
+    view: ownFarmView,
     handle: ({ user, body }) => farms.save(user, body),
   },
   {

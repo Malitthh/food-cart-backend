@@ -21,17 +21,6 @@ export const userView = (user) => ({
 /** For admins, who look for a farm or a restaurant by its name. */
 export const memberView = (user) => ({ ...userView(user), partner: user.partner ?? null });
 
-export const farmView = (farm) => ({
-  id: String(farm._id),
-  name: farm.name,
-  story: farm.story,
-  town: farm.town,
-  postalCode: farm.postalCode,
-  lat: farm.lat,
-  lng: farm.lng,
-  products: farm.products,
-});
-
 const offerView = (bulk) => bulk && { from: bulk.from, priceCents: bulk.priceCents };
 
 /** For the shop: ten in stock means "ten or more". */

@@ -5,6 +5,7 @@ import { WINDOWS } from '../rules/delivery.js';
 import { SOLD_FOODS } from '../rules/foods.js';
 import { ORDER_STATES, RUN_STATES, STAFF_STEPS, TRANSFER_STATES } from '../rules/order-states.js';
 import { PASSWORD_LENGTH } from '../rules/passwords.js';
+import { MAX_FAVOURITES, MAX_PHOTOS } from '../rules/photos.js';
 import { CATEGORIES, FOOD_AND_PACK, MAX_STOCK, PRODUCT_STATES, hasFoodAndPack } from '../rules/products.js';
 import { MAX_ITEMS, VEHICLE_TYPES } from '../rules/space.js';
 import { WAY_KINDS } from '../rules/ways.js';
@@ -64,7 +65,22 @@ export const passwordChange = z.strictObject({ current: z.string().min(1).max(20
 /** Asked again, so nobody closes an account on a phone that lies open. */
 export const closing = z.strictObject({ password: z.string().min(1).max(200) });
 
-export const farm = z.strictObject({ name, story: text(20, 800), town: text(2, 60), postalCode, pin });
+const listOnce = { message: 'List each one once' };
+const areUnique = (ids) => new Set(ids).size === ids.length;
+export const farm = z.strictObject({
+  name,
+  story: text(20, 800),
+  town: text(2, 60),
+  postalCode,
+  pin,
+  // Missing means "as it was", so an older page that does not know them deletes nothing.
+  headline: text(0, 80).optional(),
+  favouriteIds: z.array(id).max(MAX_FAVOURITES).refine(areUnique, listOnce).optional(),
+});
+export const photoCaption = z.strictObject({ caption: text(0, 120) });
+export const photoOrder = z.strictObject({
+  ids: z.array(id).min(1).max(MAX_PHOTOS).refine(areUnique, listOnce),
+});
 export const business = z.strictObject({
   name,
   abn: z
@@ -164,6 +180,7 @@ export const farmProductsQuery = z.strictObject({
   status: z.enum(PRODUCT_STATES).optional(),
   ...paging(),
 });
+export const staffPhotosQuery = z.strictObject({ status: z.enum(PRODUCT_STATES).optional(), ...paging() });
 
 const lines = z
   .array(z.strictObject({ productId: id, quantity: z.int().min(1).max(MAX_ITEMS) }))
@@ -204,11 +221,7 @@ export const newRun = z.strictObject({
   window: z.enum(WINDOWS),
   driverId: id,
   vehicleId: id,
-  orderIds: z
-    .array(id)
-    .min(1)
-    .max(16)
-    .refine((ids) => new Set(ids).size === ids.length, 'Choose each order once'),
+  orderIds: z.array(id).min(1).max(16).refine(areUnique, 'Choose each order once'),
 });
 export const runsQuery = z.strictObject({
   day: day.optional(),
