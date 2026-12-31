@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedDemo } from '../../src/demo-data/seed.js';
+import { RECIPES } from '../../src/data/recipes/index.js';
+import { SOLD_FOODS } from '../../src/rules/foods.js';
 import { slotId, startsAt } from '../../src/rules/delivery.js';
 import { goodsOf, totalsFor } from '../../src/rules/money.js';
 import { PLACES_PER_WINDOW, itemsIn } from '../../src/rules/space.js';
@@ -31,6 +33,13 @@ describe('R7 the demo data tells a true story', () => {
       expect(order.history.at(-1).status).toBe(order.status);
       expect(order.createdAt.getTime()).toBeLessThan(now.getTime());
     }
+  });
+
+  it('sells every food that a recipe takes from the shop', async () => {
+    const onSale = new Set((await store.products.find({ status: 'approved' })).map(({ food }) => food));
+    const needed = new Set(RECIPES.flatMap(({ ingredients }) => ingredients.map(([food]) => food)));
+    expect(onSale.size).toBeGreaterThan(0);
+    expect([...needed].filter((food) => SOLD_FOODS.includes(food) && !onSale.has(food))).toEqual([]);
   });
 
   it('counts as sold what was ordered and not cancelled', async () => {

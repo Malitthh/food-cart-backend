@@ -55,7 +55,7 @@ export const breakfast = Object.freeze([
       ['oats', 50],
       ['milk', 250],
       ['blueberry', 40],
-      ['raspberry', 50],
+      ['strawberry', 50],
       ['cinnamon', 0.5],
       ['honey', 10],
     ],
