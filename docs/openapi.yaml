@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Pipcart API, the back end of the Food Cart project
+  title: Honeydew API, the back end of the Food Cart project
   version: 2.0.0
   license:
     name: MIT
@@ -728,7 +728,7 @@ paths:
       summary: Delete my photo
       description: >
         A photo of the farm page or of one of my products, which then shows the
-        picture from the list again. 409: the photo belongs to an offer of Pipcart.
+        picture from the list again. 409: the photo belongs to an offer of Honeydew.
       tags:
         - Farmer
       x-permission: farm:own
@@ -1524,13 +1524,13 @@ paths:
           $ref: '#/components/responses/Internal'
   /farm/products/{id}/accept:
     post:
-      summary: Say yes to an offer of Pipcart
+      summary: Say yes to an offer of Honeydew
       description: >
         The product goes into the shop at once. With another `farmCents` than in the
         offer it becomes a draft instead, and staff look at it.
 
 
-        `version` is `offer.version` of what the farmer saw. 409: Pipcart changed
+        `version` is `offer.version` of what the farmer saw. 409: Honeydew changed
         the offer since then, or it is answered already.
       tags:
         - Farmer
@@ -1581,7 +1581,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /farm/products/{id}/decline:
     post:
-      summary: Say no to an offer of Pipcart
+      summary: Say no to an offer of Honeydew
       description: >
         Staff read the reason as `rejectionReason`. 409: as for accept.
       tags:
@@ -4253,7 +4253,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /me/plus:
     put:
-      summary: Join or leave Pipcart Plus
+      summary: Join or leave Honeydew Plus
       tags:
         - Account
       x-permission: plus:own
@@ -4313,7 +4313,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /terms:
     get:
-      summary: What stays with Pipcart, and the bonus for farmers
+      summary: What stays with Honeydew, and the bonus for farmers
       tags:
         - Shop
       x-permission: terms:read
@@ -5261,6 +5261,179 @@ paths:
           $ref: '#/components/responses/Invalid'
         '500':
           $ref: '#/components/responses/Internal'
+  /me/menus:
+    get:
+      summary: My saved menus, last saved first
+      tags:
+        - Menus
+      x-permission: order:buy
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    maxItems: 30
+                    items:
+                      $ref: '#/components/schemas/SavedMenu'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Save a menu under a name. An account keeps 30
+      tags:
+        - Menus
+      x-permission: order:buy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                recipeIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  items:
+                    type: string
+                    pattern: ^[a-z-]{3,40}$
+                  description: Each dish once
+                people:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                portion:
+                  type: string
+                  enum:
+                    - small
+                    - normal
+                    - large
+              required:
+                - name
+                - recipeIds
+                - people
+                - portion
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SavedMenu'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/menus/{id}:
+    put:
+      summary: Change one of my menus
+      tags:
+        - Menus
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                recipeIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  items:
+                    type: string
+                    pattern: ^[a-z-]{3,40}$
+                  description: Each dish once
+                people:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                portion:
+                  type: string
+                  enum:
+                    - small
+                    - normal
+                    - large
+              required:
+                - name
+                - recipeIds
+                - people
+                - portion
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SavedMenu'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Delete one of my menus
+      tags:
+        - Menus
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no body
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
 components:
   securitySchemes:
     session:
@@ -5437,7 +5610,7 @@ components:
                 - type: string
                   format: date-time
                 - type: 'null'
-          description: Pipcart Plus. It counts while active, and until the paid days are
+          description: Honeydew Plus. It counts while active, and until the paid days are
             over
     Product:
       type: object
@@ -5666,7 +5839,7 @@ components:
             - offered
             - declined
           description: >
-            offered: Pipcart proposed it and the farm has not answered. declined: the
+            offered: Honeydew proposed it and the farm has not answered. declined: the
             farm said no. Both are never in the shop
         lowStockAt:
           type: integer
@@ -5701,7 +5874,7 @@ components:
                   format: date-time
             - type: 'null'
         offer:
-          description: Set when Pipcart proposed this product, also after the yes. null when the farmer did
+          description: Set when Honeydew proposed this product, also after the yes. null when the farmer did
           oneOf:
             - type: object
               additionalProperties: false
@@ -5711,7 +5884,7 @@ components:
                 - version
               properties:
                 by:
-                  description: The employee who wrote it. null when the farmer asks, for whom it is Pipcart
+                  description: The employee who wrote it. null when the farmer asks, for whom it is Honeydew
                   oneOf:
                     - type: object
                       additionalProperties: false
@@ -6118,7 +6291,7 @@ components:
         plusCents:
           type: integer
           minimum: 0
-          description: The fee of Pipcart Plus, on the first order of 30 days
+          description: The fee of Honeydew Plus, on the first order of 30 days
         meals:
           type: array
           items:
@@ -6398,7 +6571,7 @@ components:
         revenueCents:
           type: integer
           minimum: 0
-          description: 'What Pipcart keeps: its share and the delivery fees'
+          description: 'What Honeydew keeps: its share and the delivery fees'
         orders:
           type: integer
           minimum: 0
@@ -6771,7 +6944,7 @@ components:
                 - type: string
                   format: date-time
                 - type: 'null'
-          description: Pipcart Plus. It counts while active, and until the paid days are
+          description: Honeydew Plus. It counts while active, and until the paid days are
             over
         partner:
           oneOf:
@@ -8179,7 +8352,7 @@ components:
             aboveCents:
               type: integer
               minimum: 0
-      description: Between Pipcart and its farmers, so not public
+      description: Between Honeydew and its farmers, so not public
     Label:
       type: object
       additionalProperties: false
@@ -8431,6 +8604,58 @@ components:
                   type: string
             - type: 'null'
       description: Peeled and ready for the pan
+    SavedMenu:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - people
+        - portion
+        - dishes
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        people:
+          type: integer
+          minimum: 1
+          maximum: 20
+        portion:
+          enum:
+            - small
+            - normal
+            - large
+        dishes:
+          type: array
+          maxItems: 12
+          description: Without the ones that we do not have any more
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - meal
+              - image
+              - nutrition
+            properties:
+              id:
+                type: string
+                pattern: ^[a-z-]+$
+              name:
+                type: string
+              meal:
+                enum:
+                  - breakfast
+                  - lunch
+                  - dinner
+              image:
+                type: string
+              nutrition:
+                $ref: '#/components/schemas/Serving'
     Recipe:
       type: object
       additionalProperties: false

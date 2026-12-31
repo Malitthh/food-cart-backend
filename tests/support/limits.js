@@ -3,6 +3,8 @@ import * as is from './kinds.js';
 import {
   idOf,
   mealOf,
+  savedMenu,
+  SAVED_MENU,
   NEW_FARM,
   town,
   place,
@@ -176,6 +178,8 @@ export const LIMITS = {
       '?portion': is.choice('small', 'normal', 'large'),
     },
   },
+  'post /me/menus': { as: 'customer', body: savedMenu, fields: SAVED_MENU },
+  'put /me/menus/{id}': { as: 'customer', body: savedMenu, fields: SAVED_MENU },
   'post /menus/basket': {
     body: () => ({ meals: [mealOf()] }),
     fields: { meals: is.list(1, 12, mealOf), ...MEALS, at: is.id },

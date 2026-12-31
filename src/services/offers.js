@@ -6,7 +6,7 @@ import { newRow, withPrices } from './product-parts.js';
 const FASTER = 'Somebody else was faster. Load this offer again.';
 
 /**
- * Products that Pipcart proposes to a farm. They have states of their own, so every rule that asks for
+ * Products that Honeydew proposes to a farm. They have states of their own, so every rule that asks for
  * a draft or an approved product leaves them alone until the farm has said yes.
  */
 export function createOfferService({ store, reader, clock }) {
@@ -33,7 +33,7 @@ export function createOfferService({ store, reader, clock }) {
     if (!product) throw notFound('The product');
     if (product.status !== 'offered') throw conflict('This product is not waiting for your answer.');
     if (product.offer.version !== version) {
-      throw conflict('Pipcart changed this offer a moment ago. Load it again.');
+      throw conflict('Honeydew changed this offer a moment ago. Load it again.');
     }
     return product;
   }
@@ -75,7 +75,7 @@ export function createOfferService({ store, reader, clock }) {
         await dropPhotosOf(tx, product);
       }),
 
-    /** With another price it is no longer what Pipcart said yes to, so staff look at it like at any draft. */
+    /** With another price it is no longer what Honeydew said yes to, so staff look at it like at any draft. */
     async accept(user, id, { version, farmCents }) {
       const product = await getToAnswer(user, id, version);
       if (farmCents === undefined || farmCents === product.farmCents) {

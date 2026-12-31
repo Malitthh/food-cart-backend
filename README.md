@@ -1,6 +1,6 @@
-# Pipcart API
+# Honeydew API
 
-Pipcart is a marketplace for fresh food around Brisbane, Australia. Farmers publish what they grow, homes and restaurants buy it, and Pipcart stores it in warehouses near the customers and brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
+Honeydew is a marketplace for fresh food around Brisbane, Australia. Farmers publish what they grow, homes and restaurants buy it, and Honeydew stores it in warehouses near the customers and brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
 The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest warehouse has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and unit tests check the rules behind the answers.
 
@@ -9,9 +9,9 @@ The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-fr
 ## What it can do
 
 - **Shop.** Search, sort and review products, with nutrition values for each food
-- **Menus.** Pick dishes, people and portions. The API finds the right packs, tells what to have at home, and compares the cost with a restaurant
+- **Menus.** Pick from 24 dishes, and say who eats. The API finds the right packs, tells what to have at home, and compares the cost with a restaurant. Customers and restaurants save menus under a name, with the nutrition for each person. Prices are worked out again each time
 - **Warehouses.** The nearest one delivers. If it lacks something, the customer hears it before ordering and chooses: from the next one, or wait for a transfer. Time and price follow the distance
-- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products, and may give a product a photo of its own. Pipcart can also offer a product to a farm. Nothing is sold before both sides agree. **Restaurants** buy in bulk
+- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products, and may give a product a photo of its own. Honeydew can also offer a product to a farm. Nothing is sold before both sides agree. **Restaurants** buy in bulk
 - **Drivers** get a run with the stops in a good order. **Employees** watch the shelves, approve products and photos, offer new products to farms, and plan runs
 - **The admin** pays the farmers, opens warehouses, reads the sales report and decides who has which role
 
@@ -36,7 +36,7 @@ npm run demo
 You should see this:
 
 ```
-Pipcart API demo: http://localhost:5000/api/v1/health
+Honeydew API demo: http://localhost:5000/api/v1/health
 Data: in-process store, new at every start.
 ```
 
@@ -67,28 +67,28 @@ The password is `Practice-123` for all of them. They exist only in the demo, and
 
 Everybody can browse the shop, price a basket, sign up and sign in. The rest needs a permission:
 
-| To do this                             | Permission         | customer | restaurant | farmer | driver | employee | admin |
-| -------------------------------------- | ------------------ | -------- | ---------- | ------ | ------ | -------- | ----- |
-| Own profile and password               | `profile:own`      | yes      | yes        | yes    | yes    | yes      | yes   |
-| Calendar with the own dates            | `calendar:own`     | yes      | yes        | yes    | yes    | yes      | yes   |
-| Close the own account                  | `account:close`    | yes      | yes        |        |        |          |       |
-| Buy, own orders, favourites, reviews   | `order:buy`        | yes      | yes        |        |        |          |       |
-| Pipcart Plus                           | `plus:own`         | yes      |            |        |        |          |       |
-| Business details, for bulk prices      | `business:own`     |          | yes        |        |        |          |       |
-| Own farm page, photos and money earned | `farm:own`         |          |            | yes    |        |          |       |
-| What stays with Pipcart, and the bonus | `terms:read`       |          |            | yes    |        | yes      | yes   |
-| Own products, stock and deliveries     | `product:own`      |          |            | yes    |        |          |       |
-| Drive the own runs                     | `run:drive`        |          |            |        | yes    |          |       |
-| Approve products and photos            | `product:review`   |          |            |        |        | yes      | yes   |
-| Offer a product to a farm              | `product:offer`    |          |            |        |        | yes      | yes   |
-| All orders and the summary             | `order:manage`     |          |            |        |        | yes      | yes   |
-| Plan runs                              | `run:plan`         |          |            |        |        | yes      | yes   |
-| Shelves and transfers                  | `stock:manage`     |          |            |        |        | yes      | yes   |
-| Vehicles                               | `vehicle:manage`   |          |            |        |        | yes      | yes   |
-| Sales report                           | `report:sales`     |          |            |        |        |          | yes   |
-| Pay farmers                            | `payout:manage`    |          |            |        |        |          | yes   |
-| Open and close warehouses              | `warehouse:manage` |          |            |        |        |          | yes   |
-| Users and roles                        | `user:manage`      |          |            |        |        |          | yes   |
+| To do this                              | Permission         | customer | restaurant | farmer | driver | employee | admin |
+| --------------------------------------- | ------------------ | -------- | ---------- | ------ | ------ | -------- | ----- |
+| Own profile and password                | `profile:own`      | yes      | yes        | yes    | yes    | yes      | yes   |
+| Calendar with the own dates             | `calendar:own`     | yes      | yes        | yes    | yes    | yes      | yes   |
+| Close the own account                   | `account:close`    | yes      | yes        |        |        |          |       |
+| Buy, orders, favourites, menus, reviews | `order:buy`        | yes      | yes        |        |        |          |       |
+| Honeydew Plus                           | `plus:own`         | yes      |            |        |        |          |       |
+| Business details, for bulk prices       | `business:own`     |          | yes        |        |        |          |       |
+| Own farm page, photos and money earned  | `farm:own`         |          |            | yes    |        |          |       |
+| What stays with Honeydew, and the bonus | `terms:read`       |          |            | yes    |        | yes      | yes   |
+| Own products, stock and deliveries      | `product:own`      |          |            | yes    |        |          |       |
+| Drive the own runs                      | `run:drive`        |          |            |        | yes    |          |       |
+| Approve products and photos             | `product:review`   |          |            |        |        | yes      | yes   |
+| Offer a product to a farm               | `product:offer`    |          |            |        |        | yes      | yes   |
+| All orders and the summary              | `order:manage`     |          |            |        |        | yes      | yes   |
+| Plan runs                               | `run:plan`         |          |            |        |        | yes      | yes   |
+| Shelves and transfers                   | `stock:manage`     |          |            |        |        | yes      | yes   |
+| Vehicles                                | `vehicle:manage`   |          |            |        |        | yes      | yes   |
+| Sales report                            | `report:sales`     |          |            |        |        |          | yes   |
+| Pay farmers                             | `payout:manage`    |          |            |        |        |          | yes   |
+| Open and close warehouses               | `warehouse:manage` |          |            |        |        |          | yes   |
+| Users and roles                         | `user:manage`      |          |            |        |        |          | yes   |
 
 The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test asks for every role and every protected endpoint whether the permission check lets it in.
 
@@ -196,7 +196,7 @@ Try it: change `MAX_DAYS_AHEAD` in `src/rules/days.js` from 60 to 61, run the co
 - **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
 - **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books, and so do the name and ABN of a business on its old invoices.
 - **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and staff look at it before anybody else can. A farmer can change a caption later, so an employee can also take an approved photo down again.
-- **Nobody sells in the name of a farm.** An offer of Pipcart reaches the shop only after the farmer says yes to exactly this version and price.
+- **Nobody sells in the name of a farm.** An offer of Honeydew reaches the shop only after the farmer says yes to exactly this version and price.
 - **No card numbers.** Customers pay at the door.
 
 What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.

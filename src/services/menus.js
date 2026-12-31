@@ -20,6 +20,8 @@ const BY_ID = new Map(
 const ONE_PLATE = Object.freeze({ people: 1, portion: 'normal' });
 const sum = (rows, valueOf) => rows.reduce((total, row) => total + valueOf(row), 0);
 
+export const findDish = (id) => BY_ID.get(id);
+
 /** The dishes of a menu. An order may name only dishes that exist. */
 export const findMeals = (meals) =>
   meals.map(({ recipeId, people, portion }, index) => {

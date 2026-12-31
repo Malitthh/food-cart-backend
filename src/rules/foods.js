@@ -14,7 +14,7 @@ const teaspoon = (grams) => piece('teaspoon', grams);
 const drink = (density) => ({ unit: 'ml', density });
 /** Fish and meat, so a dish knows whether it is vegetarian. */
 const animal = Object.freeze({ animal: true });
-/** Things most kitchens have. A recipe needs them, but Pipcart does not sell them. */
+/** Things most kitchens have. A recipe needs them, but Honeydew does not sell them. */
 const atHome = Object.freeze({ atHome: true });
 
 export const FOODS = Object.freeze({

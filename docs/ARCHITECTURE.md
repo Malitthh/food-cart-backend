@@ -65,8 +65,8 @@ A line of an order shows the photo that its product has in the shop today, not t
 | Who starts | First step                                   | Second step                                                     |
 | ---------- | -------------------------------------------- | --------------------------------------------------------------- |
 | Farmer     | creates a product: `draft`                   | staff say yes: `approved`, or no: `rejected`                    |
-| Pipcart    | creates it for one farm: `offered`           | the farmer says yes: `approved`, or no: `declined`              |
-| Pipcart    | the same, but the farmer wants another price | it becomes a `draft` with the new price, and staff decide again |
+| Honeydew   | creates it for one farm: `offered`           | the farmer says yes: `approved`, or no: `declined`              |
+| Honeydew   | the same, but the farmer wants another price | it becomes a `draft` with the new price, and staff decide again |
 
 An offer has states of its own because every other rule asks for `draft`, `approved` or `rejected` by name. Shop, review, deliveries and stock leave an offer alone without knowing that offers exist.
 
@@ -90,7 +90,7 @@ Each change of an offer gives it a new version number, and the answer of the far
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 
-**The shop says less than it knows.** Stock ends at ten, which means "ten or more", delivery times say "2 left" only when it is true, and what Pipcart keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
+**The shop says less than it knows.** Stock ends at ten, which means "ten or more", delivery times say "2 left" only when it is true, and what Honeydew keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
 
 **One order comes from one warehouse.** If the nearest one lacks something, the customer chooses: everything from the next one, or wait until the missing goods are moved. We never send two vans to one door.
 

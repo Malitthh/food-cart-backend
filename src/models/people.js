@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 import { ROLES } from '../access.js';
 import { Id, Schema, address, amount, business, degree, options, plain, text, textOrEmpty } from './parts.js';
 
+// Dishes only by their id: what they need and cost is worked out when somebody looks.
+const menu = new Schema(
+  { id: text, name: text, recipeIds: [String], people: amount, portion: text },
+  { ...plain, id: false },
+);
+
 const user = new Schema(
   {
     name: text,
@@ -12,13 +18,14 @@ const user = new Schema(
     address: { type: address, default: null },
     // Only a restaurant has one. It opens the bulk prices.
     business: { type: business, default: null },
-    // Pipcart Plus. After leaving, it still counts until the paid days are over.
+    // Honeydew Plus. After leaving, it still counts until the paid days are over.
     plus: new Schema(
       { active: { type: Boolean, required: true }, until: { type: Date, default: null } },
       plain,
     ),
     active: { type: Boolean, required: true },
     favourites: [Id],
+    menus: [menu],
     // Part of every session. Raising it ends all sessions of this account.
     sessionVersion: amount,
     // Raised by steps that must not happen twice at once for one person. Two of them write it, so they clash.

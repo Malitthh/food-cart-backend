@@ -18,6 +18,7 @@ import { createProductService } from './products.js';
 import { createReportService } from './reports.js';
 import { createReviewService } from './reviews.js';
 import { createRunService } from './runs.js';
+import { createSavedMenuService } from './saved-menus.js';
 import { createShelfService } from './shelves.js';
 import { createTransferService } from './transfers.js';
 import { createUserService } from './users.js';
@@ -48,6 +49,7 @@ export function createServices({ store, clock, passwords = createPasswords(), pi
     productPhotos: createProductPhotoService({ store, pictures, reader, clock }),
     offers: createOfferService({ store, reader, clock }),
     menus: createMenuService({ products }),
+    savedMenus: createSavedMenuService({ store }),
     shelves,
     warehouses,
     transfers,
