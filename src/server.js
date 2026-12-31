@@ -11,7 +11,7 @@ async function start() {
   const store = await connectMongoStore(config.databaseUrl);
   await prepareStore(store);
   const port = await listen({ app: createApp({ store, config }), store, port: config.port });
-  console.info(`Buttercup API: http://localhost:${port}/api/v1/health`);
+  console.info(`Honeydew API: http://localhost:${port}/api/v1/health`);
 }
 
 start().catch(stopWithMessage);

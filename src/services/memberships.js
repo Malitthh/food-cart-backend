@@ -6,7 +6,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const endOf = (start) => new Date(start.getTime() + PLUS.days * DAY);
 const isPaid = (plus, now) => plus.until !== null && plus.until > now;
 
-/** Buttercup Plus. Nobody types a card number: the fee is a line on the first order of each 30 days. */
+/** Honeydew Plus. Nobody types a card number: the fee is a line on the first order of each 30 days. */
 export const plusOf = (user, now) => {
   const plus = user?.plus ?? { active: false, until: null };
   const paid = isPaid(plus, now);
@@ -43,7 +43,7 @@ export function createMembershipService({ store }) {
       const used = others.find((other) => isCheaper(other) && other.createdAt < endOf(order.createdAt));
       if (!used) return;
       throw conflict(
-        `This order pays for Buttercup Plus, and ${used.number} already uses it. Cancel that one first, or call us.`,
+        `This order pays for Honeydew Plus, and ${used.number} already uses it. Cancel that one first, or call us.`,
       );
     },
 

@@ -18,7 +18,7 @@ const user = new Schema(
     address: { type: address, default: null },
     // Only a restaurant has one. It opens the bulk prices.
     business: { type: business, default: null },
-    // Buttercup Plus. After leaving, it still counts until the paid days are over.
+    // Honeydew Plus. After leaving, it still counts until the paid days are over.
     plus: new Schema(
       { active: { type: Boolean, required: true }, until: { type: Date, default: null } },
       plain,

@@ -1,6 +1,6 @@
 # Test strategy
 
-What we test in the Buttercup API, why, and what we leave out.
+What we test in the Honeydew API, why, and what we leave out.
 
 ## Who depends on it
 

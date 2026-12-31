@@ -54,7 +54,7 @@ const product = new Schema(
     status: { ...text, enum: PRODUCT_STATES },
     // Why staff said no, or why the farmer declined an offer.
     rejectionReason: textOrEmpty,
-    // Only for a product that Buttercup proposed. It stays after the yes, as a record.
+    // Only for a product that Honeydew proposed. It stays after the yes, as a record.
     offer: {
       type: new Schema({ by: { type: person, required: true }, at: when, version: amount }, plain),
       default: null,

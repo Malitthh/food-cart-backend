@@ -38,7 +38,7 @@ export function createClosingService({ store, passwords, photos }) {
         throw invalidField('password', 'This is not your password');
       }
       const passwordHash = await passwords.hash(randomBytes(32).toString('base64url'));
-      const email = `closed-${user._id}@buttercup.invalid`;
+      const email = `closed-${user._id}@honeydew.invalid`;
       await store.transaction(async (tx) => {
         const orders = await tx.orders.find({ 'customer.id': user._id });
         if (orders.some(({ status }) => !DONE.includes(status))) {

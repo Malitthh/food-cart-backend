@@ -30,7 +30,7 @@ function totalOf(rows) {
   };
 }
 
-/** Numbers for the people who run Buttercup. */
+/** Numbers for the people who run Honeydew. */
 export function createReportService({ store, shelves, clock }) {
   function range({ from, to }) {
     const last = to ?? dayOf(clock());

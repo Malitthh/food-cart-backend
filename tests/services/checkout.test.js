@@ -179,7 +179,7 @@ describe('R2 bulk prices for restaurants', () => {
   });
 });
 
-describe('R2 Buttercup Plus', () => {
+describe('R2 Honeydew Plus', () => {
   const DAY = 24 * 60 * 60 * 1000;
   async function member() {
     const product = await shop.sell({ farmCents: 3600, stock: 50 });

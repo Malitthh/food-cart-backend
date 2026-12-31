@@ -12,7 +12,7 @@ const partOf = (order, farmId) =>
     .filter(({ farm }) => String(farm.id) === String(farmId))
     .reduce((total, line) => total + line.farmCents * line.quantity, 0);
 
-/** The money of the farmers. Buttercup writes down what it owes and what it paid; the bank moves the money. */
+/** The money of the farmers. Honeydew writes down what it owes and what it paid; the bank moves the money. */
 export function createPayoutService({ store, clock }) {
   const unpaidOf = (source, farmId) => source.earnings.find({ farmId, payoutId: null });
 
