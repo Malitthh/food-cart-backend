@@ -12,6 +12,10 @@ const MONDAY = 1;
 const BEFORE_WINDOW = 60;
 /** What a farm brings each week to one warehouse, for each of its products. */
 const WEEKLY = Object.freeze({ Brisbane: 260, other: 60 });
+const [THURSDAY, FRIDAY] = [4, 5];
+/** A customer can choose a day this far away, and people do. Farmers plan further. */
+const BOOKED_DAYS = Object.freeze([2, 3]);
+const FARMER_VISITS = 2;
 
 const after = (moment, minutes) => new Date(moment.getTime() + minutes * MINUTE);
 const weekday = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -35,6 +39,7 @@ export function createHistory({ services, setClock, cast, products }) {
   const inBrisbane = cast.buyers.filter(({ at }) => at === 'Brisbane');
   const at = (list, name) => list.filter((row) => row.at === name);
   let count = 0;
+  let shared = null;
 
   function chooseItems(buyer, index) {
     const lines = Array.from({ length: 2 + (index % 4) }, (_, line) => {
@@ -122,6 +127,23 @@ export function createHistory({ services, setClock, cast, products }) {
     }
   }
 
+  /** Once a week staff send some stock from Brisbane to one of the others. It is on the road for a night. */
+  async function shareStock(day) {
+    const [from, ...others] = cast.warehouses;
+    const to = others[Math.floor(Date.parse(day) / (7 * 24 * HOUR)) % others.length];
+    const items = [0, 1, 2].map((index) => ({ productId: String(products[index * 9]._id), quantity: 8 }));
+    setClock(after(startOf(day), 13 * 60));
+    const ids = { fromId: String(from._id), toId: String(to._id) };
+    const { _id } = await transfers.plan({ ...ids, items });
+    await transfers.send(String(_id));
+    return { id: String(_id), items };
+  }
+
+  async function receiveShare(day, { id, items }) {
+    setClock(after(startOf(day), 7 * 60));
+    await transfers.receive(cast.employee, id, { items });
+  }
+
   async function payFarmers(day) {
     setClock(after(startOf(day), 5 * 60));
     for (const { farm, payCents } of await payouts.list())
@@ -134,6 +156,8 @@ export function createHistory({ services, setClock, cast, products }) {
       await payFarmers(day);
       await fillShelves(day);
     }
+    if (weekday(day) === FRIDAY && shared) await receiveShare(day, shared);
+    if (weekday(day) === THURSDAY) shared = await shareStock(day);
     const accepted = [];
     const total = ORDERS_PER_WEEKDAY[weekday(day)];
     for (let turn = 0; turn < total; turn += 1) {
@@ -198,6 +222,32 @@ export function createHistory({ services, setClock, cast, products }) {
     await plan(planned, driver, first);
   }
 
+  /** Planned runs, orders that still wait for one, and farmers who told us when they come. */
+  async function comingDays(now) {
+    const day = dayOf(now);
+    const drivers = at(cast.drivers, 'Brisbane');
+    const cars = at(cast.vehicles, 'Brisbane');
+    for (const [index, ahead] of BOOKED_DAYS.entries()) {
+      for (const [turn, window] of ['08-11', '14-17'].entries()) {
+        const delivery = { day: addDays(day, ahead), window };
+        const placed = [];
+        for (let done = 0; done < 3; done += 1) {
+          const moment = after(now, -50 + 10 * (index * 2 + turn) + done);
+          placed.push((await order(moment, { delivery, buyers: inBrisbane })).placed);
+          if (done < 2) await accept(placed[done], after(moment, 1));
+        }
+        if (turn === 0) await plan(placed.slice(0, 2), drivers[index % drivers.length], cars[index]);
+      }
+    }
+    setClock(now);
+    for (const [index, { user }] of cast.farmers.entries()) {
+      for (let visit = 0; visit < FARMER_VISITS; visit += 1) {
+        const warehouse = cast.warehouses[(index + visit) % cast.warehouses.length];
+        await bring({ user, warehouse, day: addDays(day, 2 + index + visit * 6), quantity: 40 });
+      }
+    }
+  }
+
   /** The Gold Coast has no strawberries. A customer there waits one night for them, and a farmer is on the way. */
   async function goodsOnTheMove(now) {
     setClock(after(now, -4));
@@ -227,5 +277,5 @@ export function createHistory({ services, setClock, cast, products }) {
     setClock(now);
   }
 
-  return { fillShelves, pastDay, today, goodsOnTheMove };
+  return { fillShelves, pastDay, today, comingDays, goodsOnTheMove };
 }

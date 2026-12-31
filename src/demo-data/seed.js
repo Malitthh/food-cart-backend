@@ -130,6 +130,7 @@ export async function seedDemo({ store, passwords, now }) {
   await history.fillShelves(addDays(dayOf(now), -HISTORY_DAYS - 7));
   for (let back = HISTORY_DAYS; back >= 1; back -= 1) await history.pastDay(addDays(dayOf(now), -back));
   await history.today(now);
+  await history.comingDays(now);
 
   await countShelves(store, services.shelves, cast, forSale);
   await history.goodsOnTheMove(now);

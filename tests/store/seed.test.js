@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { seedDemo } from '../../src/demo-data/seed.js';
+import { DEMO_ACCOUNTS, seedDemo } from '../../src/demo-data/seed.js';
 import { RECIPES } from '../../src/data/recipes/index.js';
 import { SOLD_FOODS } from '../../src/rules/foods.js';
 import { slotId, startsAt } from '../../src/rules/delivery.js';
 import { goodsOf, totalsFor } from '../../src/rules/money.js';
 import { PLACES_PER_WINDOW, itemsIn } from '../../src/rules/space.js';
 import { nightsFor } from '../../src/rules/ways.js';
+import { createServices } from '../../src/services/index.js';
 import { cheapPasswords, openStore } from '../support/world.js';
 
 const now = new Date('2026-05-20T04:00:00Z');
@@ -61,6 +62,10 @@ describe('R7 the demo data tells a true story', () => {
     const counted = await store.stockChanges.find();
     const transfers = await store.transfers.find({ status: 'received' });
     const planned = await store.transfers.find({ status: 'planned' });
+    const sent = await store.transfers.find({
+      'from.kind': 'warehouse',
+      status: { $in: ['on-the-way', 'received'] },
+    });
     const taken = orders.filter((order) => order.status !== 'cancelled');
     for (const shelf of await store.shelves.find()) {
       const here = (row) => String(row.id ?? row.warehouseId) === String(shelf.warehouseId);
@@ -83,6 +88,7 @@ describe('R7 the demo data tells a true story', () => {
         sum(transfers.filter(({ to }) => here(to))) +
         changes.reduce((total, { change }) => total + change, 0) -
         sum(taken.filter(({ warehouse }) => here(warehouse))) -
+        sum(sent.filter(({ from }) => here(from))) -
         moved +
         late;
       expect(shelf.quantity).toBe(expected);
@@ -113,14 +119,33 @@ describe('R7 the demo data tells a true story', () => {
     }
   });
 
-  it('has one order that waits for goods, and one farmer on the way', async () => {
+  it('has one order that waits for goods, and farmers who are still to come', async () => {
     const [waiting, ...more] = orders.filter(({ arrived }) => !arrived);
     const [transfer] = await store.transfers.find({ status: 'planned' });
     expect(more).toEqual([]);
     expect(String(transfer.order.id)).toBe(String(waiting._id));
     expect(waiting.delivery.day >= waiting.readyDay).toBe(true);
     expect(nightsFor(transfer.km)).toBe(1);
-    expect(await store.transfers.count({ 'from.kind': 'farm', status: 'on-the-way' })).toBe(1);
+    const coming = await store.transfers.find({ 'from.kind': 'farm', status: 'on-the-way' });
+    expect(coming.length).toBeGreaterThan(1);
+    expect(coming.filter(({ day }) => day <= '2026-05-20')).toEqual([]);
+  });
+
+  it('fills the calendar of every demo account, before and after today', async () => {
+    const { calendar } = createServices({ store, clock: () => now, passwords: cheapPasswords });
+    for (const [role, email] of Object.entries(DEMO_ACCOUNTS)) {
+      const user = await store.users.findOne({ email });
+      const { entries } = await calendar.read(user, { from: '2026-04-29', to: '2026-06-03' });
+      const days = entries.map(({ day }) => day);
+      expect({ [role]: days.filter((day) => day < '2026-05-13').length > 0 }).toEqual({ [role]: true });
+      expect({ [role]: days.filter((day) => day > '2026-05-20').length > 0 }).toEqual({ [role]: true });
+    }
+  });
+
+  it('has no order that still waits for a time that is over', () => {
+    const waiting = orders.filter(({ status }) => ['pending', 'processing'].includes(status));
+    expect(waiting.length).toBeGreaterThan(5);
+    expect(waiting.filter(({ delivery }) => startsAt(delivery) < now)).toEqual([]);
   });
 
   it('gives every order a number that does not count', () => {
