@@ -335,6 +335,66 @@
     "fibre": 1.1,
     "sodium": 5
   },
+  "spinach": {
+    "source": "Spinach, raw",
+    "kj": 97,
+    "kcal": 23,
+    "protein": 2.86,
+    "fat": 0.39,
+    "saturated": 0.063,
+    "carbs": 3.63,
+    "sugars": 0.42,
+    "fibre": 2.2,
+    "sodium": 79
+  },
+  "zucchini": {
+    "source": "Squash, summer, zucchini, includes skin, raw",
+    "kj": 70,
+    "kcal": 17,
+    "protein": 1.21,
+    "fat": 0.32,
+    "saturated": 0.084,
+    "carbs": 3.11,
+    "sugars": 2.5,
+    "fibre": 1,
+    "sodium": 8
+  },
+  "cauliflower": {
+    "source": "Cauliflower, raw",
+    "kj": 104,
+    "kcal": 25,
+    "protein": 1.92,
+    "fat": 0.28,
+    "saturated": 0.13,
+    "carbs": 4.97,
+    "sugars": 1.91,
+    "fibre": 2,
+    "sodium": 30
+  },
+  "green-beans": {
+    "source": "Beans, snap, green, raw",
+    "kj": 131,
+    "kcal": 31,
+    "protein": 1.83,
+    "fat": 0.22,
+    "saturated": 0.05,
+    "carbs": 6.97,
+    "sugars": 3.26,
+    "fibre": 2.7,
+    "sodium": 6
+  },
+  "ginger": {
+    "source": "Ginger root, raw",
+    "kj": 333,
+    "kcal": 80,
+    "protein": 1.82,
+    "fat": 0.75,
+    "saturated": 0.203,
+    "carbs": 17.8,
+    "sugars": 1.7,
+    "fibre": 2,
+    "sodium": 13
+  },
   "strawberry": {
     "source": "Strawberries, raw",
     "kj": 136,
@@ -382,6 +442,30 @@
     "sugars": 4.42,
     "fibre": 6.5,
     "sodium": 1
+  },
+  "blackberries": {
+    "source": "Blackberries, raw",
+    "kj": 181,
+    "kcal": 43,
+    "protein": 1.39,
+    "fat": 0.49,
+    "saturated": 0.014,
+    "carbs": 9.61,
+    "sugars": 4.88,
+    "fibre": 5.3,
+    "sodium": 1
+  },
+  "cherries": {
+    "source": "Cherries, sweet, raw",
+    "kj": 263,
+    "kcal": 63,
+    "protein": 1.06,
+    "fat": 0.2,
+    "saturated": 0.038,
+    "carbs": 16,
+    "sugars": 12.8,
+    "fibre": 2.1,
+    "sodium": 0
   },
   "salmon": {
     "source": "Fish, salmon, Atlantic, farmed, raw",
@@ -431,6 +515,54 @@
     "fibre": 0,
     "sodium": 54
   },
+  "tuna-steak": {
+    "source": "Fish, tuna, fresh, yellowfin, raw",
+    "kj": 454,
+    "kcal": 109,
+    "protein": 24.4,
+    "fat": 0.49,
+    "saturated": 0.172,
+    "carbs": 0,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 45
+  },
+  "trout": {
+    "source": "Fish, trout, rainbow, farmed, raw",
+    "kj": 589,
+    "kcal": 141,
+    "protein": 19.9,
+    "fat": 6.18,
+    "saturated": 1.38,
+    "carbs": 0,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 51
+  },
+  "mussels": {
+    "source": "Mollusks, mussel, blue, raw",
+    "kj": 360,
+    "kcal": 86,
+    "protein": 11.9,
+    "fat": 2.24,
+    "saturated": 0.425,
+    "carbs": 3.69,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 286
+  },
+  "squid": {
+    "source": "Mollusks, squid, mixed species, raw",
+    "kj": 385,
+    "kcal": 92,
+    "protein": 15.6,
+    "fat": 1.38,
+    "saturated": 0.358,
+    "carbs": 3.08,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 44
+  },
   "beef-steak": {
     "source": "Beef, Australian, imported, grass-fed, rib, ribeye steak/roast lip-on, boneless, separable lean and fat, raw",
     "kj": 906,
@@ -454,6 +586,54 @@
     "sugars": 0,
     "fibre": 0,
     "sodium": 45
+  },
+  "whole-chicken": {
+    "source": "Chicken, broilers or fryers, meat and skin, raw",
+    "kj": 900,
+    "kcal": 215,
+    "protein": 18.6,
+    "fat": 15.1,
+    "saturated": 4.31,
+    "carbs": 0,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 70
+  },
+  "chicken-drumsticks": {
+    "source": "Chicken, broilers or fryers, drumstick, meat and skin, raw",
+    "kj": 672,
+    "kcal": 161,
+    "protein": 18.1,
+    "fat": 9.2,
+    "saturated": 2.46,
+    "carbs": 0.11,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 106
+  },
+  "pork-chops": {
+    "source": "Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw",
+    "kj": 711,
+    "kcal": 170,
+    "protein": 20.7,
+    "fat": 9.03,
+    "saturated": 2.99,
+    "carbs": 0,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 55
+  },
+  "bacon": {
+    "source": "Pork, cured, bacon, unprepared",
+    "kj": 1640,
+    "kcal": 393,
+    "protein": 13.7,
+    "fat": 37.1,
+    "saturated": 12.6,
+    "carbs": 0,
+    "sugars": 0.35,
+    "fibre": 0,
+    "sodium": 751
   },
   "lamb-chops": {
     "source": "Lamb, Australian, imported, fresh, rib chop/rack roast, frenched, bone-in, separable lean and fat, trimmed to 1/8\" fat, raw",
@@ -527,6 +707,42 @@
     "fibre": 0,
     "sodium": 653
   },
+  "mozzarella": {
+    "source": "Cheese, mozzarella, whole milk",
+    "kj": 1250,
+    "kcal": 299,
+    "protein": 22.2,
+    "fat": 22.1,
+    "saturated": 13.9,
+    "carbs": 2.4,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 486
+  },
+  "feta": {
+    "source": "Cheese, feta",
+    "kj": 1110,
+    "kcal": 265,
+    "protein": 14.2,
+    "fat": 21.5,
+    "saturated": 13.3,
+    "carbs": 3.88,
+    "sugars": 0,
+    "fibre": 0,
+    "sodium": 1140
+  },
+  "cream": {
+    "source": "Cream, fluid, heavy whipping",
+    "kj": 1420,
+    "kcal": 340,
+    "protein": 2.84,
+    "fat": 36.1,
+    "saturated": 23,
+    "carbs": 2.84,
+    "sugars": 2.92,
+    "fibre": 0,
+    "sodium": 27
+  },
   "yoghurt": {
     "source": "Yogurt, plain, whole milk",
     "kj": 257,
@@ -550,6 +766,66 @@
     "sugars": 0.66,
     "fibre": 3.6,
     "sodium": 5
+  },
+  "basmati-rice": {
+    "source": "Rice, white, long-grain, regular, raw, unenriched",
+    "kj": 1530,
+    "kcal": 365,
+    "protein": 7.13,
+    "fat": 0.66,
+    "saturated": 0.18,
+    "carbs": 80,
+    "sugars": 0.12,
+    "fibre": 1.3,
+    "sodium": 5
+  },
+  "quinoa": {
+    "source": "Quinoa, uncooked",
+    "kj": 1540,
+    "kcal": 368,
+    "protein": 14.1,
+    "fat": 6.07,
+    "saturated": 0.706,
+    "carbs": 64.2,
+    "sugars": null,
+    "fibre": 7,
+    "sodium": 5
+  },
+  "spaghetti": {
+    "source": "Pasta, dry, unenriched",
+    "kj": 1550,
+    "kcal": 371,
+    "protein": 13,
+    "fat": 1.51,
+    "saturated": 0.277,
+    "carbs": 74.7,
+    "sugars": 2.67,
+    "fibre": 3.2,
+    "sodium": 6
+  },
+  "red-lentils": {
+    "source": "Lentils, pink or red, raw",
+    "kj": 1500,
+    "kcal": 358,
+    "protein": 23.9,
+    "fat": 2.17,
+    "saturated": 0.379,
+    "carbs": 63.1,
+    "sugars": null,
+    "fibre": 10.8,
+    "sodium": 7
+  },
+  "chickpeas": {
+    "source": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+    "kj": 1580,
+    "kcal": 378,
+    "protein": 20.5,
+    "fat": 6.04,
+    "saturated": 0.603,
+    "carbs": 63,
+    "sugars": 10.7,
+    "fibre": 12.2,
+    "sodium": 24
   },
   "bread": {
     "source": "Bread, french or vienna (includes sourdough)",
@@ -670,6 +946,42 @@
     "sugars": 2.76,
     "fibre": 53.2,
     "sodium": 52
+  },
+  "chilli-flakes": {
+    "source": "Spices, pepper, red or cayenne",
+    "kj": 1330,
+    "kcal": 318,
+    "protein": 12,
+    "fat": 17.3,
+    "saturated": 3.26,
+    "carbs": 56.6,
+    "sugars": 10.3,
+    "fibre": 27.2,
+    "sodium": 30
+  },
+  "coriander-seeds": {
+    "source": "Spices, coriander seed",
+    "kj": 1240,
+    "kcal": 298,
+    "protein": 12.4,
+    "fat": 17.8,
+    "saturated": 0.99,
+    "carbs": 55,
+    "sugars": null,
+    "fibre": 41.9,
+    "sodium": 35
+  },
+  "cardamom": {
+    "source": "Spices, cardamom",
+    "kj": 1300,
+    "kcal": 311,
+    "protein": 10.8,
+    "fat": 6.7,
+    "saturated": 0.68,
+    "carbs": 68.5,
+    "sugars": null,
+    "fibre": 28,
+    "sodium": 18
   },
   "olive-oil": {
     "source": "Oil, olive, salad or cooking",

@@ -1140,24 +1140,47 @@ paths:
                         - pumpkin
                         - garlic
                         - lettuce
+                        - spinach
+                        - zucchini
+                        - cauliflower
+                        - green-beans
+                        - ginger
                         - strawberry
                         - blueberry
                         - grapes
                         - raspberry
+                        - blackberries
+                        - cherries
                         - salmon
                         - prawns
                         - bream
                         - cod
+                        - tuna-steak
+                        - trout
+                        - mussels
+                        - squid
                         - beef-steak
                         - chicken-breast
+                        - whole-chicken
+                        - chicken-drumsticks
+                        - pork-chops
+                        - bacon
                         - lamb-chops
                         - beef-mince
                         - egg
                         - milk
                         - butter
                         - cheddar
+                        - mozzarella
+                        - feta
+                        - cream
                         - yoghurt
                         - brown-rice
+                        - basmati-rice
+                        - quinoa
+                        - spaghetti
+                        - red-lentils
+                        - chickpeas
                         - bread
                         - oats
                         - flour
@@ -1168,6 +1191,9 @@ paths:
                         - cumin
                         - black-pepper
                         - curry-powder
+                        - chilli-flakes
+                        - coriander-seeds
+                        - cardamom
                     - type: 'null'
                 packAmount:
                   default: null
@@ -1331,24 +1357,47 @@ paths:
                         - pumpkin
                         - garlic
                         - lettuce
+                        - spinach
+                        - zucchini
+                        - cauliflower
+                        - green-beans
+                        - ginger
                         - strawberry
                         - blueberry
                         - grapes
                         - raspberry
+                        - blackberries
+                        - cherries
                         - salmon
                         - prawns
                         - bream
                         - cod
+                        - tuna-steak
+                        - trout
+                        - mussels
+                        - squid
                         - beef-steak
                         - chicken-breast
+                        - whole-chicken
+                        - chicken-drumsticks
+                        - pork-chops
+                        - bacon
                         - lamb-chops
                         - beef-mince
                         - egg
                         - milk
                         - butter
                         - cheddar
+                        - mozzarella
+                        - feta
+                        - cream
                         - yoghurt
                         - brown-rice
+                        - basmati-rice
+                        - quinoa
+                        - spaghetti
+                        - red-lentils
+                        - chickpeas
                         - bread
                         - oats
                         - flour
@@ -1359,6 +1408,9 @@ paths:
                         - cumin
                         - black-pepper
                         - curry-powder
+                        - chilli-flakes
+                        - coriander-seeds
+                        - cardamom
                     - type: 'null'
                 packAmount:
                   anyOf:
@@ -1783,24 +1835,47 @@ paths:
                         - pumpkin
                         - garlic
                         - lettuce
+                        - spinach
+                        - zucchini
+                        - cauliflower
+                        - green-beans
+                        - ginger
                         - strawberry
                         - blueberry
                         - grapes
                         - raspberry
+                        - blackberries
+                        - cherries
                         - salmon
                         - prawns
                         - bream
                         - cod
+                        - tuna-steak
+                        - trout
+                        - mussels
+                        - squid
                         - beef-steak
                         - chicken-breast
+                        - whole-chicken
+                        - chicken-drumsticks
+                        - pork-chops
+                        - bacon
                         - lamb-chops
                         - beef-mince
                         - egg
                         - milk
                         - butter
                         - cheddar
+                        - mozzarella
+                        - feta
+                        - cream
                         - yoghurt
                         - brown-rice
+                        - basmati-rice
+                        - quinoa
+                        - spaghetti
+                        - red-lentils
+                        - chickpeas
                         - bread
                         - oats
                         - flour
@@ -1811,6 +1886,9 @@ paths:
                         - cumin
                         - black-pepper
                         - curry-powder
+                        - chilli-flakes
+                        - coriander-seeds
+                        - cardamom
                     - type: 'null'
                 packAmount:
                   default: null
@@ -1948,24 +2026,47 @@ paths:
                         - pumpkin
                         - garlic
                         - lettuce
+                        - spinach
+                        - zucchini
+                        - cauliflower
+                        - green-beans
+                        - ginger
                         - strawberry
                         - blueberry
                         - grapes
                         - raspberry
+                        - blackberries
+                        - cherries
                         - salmon
                         - prawns
                         - bream
                         - cod
+                        - tuna-steak
+                        - trout
+                        - mussels
+                        - squid
                         - beef-steak
                         - chicken-breast
+                        - whole-chicken
+                        - chicken-drumsticks
+                        - pork-chops
+                        - bacon
                         - lamb-chops
                         - beef-mince
                         - egg
                         - milk
                         - butter
                         - cheddar
+                        - mozzarella
+                        - feta
+                        - cream
                         - yoghurt
                         - brown-rice
+                        - basmati-rice
+                        - quinoa
+                        - spaghetti
+                        - red-lentils
+                        - chickpeas
                         - bread
                         - oats
                         - flour
@@ -1976,6 +2077,9 @@ paths:
                         - cumin
                         - black-pepper
                         - curry-powder
+                        - chilli-flakes
+                        - coriander-seeds
+                        - cardamom
                     - type: 'null'
                 packAmount:
                   anyOf:
@@ -5436,6 +5540,9 @@ components:
           minimum: 1
           description: g or ml in one pack
         contains:
+          description: >
+            Allergens. shellfish means crustaceans such as prawns. mollusc means
+            mussels, squid and their family, which is another allergy
           oneOf:
             - type: array
               items:
@@ -5444,6 +5551,7 @@ components:
                   - fish
                   - gluten
                   - milk
+                  - mollusc
                   - shellfish
                   - soy
             - type: 'null'
@@ -5669,6 +5777,9 @@ components:
           minimum: 1
           description: g or ml in one pack
         contains:
+          description: >
+            Allergens. shellfish means crustaceans such as prawns. mollusc means
+            mussels, squid and their family, which is another allergy
           oneOf:
             - type: array
               items:
@@ -5677,6 +5788,7 @@ components:
                   - fish
                   - gluten
                   - milk
+                  - mollusc
                   - shellfish
                   - soy
             - type: 'null'
@@ -8134,6 +8246,9 @@ components:
             - g
             - ml
         contains:
+          description: >
+            Allergens. shellfish means crustaceans such as prawns. mollusc means
+            mussels, squid and their family, which is another allergy
           type: array
           items:
             enum:
@@ -8141,6 +8256,7 @@ components:
               - fish
               - gluten
               - milk
+              - mollusc
               - shellfish
               - soy
         nutrition:
@@ -8201,6 +8317,9 @@ components:
         vegetarian:
           type: boolean
         contains:
+          description: >
+            Allergens. shellfish means crustaceans such as prawns. mollusc means
+            mussels, squid and their family, which is another allergy
           type: array
           items:
             enum:
@@ -8208,6 +8327,7 @@ components:
               - fish
               - gluten
               - milk
+              - mollusc
               - shellfish
               - soy
         kcal:
@@ -8301,6 +8421,9 @@ components:
         vegetarian:
           type: boolean
         contains:
+          description: >
+            Allergens. shellfish means crustaceans such as prawns. mollusc means
+            mussels, squid and their family, which is another allergy
           type: array
           items:
             enum:
@@ -8308,6 +8431,7 @@ components:
               - fish
               - gluten
               - milk
+              - mollusc
               - shellfish
               - soy
         kcal:

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-export const ALLERGENS = Object.freeze(['egg', 'fish', 'gluten', 'milk', 'shellfish', 'soy']);
+/** Shellfish means prawns, crabs and their family. Mussels and squid are molluscs, which is another allergy. */
+export const ALLERGENS = Object.freeze(['egg', 'fish', 'gluten', 'milk', 'mollusc', 'shellfish', 'soy']);
 
 /**
  * What a food is, whoever sells it. `edible` is our own round guess of what is left after peeling:
@@ -45,25 +46,49 @@ export const FOODS = Object.freeze({
   pumpkin: food('Red kuri pumpkin', 168475, { edible: 0.7 }),
   garlic: food('Garlic', 169230, { edible: 0.85, ...piece('clove', 3) }),
   lettuce: food('Butter lettuce', 168429, { edible: 0.9 }),
+  spinach: food('Baby spinach', 168462, { edible: 0.95 }),
+  zucchini: food('Zucchini', 169291, { edible: 0.95, ...piece('zucchini', 196) }),
+  cauliflower: food('Cauliflower', 169986, { edible: 0.6 }),
+  'green-beans': food('Green beans', 169961, { edible: 0.9 }),
+  ginger: food('Ginger', 169231, { edible: 0.9 }),
   strawberry: food('Strawberries', 167762, { edible: 0.95, ...piece('strawberry', 12) }),
   blueberry: food('Blueberries', 171711, { edible: 0.95 }),
   grapes: food('Grapes', 174683, { edible: 0.95 }),
   raspberry: food('Raspberries', 167755, { edible: 0.95 }),
+  blackberries: food('Blackberries', 173946, { edible: 0.95 }),
+  cherries: food('Cherries', 171719, { edible: 0.9 }),
   salmon: food('Salmon fillet', 175167, { ...animal, contains: ['fish'] }),
   prawns: food('Raw prawns, peeled', 175179, { ...animal, contains: ['shellfish'] }),
   // USDA has no Australian bream. Scup is the closest: the same family of fish.
   bream: food('Sea bream', 175141, { ...animal, edible: 0.5, contains: ['fish'] }),
   cod: food('White fish fillet', 171955, { ...animal, contains: ['fish'] }),
+  'tuna-steak': food('Tuna steak', 175159, { ...animal, contains: ['fish'] }),
+  trout: food('Rainbow trout', 173717, { ...animal, edible: 0.5, contains: ['fish'] }),
+  mussels: food('Mussels', 174216, { ...animal, edible: 0.25, contains: ['mollusc'] }),
+  squid: food('Squid', 174223, { ...animal, contains: ['mollusc'] }),
   'beef-steak': food('Rib eye steak', 173975, animal),
   'chicken-breast': food('Chicken breast', 171077, animal),
+  'whole-chicken': food('Whole chicken', 171447, { ...animal, edible: 0.65 }),
+  'chicken-drumsticks': food('Chicken drumsticks', 172373, { ...animal, edible: 0.65 }),
+  'pork-chops': food('Pork chops', 168238, { ...animal, edible: 0.8 }),
+  bacon: food('Bacon', 168277, animal),
   'lamb-chops': food('Lamb cutlets', 174414, { ...animal, edible: 0.7 }),
   'beef-mince': food('Beef mince', 171796, animal),
   egg: food('Eggs', 171287, { ...piece('egg', 50), whole: true, contains: ['egg'] }),
   milk: food('Full cream milk', 171265, { ...drink(1.03), contains: ['milk'] }),
   butter: food('Salted butter', 173410, { contains: ['milk'] }),
   cheddar: food('Cheddar', 173414, { contains: ['milk'] }),
+  mozzarella: food('Mozzarella', 170845, { contains: ['milk'] }),
+  feta: food('Feta', 173420, { contains: ['milk'] }),
+  cream: food('Thickened cream', 170859, { ...drink(1.01), contains: ['milk'] }),
   yoghurt: food('Plain yoghurt', 171284, { contains: ['milk'] }),
   'brown-rice': food('Brown rice', 169703),
+  // USDA has no basmati. Its white rice with long grains is the closest.
+  'basmati-rice': food('Basmati rice', 169756),
+  quinoa: food('Quinoa', 168874),
+  spaghetti: food('Spaghetti', 168927, { contains: ['gluten'] }),
+  'red-lentils': food('Red lentils', 174284),
+  chickpeas: food('Dried chickpeas', 173756),
   bread: food('Sourdough bread', 172675, { contains: ['gluten'] }),
   oats: food('Rolled oats', 173904, { contains: ['gluten'] }),
   flour: food('Plain flour', 168894, { contains: ['gluten'] }),
@@ -74,6 +99,10 @@ export const FOODS = Object.freeze({
   cumin: food('Cumin seeds', 170923, teaspoon(2.1)),
   'black-pepper': food('Black pepper', 170931, teaspoon(2.3)),
   'curry-powder': food('Curry powder', 170924, teaspoon(2)),
+  // USDA measured this pepper as a powder. Flakes are only coarser.
+  'chilli-flakes': food('Chilli flakes', 170932, teaspoon(1.8)),
+  'coriander-seeds': food('Coriander seeds', 170922, teaspoon(1.8)),
+  cardamom: food('Cardamom', 170919, teaspoon(2)),
   'olive-oil': food('Olive oil', 171413, { ...atHome, ...teaspoon(4.5) }),
   honey: food('Honey', 169640, { ...atHome, ...teaspoon(7) }),
   salt: food('Salt', 173468, { ...atHome, ...teaspoon(6) }),
