@@ -981,6 +981,18 @@
     "stock": [40, 16, 14, 12]
   },
   {
+    "name": "Yellowfin Tuna Steak",
+    "description": "One thick, dark red steak. Two minutes on each side, and it stays pink inside.",
+    "image": "tuna-steak",
+    "category": "fish",
+    "farm": "seafood",
+    "unit": "300 g",
+    "food": "tuna-steak",
+    "packAmount": 300,
+    "farmCents": 1500,
+    "stock": [22, 14, 16, 6]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
