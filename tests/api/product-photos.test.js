@@ -98,6 +98,22 @@ describe('R6 a new photo of a product that is for sale', () => {
     expect([await world.store.photos.count(), await files()]).toEqual([1, 1]);
   });
 
+  it('is in the answer, also when the next one takes its place before the answer is ready', async () => {
+    const { farmer, path, upload } = await start();
+    const { store } = world;
+    const { transaction } = store;
+    let second;
+    store.transaction = async (work) => {
+      const saved = await transaction(work);
+      store.transaction = transaction;
+      second = await upload();
+      return saved;
+    };
+    const first = await upload();
+    expect(first).not.toBe(second);
+    expect((await farmer.get(path)).data.newPhoto.id).toBe(second);
+  });
+
   it('brings a refused product back to staff', async () => {
     const { farmer, employee, id, path, upload } = await start();
     await employee.post(`/staff/products/${id}/reject`, { reason: 'We need a photo' });

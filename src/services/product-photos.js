@@ -58,17 +58,19 @@ export function createProductPhotoService({ store, pictures, reader, clock }) {
     refuse(await getProduct(store, filter));
     const picture = await pictures.clean(sent, PRODUCT_PHOTO);
     const _id = newPhotoId();
-    const saved = await store.transaction(async (tx) => {
+    const [saved, photo] = await store.transaction(async (tx) => {
       const product = await getProduct(tx, filter);
       refuse(product);
       const { changes, status, old } = place(product, _id);
       const changed = await setPhotos(tx, product, changes);
       await dropPhoto(tx, old);
       const owners = { farmId: product.farmId, productId: product._id };
-      await insertPhoto(tx, { _id, ...owners, ...picture, status, createdAt: clock() });
-      return changed;
+      const row = { _id, ...owners, ...picture, status, createdAt: clock() };
+      return [changed, await insertPhoto(tx, row)];
     });
-    return reader.insideOne(saved);
+    const answer = await reader.insideOne(saved);
+    // The next upload may have taken its place already, so this photo is not looked up again.
+    return same(saved.newPhotoId, _id) ? { ...answer, newPhoto: photo } : answer;
   }
 
   return {
