@@ -48,17 +48,21 @@ async function send(endpoint, field, value) {
   return person.send(method, `${path}?${new URLSearchParams(words)}`);
 }
 
+/** Long values make a failed test unreadable. */
+const short = (value) => String(JSON.stringify(value) ?? 'missing').slice(0, 60);
+
 const nameInAnswer = (field) => field.replace('?', '').replaceAll('[]', '.0');
 /** What the answer says about this field, and only a 400 says something. */
 async function complaint(endpoint, field, value) {
   const { status, error } = await send(endpoint, field, value);
-  if (status === 429 || status >= 500) throw new Error(`${endpoint} answered ${status}`);
+  if (status === 429 || status >= 500) {
+    const why = world.log.errors.map(({ stack }) => stack).join('\n');
+    throw new Error(`${endpoint} ${field} = ${short(value)} answered ${status}\n${why}`);
+  }
   const fields = status === 400 ? error.fields : {};
   return { all: Object.keys(fields), message: fields[nameInAnswer(field)] };
 }
 
-/** Long values make a failed test unreadable. */
-const short = (value) => String(JSON.stringify(value) ?? 'missing').slice(0, 60);
 const failures = async (values, isRight, ...place) => {
   const wrong = [];
   for (const value of values) {

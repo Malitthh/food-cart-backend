@@ -62,6 +62,19 @@ describe('R1 the store keeps data whole', () => {
     expect([isDuplicate(inserted), isDuplicate(changed)]).toEqual([true, true]);
   });
 
+  // Whatever the place where MongoDB cuts its error text, one of these four has an emoji there.
+  it.each(['', 'a', 'aa', 'aaa'])('knows a long value with emojis again, after "%s"', async (start) => {
+    const plate = start + '🍎'.repeat(60);
+    await store.vehicles.insert(vehicle({ plate }));
+    const { _id } = await store.vehicles.insert(vehicle({ plate: 'WP-2' }));
+    const change = { $set: { plate } };
+    const alone = await store.vehicles.update({ _id }, change).catch((error) => error);
+    const together = await store
+      .transaction((tx) => tx.vehicles.update({ _id }, change))
+      .catch((error) => error);
+    expect([alone, together].map(isDuplicate)).toEqual([true, true]);
+  });
+
   it('refuses data that does not fit the model', async () => {
     await expect(store.vehicles.insert(vehicle({ type: 'boat' }))).rejects.toThrow('boat');
     await expect(store.vehicles.insert(vehicle({ wings: 2 }))).rejects.toThrow('wings');
