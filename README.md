@@ -227,7 +227,7 @@ it('can show the newest product first', async () => {
 1. Run `npm test -- -t "newest product"`. It is **red**, because the shop does not know `new`.
 2. In `src/schemas/input.js`, add `'new'` to the list of `sort` in `shopQuery`.
 3. In `src/services/products.js`, add `new: { createdAt: -1 },` to `SORTS`. Run the test again: green.
-4. Run `npm test`. One test is red now: the description of the API is old. Add `- new` to the list of `sort` in `docs/openapi.yaml`.
+4. Run `npm test`. Two tests are red now, because the new word is not written down yet. Add `- new` to the list of `sort` in `docs/openapi.yaml`, and `'new'` to the row `?sort` in `tests/support/limits.js`.
 5. Run `npm run format` to repair the layout, then `npm run check`. All green: ready for a pull request.
 
 Red, green, then the description. That is the whole way of working here.
