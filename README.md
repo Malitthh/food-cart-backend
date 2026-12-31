@@ -1,6 +1,6 @@
-# Trug API, the back end of the Food Cart project
+# Pipcart API, the back end of the Food Cart project
 
-Trug is an online grocery for fresh food in Brisbane, Australia. Customers buy, suppliers offer products, employees deliver, and an admin runs the shop. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
+Pipcart is an online grocery for fresh food in Brisbane, Australia. Customers buy, suppliers offer products, employees deliver, and an admin runs the shop. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
 The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when somebody changes the price in their browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
 
@@ -25,7 +25,7 @@ npm run demo
 You should see this:
 
 ```
-Trug API demo: http://localhost:5000/api/v1/health
+Pipcart API demo: http://localhost:5000/api/v1/health
 Data: in-process store, new at every start.
 ```
 
@@ -92,7 +92,7 @@ Do this before you read code. The commands work in Git Bash, macOS and Linux whi
 4. Buy them. Then send the same command again. How many orders do you have?
 
    ```bash
-   curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Moray Street","line2":"","city":"New Farm","postalCode":"4005"}}'
+   curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Example Street","line2":"","city":"New Farm","postalCode":"4005"}}'
    ```
 
 5. Try to cheat: add `,"priceCents":1` after `"quantity":18`, and use a new key.

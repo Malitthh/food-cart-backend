@@ -9,7 +9,7 @@ export const uniqueEmail = (who = 'person') => `${who}-${randomUUID()}@foodcart.
 export const addressInput = (changes = {}) => ({
   name: 'Emma Clarke',
   phone: '0491 570 006',
-  line1: '24 Moray Street',
+  line1: '24 Example Street',
   line2: '',
   city: 'New Farm',
   postalCode: '4005',

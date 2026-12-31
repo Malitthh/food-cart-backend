@@ -31,7 +31,7 @@ describe('R1 stock at checkout', () => {
   });
 
   it('takes nothing when one line is short, and names every short line', async () => {
-    const plenty = await world.sell({ name: 'Red Onion', stock: 10 });
+    const plenty = await world.sell({ name: 'Brown Onion', stock: 10 });
     const short = await world.sell({ name: 'Broccoli', stock: 2 });
     const gone = await world.sell({ name: 'Avocado', stock: 0 });
     const customer = await world.as('customer');

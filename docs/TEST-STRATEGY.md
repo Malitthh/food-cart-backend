@@ -1,6 +1,6 @@
 # Test strategy
 
-What we test in the Trug API, why, and what we leave out.
+What we test in the Pipcart API, why, and what we leave out.
 
 ## Who depends on it
 

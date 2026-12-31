@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 // The same API tests as `npm test`, now against a real MongoDB with real transactions.
@@ -14,7 +15,8 @@ The API tests did not run against the real database. GitHub runs them for every 
 } else {
   const vitest = ['node_modules/vitest/vitest.mjs', 'run', 'tests/api', 'tests/store'];
   const env = { ...process.env, MONGO_TEST_URL: server.getUri() };
-  const { status } = spawnSync(process.execPath, vitest, { stdio: 'inherit', env });
+  // Not spawnSync: it would stop this program from reading MongoDB's log, and a full log pipe stops MongoDB.
+  const [status] = await once(spawn(process.execPath, vitest, { stdio: 'inherit', env }), 'exit');
   await server.stop();
   process.exitCode = status ?? 1;
 }

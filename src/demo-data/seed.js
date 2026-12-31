@@ -1,6 +1,6 @@
 import { addDays, dayOf, startOf } from '../rules/days.js';
 import { totalsFor } from '../rules/money.js';
-import { PRODUCTS, describe } from './products.js';
+import { PRODUCTS } from './products.js';
 
 export const DEMO_PASSWORD = 'Practice-123';
 export const DEMO_ACCOUNTS = Object.freeze({
@@ -34,17 +34,17 @@ const PEOPLE = [
 ];
 
 const ADDRESSES = [
-  { line1: '24 Moray Street', line2: 'Unit 3', city: 'New Farm', postalCode: '4005' },
-  { line1: '118 Boundary Street', line2: '', city: 'West End', postalCode: '4101' },
-  { line1: '7 Given Terrace', line2: '', city: 'Paddington', postalCode: '4064' },
+  { line1: '24 Example Street', line2: 'Unit 3', city: 'New Farm', postalCode: '4005' },
+  { line1: '118 Example Street', line2: '', city: 'West End', postalCode: '4101' },
+  { line1: '7 Example Terrace', line2: '', city: 'Paddington', postalCode: '4064' },
 ];
 
 const VEHICLES = [
-  { plate: '417 BKT', make: 'Honda', model: 'CB125F', type: 'bike', status: 'free' },
-  { plate: '582 VAN', make: 'Toyota', model: 'HiAce', type: 'van', status: 'on-delivery' },
-  { plate: '306 CRT', make: 'Ford', model: 'Transit', type: 'van', status: 'on-delivery' },
-  { plate: '951 LRY', make: 'Isuzu', model: 'NPR', type: 'lorry', status: 'free' },
-  { plate: '228 SCT', make: 'Yamaha', model: 'NMAX', type: 'bike', status: 'off-road' },
+  { plate: 'TR-01', make: 'Honda', model: 'CB125F', type: 'bike', status: 'free' },
+  { plate: 'TR-02', make: 'Toyota', model: 'HiAce', type: 'van', status: 'on-delivery' },
+  { plate: 'TR-03', make: 'Ford', model: 'Transit', type: 'van', status: 'on-delivery' },
+  { plate: 'TR-04', make: 'Isuzu', model: 'NPR', type: 'lorry', status: 'free' },
+  { plate: 'TR-05', make: 'Yamaha', model: 'NMAX', type: 'bike', status: 'off-road' },
 ];
 
 const inSteps = async (list, work) => {
@@ -132,7 +132,7 @@ export async function seedDemo({ store, passwords, now }) {
 
   const drafts = PRODUCTS.map((product) => ({
     name: product.name,
-    description: describe(product),
+    description: product.description,
     category: product.category,
     unit: product.unit,
     priceCents: product.price,

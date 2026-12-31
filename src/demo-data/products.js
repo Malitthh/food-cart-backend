@@ -2,6 +2,7 @@
 export const PRODUCTS = [
   {
     name: 'Cavendish Banana',
+    description: 'Sweet and firm. They ripen in two or three days on the bench.',
     image: 'banana',
     category: 'fruit',
     unit: '1 kg',
@@ -11,6 +12,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Pink Lady Apple',
+    description: 'Crisp, with a little sourness. Good for lunch boxes and for pies.',
     image: 'apple',
     category: 'fruit',
     unit: '1 kg',
@@ -20,6 +22,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Kensington Pride Mango',
+    description: 'Soft, juicy and very sweet. Ready to eat when it smells like mango.',
     image: 'mango',
     category: 'fruit',
     unit: '1 piece',
@@ -29,6 +32,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Queensland Pineapple',
+    description: 'Sweet all the way to the core. Keep it out of the fridge until you cut it.',
     image: 'pineapple',
     category: 'fruit',
     unit: '1 piece',
@@ -38,6 +42,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Seedless Watermelon',
+    description: 'Cool, crunchy and easy to share. One is enough for eight people.',
     image: 'watermelon',
     category: 'fruit',
     unit: '1 piece',
@@ -47,6 +52,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Drinking Coconut',
+    description: 'Young and full of water. Open the top and put in a straw.',
     image: 'coconut',
     category: 'fruit',
     unit: '1 piece',
@@ -56,6 +62,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Hass Avocado',
+    description: 'Creamy when the skin turns dark. Three in a pack, so one is always ready.',
     image: 'avocado',
     category: 'fruit',
     unit: '3 pack',
@@ -65,6 +72,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Navel Orange',
+    description: 'Easy to peel and without seeds. Good for juice too.',
     image: 'orange',
     category: 'fruit',
     unit: '1 kg',
@@ -74,6 +82,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Dutch Carrot',
+    description: 'Small and sweet, with the green tops still on. Roast them whole.',
     image: 'carrot',
     category: 'vegetables',
     unit: '1 bunch',
@@ -83,6 +92,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Vine Tomato',
+    description: 'Ripened on the vine, so they taste like tomato. Keep them out of the fridge.',
     image: 'tomato',
     category: 'vegetables',
     unit: '500 g',
@@ -92,6 +102,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Broccoli',
+    description: 'Tight green heads that stay crisp. Steam it for four minutes.',
     image: 'broccoli',
     category: 'vegetables',
     unit: '350 g',
@@ -101,6 +112,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Purple Eggplant',
+    description: 'Shiny and firm. It turns soft and rich in a hot pan.',
     image: 'eggplant',
     category: 'vegetables',
     unit: '1 piece',
@@ -109,7 +121,8 @@ export const PRODUCTS = [
     stock: 88,
   },
   {
-    name: 'Red Onion',
+    name: 'Brown Onion',
+    description: 'The everyday onion. Keeps for weeks in a dark, dry place.',
     image: 'onion',
     category: 'vegetables',
     unit: '1 kg',
@@ -119,6 +132,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Baby Spinach',
+    description: 'Washed and ready for a salad, or for the last minute of a curry.',
     image: 'leafy-green',
     category: 'vegetables',
     unit: '200 g',
@@ -128,6 +142,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Sweet Potato',
+    description: 'Orange inside and sweet when roasted. Leave the skin on.',
     image: 'sweet-potato',
     category: 'vegetables',
     unit: '1 kg',
@@ -137,6 +152,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Farm Strawberry',
+    description: 'Red to the middle. Eat them within two days.',
     image: 'strawberry',
     category: 'berries',
     unit: '250 g',
@@ -146,6 +162,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Blueberries',
+    description: 'Firm and sweet. They freeze well, so take two.',
     image: 'blueberries',
     category: 'berries',
     unit: '125 g',
@@ -154,7 +171,8 @@ export const PRODUCTS = [
     stock: 30,
   },
   {
-    name: 'Black Grapes',
+    name: 'Green Grapes',
+    description: 'Crisp, sweet and without seeds. Best straight from the fridge.',
     image: 'grapes',
     category: 'berries',
     unit: '500 g',
@@ -164,6 +182,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Free Range Eggs',
+    description: 'A dozen from hens that walk outside. Mixed sizes and colours.',
     image: 'egg',
     category: 'dairy-eggs',
     unit: '12 pack',
@@ -173,6 +192,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Full Cream Milk',
+    description: 'Fresh milk with nothing taken out. Keep it cold and use it within a week.',
     image: 'milk',
     category: 'dairy-eggs',
     unit: '2 l',
@@ -182,6 +202,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Salted Butter',
+    description: 'Made from cream and a little salt. Good on bread, better on corn.',
     image: 'butter',
     category: 'dairy-eggs',
     unit: '250 g',
@@ -191,6 +212,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Jasmine Rice',
+    description: 'The big bag for families. Nutty, filling and easy to store.',
     image: 'rice',
     category: 'rice-grains',
     unit: '5 kg',
@@ -200,6 +222,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Brown Rice',
+    description: 'Whole grain with a nutty taste. It needs about 30 minutes to cook.',
     image: 'rice',
     category: 'rice-grains',
     unit: '1 kg',
@@ -209,6 +232,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Sourdough Bread',
+    description: 'Baked in the morning with a thick crust. Freeze what you do not eat today.',
     image: 'bread',
     category: 'rice-grains',
     unit: '700 g',
@@ -218,6 +242,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Aged Cheddar',
+    description: 'Aged for a year. Crumbly, strong and good with apples.',
     image: 'cheese',
     category: 'dairy-eggs',
     unit: '250 g',
@@ -228,6 +253,7 @@ export const PRODUCTS = [
   },
   {
     name: 'Button Mushroom',
+    description: 'Small, white and mild. Wipe them, do not wash them.',
     image: 'mushroom',
     category: 'vegetables',
     unit: '200 g',
@@ -238,14 +264,3 @@ export const PRODUCTS = [
     rejectionReason: 'The description does not say where the mushrooms are grown.',
   },
 ];
-
-export const describe = ({ name, unit, category }) => {
-  const place = {
-    fruit: 'Picked ripe and packed the same morning.',
-    vegetables: 'Grown in the Lockyer Valley and washed before packing.',
-    berries: 'Kept cold from the farm to your door.',
-    'dairy-eggs': 'From small local farms, delivered cold.',
-    'rice-grains': 'Packed in Brisbane from whole grain.',
-  }[category];
-  return `${name}, sold by ${unit}. ${place}`;
-};

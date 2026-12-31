@@ -34,7 +34,7 @@ async function start() {
   await seedDemo({ store, passwords, now: new Date() });
   const port = await listen({ app: createApp({ store, config, passwords }), store, port: config.port });
 
-  console.info(`Trug API demo: http://localhost:${port}/api/v1/health`);
+  console.info(`Pipcart API demo: http://localhost:${port}/api/v1/health`);
   console.info(`Data: ${mongo ? 'MongoDB in memory' : 'in-process store'}, new at every start.`);
   console.info(`Password of every demo account: ${DEMO_PASSWORD}`);
   for (const [role, email] of Object.entries(DEMO_ACCOUNTS)) console.info(`  ${role.padEnd(9)} ${email}`);
