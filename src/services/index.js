@@ -22,7 +22,7 @@ import { createVehicleService } from './vehicles.js';
 import { createWarehouseService } from './warehouses.js';
 
 /** Gives every service the parts it needs. */
-export function createServices({ store, clock, passwords = createPasswords() }) {
+export function createServices({ store, clock, passwords = createPasswords(), pictures = createPictures() }) {
   const accounts = createAccountService({ store, passwords, clock });
   const shelves = createShelfService({ store, clock });
   const products = createProductService({ store, shelves, clock });
@@ -32,7 +32,7 @@ export function createServices({ store, clock, passwords = createPasswords() }) 
   const delivery = createDeliveryService({ store, clock });
   const orders = createOrderService({ store, shelves, transfers, memberships, delivery, clock });
   const payouts = createPayoutService({ store, clock });
-  const photos = createPhotoService({ store, pictures: createPictures(), clock });
+  const photos = createPhotoService({ store, pictures, clock });
   return {
     accounts,
     calendar: createCalendarService({ store, clock }),

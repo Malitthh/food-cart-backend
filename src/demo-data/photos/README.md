@@ -2,7 +2,7 @@
 
 Put a photo at `FARM/NN.webp`, for example `orchard/01.webp`. FARM is the `key` in `src/demo-data/people.js`, and 01 is the cover. A farm has at most 12.
 
-Then add one entry to `captions.json`. Only use a photo whose licence allows it, because this repo is public:
+Then add one entry to `captions.json`, and one row to [CREDITS.md](CREDITS.md). Only use a photo whose licence allows it, because this repo is public:
 
 ```json
 {
@@ -15,4 +15,4 @@ Then add one entry to `captions.json`. Only use a photo whose licence allows it,
 }
 ```
 
-`"status": "draft"` leaves a photo waiting, so the demo shows staff something to approve. Without photos the demo works too. `npm test` checks that every photo has its entry.
+`"status": "draft"` leaves a photo waiting, so the demo shows staff something to approve. Without photos the demo works too. `npm test` checks that every photo has its entry and its row.

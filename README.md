@@ -254,4 +254,4 @@ Fork the repo, make a branch, and run `npm run check` before you open a pull req
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The photos of the demo farms are not covered by it: each one has [its own licence](src/demo-data/photos/CREDITS.md).

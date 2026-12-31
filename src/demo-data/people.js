@@ -86,12 +86,13 @@ export const FARMERS = [
   },
   {
     key: 'orchard',
-    favourites: ['Farm Strawberry', 'Kensington Pride Mango', 'Yellow Peach'],
+    favourites: ['Pink Lady Apple', 'Farm Strawberry', 'Kensington Pride Mango', 'Yellow Peach'],
     account: { name: 'Tom Fraser', email: 'orchard@foodcart.example', phone: '0491 570 737' },
     farm: {
       name: 'Rangeview Orchard',
       headline: 'Fruit that had time to get sweet',
-      story: 'Fruit and berries from the mountain. Cool nights make them sweet, so we never hurry a tree.',
+      story:
+        'Apples, other fruit and berries from the mountain. Cool nights make them sweet, so we never hurry a tree.',
       town: 'Tamborine Mountain',
       postalCode: '4272',
     },
@@ -114,9 +115,9 @@ export const FARMERS = [
     account: { name: 'George Palmer', email: 'mill@foodcart.example', phone: '0491 571 491' },
     farm: {
       name: 'Old Mill Grains',
-      headline: 'Our own grain, our own mill, our own oven',
+      headline: 'Our own wheat, from the field to the loaf',
       story:
-        'We mill our own flour and bake with it. The oven is lit at three in the morning, six days a week.',
+        'We harvest our own wheat, make flour from it and bake with it. The oven is lit at three in the morning.',
       town: 'Beaudesert',
       postalCode: '4285',
     },

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { addDays, dayOf, startOf } from '../rules/days.js';
 import { createServices } from '../services/index.js';
 import { createHistory } from './history.js';
-import { addPhotos } from './photos.js';
+import { addPhotos, alreadyClean } from './photos.js';
 import { BUYERS, DEMO_PASSWORD, FARMERS, OPINIONS, VEHICLES, WAREHOUSES, WORKERS } from './people.js';
 
 export { DEMO_ACCOUNTS, DEMO_PASSWORD } from './people.js';
@@ -118,7 +118,8 @@ export async function seedDemo({ store, passwords, now }) {
   // Everybody has the same demo password, so the slow work is done once.
   const passwordHash = await passwords.hash(DEMO_PASSWORD);
   const samePassword = { ...passwords, hash: async () => passwordHash };
-  const services = createServices({ store, clock: () => time, passwords: samePassword });
+  const parts = { store, clock: () => time, passwords: samePassword, pictures: alreadyClean };
+  const services = createServices(parts);
 
   const cast = await createPeople(services);
   const made = await createProducts(services.products, cast.farmers);

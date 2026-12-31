@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const FOLDER = new URL('./photos/', import.meta.url);
@@ -16,6 +17,17 @@ export function readPhotos(key, folder = FOLDER) {
     .sort()
     .map((file) => ({ caption: '', ...about[`${key}/${file}`], bytes: readFileSync(new URL(file, own)) }));
 }
+
+/**
+ * The photos of this repo are clean already, and a test proves it for every file. Making them new at each start
+ * would cost seconds and some of their quality.
+ */
+export const alreadyClean = {
+  async clean(bytes) {
+    const { width, height } = await sharp(bytes).metadata();
+    return { bytes, width, height };
+  },
+};
 
 /** Hangs them on the page of the farm the way it happens in real life, so the demo shows what the API makes of them. */
 export async function addPhotos({ photos, farmers, folder }) {
