@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
 import { describe, expect, it } from 'vitest';
-import { MAX_BYTES } from '../../src/rules/photos.js';
+import { FARM_PHOTO, MAX_BYTES } from '../../src/rules/photos.js';
 import { plainBytes } from '../../src/services/photos.js';
 import { createPictures, createQueue } from '../../src/services/pictures.js';
 import { lookInside, noise, png } from '../support/pictures.js';
 
-const { clean } = createPictures();
+const { clean: make } = createPictures();
+const clean = (bytes, kind = FARM_PHOTO) => make(bytes, kind);
 
 describe('R15 the picture we keep', () => {
   it('stays under the limit, also when it is nothing but noise', async () => {

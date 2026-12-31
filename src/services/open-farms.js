@@ -9,8 +9,11 @@ export async function switchedOff(store, farmIds) {
   return new Set(farmers.map(({ _id }) => String(_id)));
 }
 
-/** Whose page the shop shows: the account is on, and something is for sale. @returns {Promise<Set<string>>} */
-export async function openFarms(store, farms) {
+/**
+ * `open` are the farms whose page the shop shows: the account is on, and something is for sale.
+ * @returns {Promise<{ off: Set<string>, open: Set<string> }>}
+ */
+export async function farmStates(store, farms) {
   const ids = farms.map(({ _id }) => _id);
   const [off, selling] = await Promise.all([
     switchedOff(store, ids),
@@ -19,5 +22,7 @@ export async function openFarms(store, farms) {
       { $group: { _id: '$farmId' } },
     ]),
   ]);
-  return new Set(selling.map(({ _id }) => String(_id)).filter((id) => !off.has(id)));
+  return { off, open: new Set(selling.map(({ _id }) => String(_id)).filter((id) => !off.has(id))) };
 }
+
+export const openFarms = async (store, farms) => (await farmStates(store, farms)).open;

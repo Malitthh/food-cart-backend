@@ -52,6 +52,24 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 
 `GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for staff. Everybody else gets the same 404 as for an id that never existed. When an admin switches a farmer off, the farm and all its photos hide in the same way. Nothing is deleted, because an admin also switches people on again.
 
+## The photo of a product
+
+A product shows a picture from the list, or one photo of its own. The way is the same as above, with three differences: the sent picture must be a square of at least 600 pixels, it comes out as 1000 x 1000, and it counts for the product, not for the 12 photos of the farm.
+
+The product row holds `photoId`, the photo that shows, and `newPhotoId`, the one that waits. A yes moves the second to the first and deletes the old photo, all in one transaction. So a product that is for sale never leaves the shop because of a new photo. The picture from the list stays saved as `image`: it is there when the photo is hidden or deleted, and it is what an old order shows.
+
+## A product needs two yeses
+
+| Who starts | First step                                   | Second step                                                     |
+| ---------- | -------------------------------------------- | --------------------------------------------------------------- |
+| Farmer     | creates a product: `draft`                   | staff say yes: `approved`, or no: `rejected`                    |
+| Pipcart    | creates it for one farm: `offered`           | the farmer says yes: `approved`, or no: `declined`              |
+| Pipcart    | the same, but the farmer wants another price | it becomes a `draft` with the new price, and staff decide again |
+
+An offer has states of its own because every other rule asks for `draft`, `approved` or `rejected` by name. Shop, review, deliveries and stock leave an offer alone without knowing that offers exist.
+
+Each change of an offer gives it a new version number, and the answer of the farmer must name the version. Without it, a price that staff change in the same second would be accepted unseen.
+
 ## Decisions, and what they cost
 
 **Two stores.** A demo must start on any computer, also where MongoDB cannot be installed or is blocked. The in-process store runs the same MongoDB queries with the library [mingo](https://github.com/kofrasa/mingo) and checks data with the same Mongoose models. The cost: it lets writers wait in line, while MongoDB lets them clash and try again. Only the real one can prove that part, so GitHub runs the API tests on both.

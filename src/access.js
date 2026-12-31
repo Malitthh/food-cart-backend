@@ -17,6 +17,7 @@ export const ACCESS = Object.freeze({
   'product:own': ['farmer'],
   'run:drive': ['driver'],
   'product:review': STAFF,
+  'product:offer': STAFF,
   'order:manage': STAFF,
   'run:plan': STAFF,
   'stock:manage': STAFF,

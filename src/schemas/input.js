@@ -6,7 +6,14 @@ import { SOLD_FOODS } from '../rules/foods.js';
 import { ORDER_STATES, RUN_STATES, STAFF_STEPS, TRANSFER_STATES } from '../rules/order-states.js';
 import { PASSWORD_LENGTH } from '../rules/passwords.js';
 import { MAX_FAVOURITES, MAX_PHOTOS } from '../rules/photos.js';
-import { CATEGORIES, FOOD_AND_PACK, MAX_STOCK, PRODUCT_STATES, hasFoodAndPack } from '../rules/products.js';
+import {
+  CATEGORIES,
+  FOOD_AND_PACK,
+  MAX_STOCK,
+  PRODUCT_STATES,
+  REVIEW_STATES,
+  hasFoodAndPack,
+} from '../rules/products.js';
 import { MAX_ITEMS, VEHICLE_TYPES } from '../rules/space.js';
 import { WAY_KINDS } from '../rules/ways.js';
 import { day, id, onlyTrue, paging, reason, search, text } from './common.js';
@@ -113,15 +120,20 @@ const productFields = {
   food: z.enum(SOLD_FOODS).nullable(),
   packAmount: z.int().min(1).max(50_000).nullable(),
 };
-export const newProduct = z
-  .strictObject({
-    ...productFields,
-    bulk: productFields.bulk.default(null),
-    image: productFields.image.default('basket'),
-    food: productFields.food.default(null),
-    packAmount: productFields.packAmount.default(null),
-  })
-  .refine(hasFoodAndPack, { path: ['packAmount'], message: FOOD_AND_PACK });
+const newProductFields = {
+  ...productFields,
+  bulk: productFields.bulk.default(null),
+  image: productFields.image.default('basket'),
+  food: productFields.food.default(null),
+  packAmount: productFields.packAmount.default(null),
+};
+const NOT_BOTH = { path: ['packAmount'], message: FOOD_AND_PACK };
+export const newProduct = z.strictObject(newProductFields).refine(hasFoodAndPack, NOT_BOTH);
+export const newOffer = z.strictObject({ farmId: id, ...newProductFields }).refine(hasFoodAndPack, NOT_BOTH);
+/** The version that the farmer saw, so nobody says yes to a price that changed a moment ago. */
+const version = z.int().min(1).max(1_000_000);
+export const acceptOffer = z.strictObject({ version, farmCents: farmCents.optional() });
+export const declineOffer = z.strictObject({ version, reason });
 /** Whether the food still fits the pack depends on what is saved, so the service looks at both together. */
 export const productChange = z
   .strictObject(productFields)
@@ -180,7 +192,7 @@ export const farmProductsQuery = z.strictObject({
   status: z.enum(PRODUCT_STATES).optional(),
   ...paging(),
 });
-export const staffPhotosQuery = z.strictObject({ status: z.enum(PRODUCT_STATES).optional(), ...paging() });
+export const staffPhotosQuery = z.strictObject({ status: z.enum(REVIEW_STATES).optional(), ...paging() });
 
 const lines = z
   .array(z.strictObject({ productId: id, quantity: z.int().min(1).max(MAX_ITEMS) }))

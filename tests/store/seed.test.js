@@ -22,6 +22,19 @@ beforeAll(async () => {
 afterAll(() => store.close());
 
 describe('R7 the demo data tells a true story', () => {
+  it('has one open and one declined offer for the farmer that people sign in as', async () => {
+    const { _id } = await store.users.findOne({ email: DEMO_ACCOUNTS.farmer });
+    const offers = await store.products.find({ offer: { $ne: null } }, { sort: { status: 1 } });
+    expect(offers).toMatchObject([
+      { status: 'declined', rejectionReason: expect.stringContaining('March') },
+      { status: 'offered', offer: { by: { name: expect.any(String) }, version: 1 } },
+    ]);
+    for (const { farmId, offer } of offers) {
+      expect(String(farmId)).toBe(String(_id));
+      expect(offer.at.getTime()).toBeLessThan(now.getTime());
+    }
+  });
+
   it('has orders that add up, all from the past', async () => {
     const byId = (rows, key) => new Map(rows.map((row) => [String(key(row)), row]));
     const moved = byId(await store.transfers.find({ order: { $ne: null } }), ({ order }) => order.id);

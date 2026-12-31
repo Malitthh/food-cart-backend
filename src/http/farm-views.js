@@ -14,7 +14,16 @@ export const ownPhotoView = (photo) => ({
   createdAt: photo.createdAt.toISOString(),
 });
 
-export const photoInsideView = (photo) => ({ ...ownPhotoView(photo), farm: photo.farm });
+/** For staff. `product` is null for a photo of the farm page. */
+export const photoInsideView = (photo) => ({
+  ...ownPhotoView(photo),
+  farm: photo.farm,
+  product: photo.product && {
+    id: String(photo.product._id),
+    name: photo.product.name,
+    status: photo.product.status,
+  },
+});
 
 const farmFields = (farm) => ({
   id: String(farm._id),

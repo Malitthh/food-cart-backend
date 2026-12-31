@@ -1,5 +1,6 @@
 import { PUBLIC } from '../access.js';
-import { productInsideView, productView } from '../http/views.js';
+import { placeView, productInsideView, productView } from '../http/views.js';
+import { PHOTO_TYPES } from '../rules/photos.js';
 import * as input from '../schemas/input.js';
 
 const shop = ({ products }) => [
@@ -89,4 +90,95 @@ const staff = ({ products }) => [
   },
 ];
 
-export const productRoutes = (services) => [...shop(services), ...farmer(services), ...staff(services)];
+/** What Pipcart proposes. The farm answers, and nothing of it is in the shop before. */
+const offersOfStaff = ({ offers }) => [
+  {
+    method: 'get',
+    path: '/staff/farms',
+    access: 'product:offer',
+    view: (farms) => farms.map(({ _id, name, town }) => placeView({ id: _id, name, town })),
+    handle: () => offers.listFarms(),
+  },
+  {
+    method: 'post',
+    path: '/staff/products',
+    access: 'product:offer',
+    body: input.newOffer,
+    status: 201,
+    view: productInsideView,
+    handle: ({ user, body }) => offers.create(user, body),
+  },
+  {
+    method: 'patch',
+    path: '/staff/products/:id',
+    access: 'product:offer',
+    body: input.productChange,
+    view: productInsideView,
+    handle: ({ user, id, body }) => offers.change(user, id, body),
+  },
+  {
+    method: 'delete',
+    path: '/staff/products/:id',
+    access: 'product:offer',
+    status: 204,
+    handle: ({ id }) => offers.withdraw(id),
+  },
+];
+
+const answers = ({ offers }) => [
+  {
+    method: 'post',
+    path: '/farm/products/:id/accept',
+    access: 'product:own',
+    body: input.acceptOffer,
+    view: productInsideView,
+    handle: ({ user, id, body }) => offers.accept(user, id, body),
+  },
+  {
+    method: 'post',
+    path: '/farm/products/:id/decline',
+    access: 'product:own',
+    body: input.declineOffer,
+    view: productInsideView,
+    handle: ({ user, id, body }) => offers.decline(user, id, body),
+  },
+];
+
+const photos = ({ productPhotos, limits }) => [
+  {
+    method: 'post',
+    path: '/farm/products/:id/photo',
+    access: 'product:own',
+    limits: limits.photo,
+    upload: PHOTO_TYPES,
+    status: 201,
+    view: productInsideView,
+    handle: ({ user, id, req }) => productPhotos.addOwn(user, id, req.body),
+  },
+  {
+    method: 'post',
+    path: '/staff/products/:id/photo',
+    access: 'product:offer',
+    limits: limits.photo,
+    upload: PHOTO_TYPES,
+    status: 201,
+    view: productInsideView,
+    handle: ({ user, id, req }) => productPhotos.addToOffer(user, id, req.body),
+  },
+  {
+    method: 'delete',
+    path: '/staff/products/:id/photo',
+    access: 'product:offer',
+    view: productInsideView,
+    handle: ({ user, id }) => productPhotos.removeFromOffer(user, id),
+  },
+];
+
+export const productRoutes = (parts) => [
+  ...shop(parts),
+  ...farmer(parts),
+  ...staff(parts),
+  ...offersOfStaff(parts),
+  ...answers(parts),
+  ...photos(parts),
+];

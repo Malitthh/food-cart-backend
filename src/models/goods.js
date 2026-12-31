@@ -7,12 +7,15 @@ import {
   amount,
   degree,
   options,
+  person,
   place,
   plain,
   text,
   textOrEmpty,
   wholeNumber,
 } from './parts.js';
+
+const when = { type: Date, required: true };
 
 const warehouse = new Schema(
   {
@@ -49,7 +52,16 @@ const product = new Schema(
     lowStockAt: amount,
     image: text,
     status: { ...text, enum: PRODUCT_STATES },
+    // Why staff said no, or why the farmer declined an offer.
     rejectionReason: textOrEmpty,
+    // Only for a product that Pipcart proposed. It stays after the yes, as a record.
+    offer: {
+      type: new Schema({ by: { type: person, required: true }, at: when, version: amount }, plain),
+      default: null,
+    },
+    // The own photo that shows instead of `image`, and the one that waits for staff.
+    photoId: { type: Id, default: null },
+    newPhotoId: { type: Id, default: null },
     farmId: { type: Id, required: true, index: true },
     sold: { type: Number, required: true, validate: wholeNumber },
     ratingSum: amount,

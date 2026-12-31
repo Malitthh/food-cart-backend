@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { addDays, dayOf, startOf } from '../rules/days.js';
 import { createServices } from '../services/index.js';
 import { createHistory } from './history.js';
+import { addOffers } from './offers.js';
 import { addPhotos, alreadyClean } from './photos.js';
 import { BUYERS, DEMO_PASSWORD, FARMERS, OPINIONS, VEHICLES, WAREHOUSES, WORKERS } from './people.js';
 
@@ -136,6 +137,7 @@ export async function seedDemo({ store, passwords, now }) {
   await countShelves(store, services.shelves, cast, forSale);
   await history.goodsOnTheMove(now);
   await writeReviews({ store, setClock, buyers: cast.buyers, ...services });
+  await addOffers({ offers: services.offers, cast, setClock, now });
   // One vehicle is in the workshop, so the office sees that state too.
   await services.vehicles.edit(cast.vehicles.at(-1)._id, { status: 'off-road' });
 }

@@ -11,8 +11,8 @@ The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-fr
 - **Shop.** Search, sort and review products, with nutrition values for each food
 - **Menus.** Pick dishes, people and portions. The API finds the right packs, tells what to have at home, and compares the cost with a restaurant
 - **Warehouses.** The nearest one delivers. If it lacks something, the customer hears it before ordering and chooses: from the next one, or wait for a transfer. Time and price follow the distance
-- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products. **Restaurants** buy in bulk
-- **Drivers** get a run with the stops in a good order. **Employees** watch the shelves, approve products and farm photos, and plan runs
+- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products, and may give a product a photo of its own. Pipcart can also offer a product to a farm. Nothing is sold before both sides agree. **Restaurants** buy in bulk
+- **Drivers** get a run with the stops in a good order. **Employees** watch the shelves, approve products and photos, offer new products to farms, and plan runs
 - **The admin** pays the farmers, opens warehouses, reads the sales report and decides who has which role
 
 All products, prices, people and percentages here are made up. Only the nutrition values, suburbs and restaurant prices are real: [their sources](src/data/README.md).
@@ -79,7 +79,8 @@ Everybody can browse the shop, price a basket, sign up and sign in. The rest nee
 | What stays with Pipcart, and the bonus | `terms:read`       |          |            | yes    |        |          | yes   |
 | Own products, stock and deliveries     | `product:own`      |          |            | yes    |        |          |       |
 | Drive the own runs                     | `run:drive`        |          |            |        | yes    |          |       |
-| Approve products and farm photos       | `product:review`   |          |            |        |        | yes      | yes   |
+| Approve products and photos            | `product:review`   |          |            |        |        | yes      | yes   |
+| Offer a product to a farm              | `product:offer`    |          |            |        |        | yes      | yes   |
 | All orders and the summary             | `order:manage`     |          |            |        |        | yes      | yes   |
 | Plan runs                              | `run:plan`         |          |            |        |        | yes      | yes   |
 | Shelves and transfers                  | `stock:manage`     |          |            |        |        | yes      | yes   |
@@ -188,6 +189,7 @@ npm run format
 - **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
 - **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books, and so do the name and ABN of a business on its old invoices.
 - **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and staff look at it before anybody else can. A farmer can change a caption later, so an employee can also take an approved photo down again.
+- **Nobody sells in the name of a farm.** An offer of Pipcart reaches the shop only after the farmer says yes to exactly this version and price.
 - **No card numbers.** Customers pay at the door.
 
 What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.

@@ -1,9 +1,9 @@
 import { conflict, invalidField, notFound } from '../errors.js';
-import { bulkOffer, shopPrice } from '../rules/prices.js';
 import { ON_THE_MOVE, OPEN_STATES } from '../rules/order-states.js';
-import { FOOD_AND_PACK, hasFoodAndPack, statusAfterEdit } from '../rules/products.js';
+import { FOOD_AND_PACK, hasFoodAndPack, isOffer, statusAfterEdit } from '../rules/products.js';
 import { contains, findPage } from './lists.js';
-import { openFarms } from './open-farms.js';
+import { dropPhotosOf } from './photo-rows.js';
+import { newRow, withPrices } from './product-parts.js';
 
 const SORTS = Object.freeze({
   name: { name: 1 },
@@ -12,36 +12,13 @@ const SORTS = Object.freeze({
   popular: { sold: -1 },
 });
 
-/** The farmer sends what the farmer wants to get. The prices in the shop follow from it. */
-function withPrices(input, farmCents) {
-  if (input.bulk && input.bulk.farmCents >= farmCents) {
-    throw invalidField('bulk.farmCents', 'The price for many must be lower than the price for one');
-  }
-  return {
-    ...input,
-    ...('farmCents' in input && { priceCents: shopPrice(farmCents) }),
-    ...('bulk' in input && { bulk: bulkOffer(input.bulk) }),
-  };
-}
-
 /** The catalogue: the shop, a farmer's own products, and the review by staff. */
-export function createProductService({ store, shelves, clock }) {
-  async function withFarms(products) {
-    const ids = [...new Set(products.map((product) => String(product.farmId)))];
-    const found = await store.farms.find({ _id: { $in: ids } });
-    const open = await openFarms(store, found);
-    const farms = new Map(found.map((farm) => [String(farm._id), farm]));
-    return products.map((product) => {
-      const id = String(product.farmId);
-      const { name, town } = farms.get(id);
-      return { ...product, farm: { id, name, town, open: open.has(id) } };
-    });
-  }
-  const withFarm = async (product) => (await withFarms([product]))[0];
+export function createProductService({ store, reader, shelves, clock }) {
+  const { withFarm, withFarms, inside, insideOne } = reader;
 
-  async function list(filter, { page, pageSize, sort = { name: 1 } }) {
+  async function list(filter, { page, pageSize, sort = { name: 1 } }, describe = inside) {
     const result = await findPage(store.products, filter, { page, pageSize, sort });
-    return { ...result, rows: await withFarms(result.rows) };
+    return { ...result, rows: await describe(result.rows) };
   }
 
   const search = (q) => (q ? { name: contains(q) } : {});
@@ -80,8 +57,10 @@ export function createProductService({ store, shelves, clock }) {
   /** Changes the status only if it is still one of `from`; otherwise says why not. */
   async function review(id, from, changes) {
     const product = await store.products.update({ _id: id, status: { $in: from } }, { $set: changes });
-    if (product) return withFarm(product);
-    if (!(await store.products.findOne({ _id: id }))) throw notFound('The product');
+    if (product) return insideOne(product);
+    const now = await store.products.findOne({ _id: id });
+    if (!now) throw notFound('The product');
+    if (isOffer(now)) throw conflict('Only the farm can say yes or no to this offer.');
     throw conflict(`The product is already ${changes.status}.`);
   }
 
@@ -94,7 +73,7 @@ export function createProductService({ store, shelves, clock }) {
         ...(farm && { farmId: farm }),
         ...(inStock && (await inStockAt(at))),
       };
-      const found = await list(filter, { page, pageSize, sort: SORTS[sort] });
+      const found = await list(filter, { page, pageSize, sort: SORTS[sort] }, withFarms);
       return { ...found, rows: await withStock(found.rows, at) };
     },
 
@@ -119,28 +98,20 @@ export function createProductService({ store, shelves, clock }) {
     async getOwn(user, id) {
       const product = await store.products.findOne({ _id: id, farmId: user._id });
       if (!product) throw notFound('The product');
-      return withFarm(product);
+      return insideOne(product);
     },
 
     async create(user, input) {
       // Without a farm the customer cannot see where the food comes from.
       if (!(await store.farms.findOne({ _id: user._id }))) throw conflict('Tell us about your farm first.');
-      const start = {
-        status: 'draft',
-        rejectionReason: '',
-        stock: 0,
-        sold: 0,
-        ratingSum: 0,
-        ratingCount: 0,
-        farmId: user._id,
-        createdAt: clock(),
-      };
-      return withFarm(await store.products.insert({ ...withPrices(input, input.farmCents), ...start }));
+      const row = newRow(input, { status: 'draft', farmId: user._id, createdAt: clock() });
+      return insideOne(await store.products.insert(row));
     },
 
     async edit(user, id, changes) {
       const product = await store.products.findOne({ _id: id, farmId: user._id });
       if (!product) throw notFound('The product');
+      if (isOffer(product)) throw conflict('This is an offer of Pipcart. Accept it first, or decline it.');
       if (!hasFoodAndPack({ ...product, ...changes })) throw invalidField('packAmount', FOOD_AND_PACK);
       const farmCents = changes.farmCents ?? product.farmCents;
       // The old bulk offer must still be cheaper than a new normal price.
@@ -156,7 +127,7 @@ export function createProductService({ store, shelves, clock }) {
         if ('lowStockAt' in changes) await shelves.watchFrom(tx, id, changes.lowStockAt);
         return saved;
       });
-      return withFarm(edited);
+      return insideOne(edited);
     },
 
     /** Nothing may need it any more: a cancelled order or a truck would bring goods back to no shelf. */
@@ -164,18 +135,21 @@ export function createProductService({ store, shelves, clock }) {
       store.transaction(async (tx) => {
         const own = { _id: id, farmId: user._id };
         const mayGo = { ...own, stock: 0, status: { $in: ['draft', 'rejected'] } };
+        const product = await tx.products.findOne(own);
+        if (!product) throw notFound('The product');
+        if (isOffer(product)) throw conflict('This is an offer of Pipcart. You can decline it.');
         if (!(await tx.products.remove(mayGo))) {
-          if (!(await tx.products.findOne(own))) throw notFound('The product');
           throw conflict('A product that is for sale, or still in a warehouse, cannot be deleted.');
         }
         await refuseInUse(tx, id);
+        await dropPhotosOf(tx, product);
         for (const { _id } of await tx.shelves.find({ productId: id })) await tx.shelves.remove({ _id });
       }),
 
     async getAny(id) {
       const product = await store.products.findOne({ _id: id });
       if (!product) throw notFound('The product');
-      return withFarm(product);
+      return insideOne(product);
     },
     listAll: ({ q, status, ...paging }) => list({ ...search(q), ...inStatus(status) }, paging),
 

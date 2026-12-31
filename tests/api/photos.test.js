@@ -145,6 +145,8 @@ describe('R15 a photo that is too much', () => {
     const add = async (who) => (await who.upload('/farm/photos', picture)).status;
     expect([await add(farmer), await add(farmer), await add(farmer)]).toEqual([201, 201, 429]);
     expect(await add(other)).toBe(201);
+    const { id } = await world.sell({}, farmer);
+    expect((await farmer.upload(`/farm/products/${id}/photo`, picture)).status).toBe(429);
   });
 });
 

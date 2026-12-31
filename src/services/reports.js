@@ -30,7 +30,7 @@ function totalOf(rows) {
   };
 }
 
-/** Numbers for the people who run Pipcart. The parts of our income are in docs/BUSINESS-MODEL.md. */
+/** Numbers for the people who run Pipcart. */
 export function createReportService({ store, shelves, clock }) {
   function range({ from, to }) {
     const last = to ?? dayOf(clock());

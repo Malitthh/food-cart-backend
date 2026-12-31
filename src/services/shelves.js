@@ -1,6 +1,6 @@
 import { conflict, notFound } from '../errors.js';
 import { ON_THE_MOVE } from '../rules/order-states.js';
-import { MAX_STOCK } from '../rules/products.js';
+import { MAX_STOCK, isOffer } from '../rules/products.js';
 import { isDuplicate } from '../store/types.js';
 import { contains, findPage } from './lists.js';
 
@@ -20,6 +20,7 @@ export function createShelfService({ store, clock }) {
       if (await store.shelves.findOne({ productId, warehouseId })) continue;
       const product = await store.products.findOne({ _id: productId });
       if (!product) throw notFound('The product');
+      if (isOffer(product)) throw conflict('The farm has not accepted this product.');
       const { farmId, lowStockAt } = product;
       await store.shelves
         .insert({ productId, warehouseId, farmId, lowStockAt, quantity: 0 })

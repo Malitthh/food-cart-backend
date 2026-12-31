@@ -29,7 +29,7 @@ export function createRoutes({ store, services, sessions, limits }) {
     ...calendarRoutes(services),
     ...farmRoutes(services),
     ...photoRoutes({ ...services, limits }),
-    ...productRoutes(services),
+    ...productRoutes({ ...services, limits }),
     ...menuRoutes(services),
     ...warehouseRoutes(services),
     ...reviewRoutes(services),

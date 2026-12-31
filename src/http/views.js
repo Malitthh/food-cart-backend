@@ -39,6 +39,8 @@ export const productView = (product) => ({
   stock: Math.min(product.stock, SHOWN_STOCK),
   here: product.here === undefined ? null : Math.min(product.here, SHOWN_STOCK),
   image: product.image,
+  // The photos of a farm that is switched off are hidden, and then the picture from the list stands in.
+  photoId: product.photoId && !product.farmIsOff ? String(product.photoId) : null,
   status: product.status,
   farm: product.farm,
   rating: {
@@ -46,6 +48,17 @@ export const productView = (product) => ({
     count: product.ratingCount,
   },
 });
+
+const newPhotoView = (photo) =>
+  photo && {
+    id: String(photo._id),
+    status: photo.status,
+    rejectionReason: photo.rejectionReason,
+    createdAt: photo.createdAt.toISOString(),
+  };
+
+const proposalView = (offer) =>
+  offer && { by: { name: offer.by.name }, at: offer.at.toISOString(), version: offer.version };
 
 /** For the farmer and staff only: the shop must not show what the farmer gets. */
 export const productInsideView = (product) => ({
@@ -57,6 +70,10 @@ export const productInsideView = (product) => ({
   lowStockAt: product.lowStockAt,
   sold: product.sold,
   rejectionReason: product.rejectionReason,
+  photoId: product.photoId ? String(product.photoId) : null,
+  newPhoto: newPhotoView(product.newPhoto),
+  offer: proposalView(product.offer ?? null),
+  createdAt: product.createdAt.toISOString(),
 });
 
 export const lineView = (line) => ({

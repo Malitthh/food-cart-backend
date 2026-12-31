@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { AppError, invalidField } from '../errors.js';
-import { LONGEST_SIDE, MAX_BYTES, MAX_PIXELS, QUALITY_STEPS } from '../rules/photos.js';
+import { LEAST_PRODUCT_SIDE, LONGEST_SIDE, MAX_BYTES, MAX_PIXELS } from '../rules/photos.js';
 
 const AT_ONCE = 2;
 const LONGEST_SECONDS = 20;
@@ -41,13 +41,21 @@ function isMovingPng(bytes) {
   return bytes.subarray(0, Math.max(pixels, 0)).includes('acTL');
 }
 
+/** A turned square is still a square, so this can be asked before the picture is turned. */
+function checkSquare(width, height) {
+  if (width !== height) throw refuse('Cut the picture to a square');
+  if (width >= LEAST_PRODUCT_SIDE) return;
+  throw refuse(`Use a picture of at least ${LEAST_PRODUCT_SIDE} x ${LEAST_PRODUCT_SIDE} pixels`);
+}
+
 /** Reads only the head of the file, so a picture that is too large is never unpacked. */
-async function checkHead(bytes) {
+async function checkHead(bytes, { square }) {
   const { format, pages = 1, width, height } = await sharp(bytes, { limitInputPixels: false }).metadata();
   if (pages > 1 || (format === 'png' && isMovingPng(bytes))) {
     throw refuse('Choose a picture that does not move');
   }
   if (width * height > MAX_PIXELS) throw refuse(`Use at most ${MAX_PIXELS / 1_000_000} million pixels`);
+  if (square) checkSquare(width, height);
 }
 
 /** Only the colours of the pixels come out: no place, no camera, no hidden preview, nothing behind the picture. */
@@ -61,20 +69,20 @@ const pixelsOf = (bytes) =>
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-async function read(bytes) {
+async function read(bytes, kind) {
   try {
-    await checkHead(bytes);
+    await checkHead(bytes, kind);
     return await pixelsOf(bytes);
   } catch (error) {
     throw error instanceof AppError ? error : refuse(UNREADABLE);
   }
 }
 
-async function write({ data, info }) {
+async function write({ data, info }, { square, steps }) {
   const raw = { width: info.width, height: info.height, channels: info.channels };
-  for (const { side, quality } of QUALITY_STEPS) {
+  for (const { side, quality } of steps) {
     const { data: small, info: made } = await sharp(data, { raw })
-      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: !square })
       .webp({ quality })
       .toBuffer({ resolveWithObject: true });
     if (small.length <= MAX_BYTES) return { bytes: small, width: made.width, height: made.height };
@@ -84,9 +92,10 @@ async function write({ data, info }) {
 
 /**
  * Turns what somebody sent into a picture of our own. Nothing of the sent file is kept.
- * @returns {{ clean: (bytes: Buffer) => Promise<{ bytes: Buffer, width: number, height: number }> }}
+ * @returns {{ clean: (bytes: Buffer, kind: { square: boolean, steps: { side: number, quality: number }[] }) =>
+ *   Promise<{ bytes: Buffer, width: number, height: number }> }}
  */
 export function createPictures() {
   const inQueue = createQueue(AT_ONCE);
-  return { clean: (bytes) => inQueue(async () => write(await read(bytes))) };
+  return { clean: (bytes, kind) => inQueue(async () => write(await read(bytes, kind), kind)) };
 }

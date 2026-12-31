@@ -8,6 +8,9 @@ export const MAX_UPLOAD_MB = 8;
 export const MAX_PIXELS = 50_000_000;
 export const LONGEST_SIDE = 1600;
 export const MAX_BYTES = 400_000;
+// An own photo of a product. All tiles in the shop are square and equally large.
+export const PRODUCT_SIDE = 1000;
+export const LEAST_PRODUCT_SIDE = 600;
 
 /** Tried from the top until the picture is small enough. Even pure noise fits at the last one. */
 export const QUALITY_STEPS = Object.freeze([
@@ -18,3 +21,10 @@ export const QUALITY_STEPS = Object.freeze([
   { side: 1200, quality: 40 },
   { side: 800, quality: 40 },
 ]);
+
+/** The two kinds of photos. A square one comes out in exactly its size, the others keep their form. */
+export const FARM_PHOTO = Object.freeze({ square: false, steps: QUALITY_STEPS });
+export const PRODUCT_PHOTO = Object.freeze({
+  square: true,
+  steps: [80, 65, 50, 35, 20].map((quality) => ({ side: PRODUCT_SIDE, quality })),
+});

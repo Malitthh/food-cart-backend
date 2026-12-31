@@ -719,6 +719,9 @@ paths:
           $ref: '#/components/responses/Internal'
     delete:
       summary: Delete my photo
+      description: >
+        A photo of the farm page or of one of my products, which then shows the
+        picture from the list again. 409: the photo belongs to an offer of Pipcart.
       tags:
         - Farmer
       x-permission: farm:own
@@ -733,6 +736,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
   /photos/{id}:
@@ -741,8 +746,8 @@ paths:
       description: >
         Everybody gets an approved photo. A waiting or refused one is there only
         for its farmer and for staff, and 404 for everybody else. The same is true
-        for every photo of a farmer whose account is switched off. A browser may
-        keep an approved photo for one hour.
+        for every photo of a farmer whose account is switched off, and for the
+        photo of a product that is not approved. A browser may keep an approved photo for one hour.
       tags:
         - Shop
       x-permission: public
@@ -991,6 +996,8 @@ paths:
               - draft
               - approved
               - rejected
+              - offered
+              - declined
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1395,6 +1402,215 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
+  /farm/products/{id}/photo:
+    post:
+      summary: Give my product a photo of its own
+      description: >
+        The body is the picture itself: JPEG, PNG or WebP, square, at least 600 x
+        600 pixels, at most 8 MB and 50 million pixels, not animated. It comes out
+        as a WebP picture of 1000 x 1000 without the place and the camera that a
+        phone writes into a photo.
+
+
+        The photo waits as `newPhoto` until staff approve it at
+        /staff/photos/{id}/approve. Meanwhile the product stays in the shop with
+        the picture that it had. Another upload takes the place of the one that waits.
+        A refused product goes back to draft. To go back to the picture from the
+        list, use DELETE /farm/photos/{id} with `photoId` or `newPhoto.id`.
+
+
+        400 names the field `photo`. 409: the product is an offer. 429: more than
+        60 photos in one hour, or more than 3 on their way at once.
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+          image/webp: {}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/products/{id}/accept:
+    post:
+      summary: Say yes to an offer of Pipcart
+      description: >
+        The product goes into the shop at once. With another `farmCents` than in the
+        offer it becomes a draft instead, and staff look at it.
+
+
+        `version` is `offer.version` of what the farmer saw. 409: Pipcart changed
+        the offer since then, or it is answered already.
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                farmCents:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000000
+              required:
+                - version
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /farm/products/{id}/decline:
+    post:
+      summary: Say no to an offer of Pipcart
+      description: >
+        Staff read the reason as `rejectionReason`. 409: as for accept.
+      tags:
+        - Farmer
+      x-permission: product:own
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - version
+                - reason
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/farms:
+    get:
+      summary: The farms that can get an offer
+      description: >
+        Also a farm that sells nothing yet, which GET /farms does not show.
+      tags:
+        - Staff
+      x-permission: product:offer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - town
+                      properties:
+                        id:
+                          type: string
+                          pattern: ^[0-9a-f]{24}$
+                        name:
+                          type: string
+                        town:
+                          type: string
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
   /staff/products:
     get:
       summary: All products
@@ -1415,6 +1631,8 @@ paths:
               - draft
               - approved
               - rejected
+              - offered
+              - declined
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1447,6 +1665,432 @@ paths:
           $ref: '#/components/responses/NotSignedIn'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Offer a product to a farm
+      description: >
+        The product is `offered`. Only staff and this farm can see it, and it comes
+        into the shop only when the farmer says yes. `farmCents` is what the farm
+        gets. 400 names `farmId` when there is no such farm or its account is off.
+      tags:
+        - Staff
+      x-permission: product:offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                farmId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - fish
+                    - meat
+                    - dairy-eggs
+                    - grains-flour
+                    - spices
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                farmCents:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000000
+                bulk:
+                  default: null
+                  anyOf:
+                    - type: object
+                      properties:
+                        from:
+                          type: integer
+                          minimum: 5
+                          maximum: 500
+                        farmCents:
+                          type: integer
+                          minimum: 50
+                          maximum: 1000000
+                      required:
+                        - from
+                        - farmCents
+                    - type: 'null'
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  default: basket
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+                food:
+                  default: null
+                  anyOf:
+                    - type: string
+                      enum:
+                        - banana
+                        - apple
+                        - mango
+                        - pineapple
+                        - watermelon
+                        - coconut
+                        - avocado
+                        - orange
+                        - lemon
+                        - lime
+                        - kiwi
+                        - pear
+                        - peach
+                        - carrot
+                        - tomato
+                        - broccoli
+                        - eggplant
+                        - onion
+                        - kale
+                        - sweet-potato
+                        - sweet-corn
+                        - mushroom
+                        - potato
+                        - capsicum
+                        - cucumber
+                        - pumpkin
+                        - garlic
+                        - lettuce
+                        - strawberry
+                        - blueberry
+                        - grapes
+                        - raspberry
+                        - salmon
+                        - prawns
+                        - bream
+                        - cod
+                        - beef-steak
+                        - chicken-breast
+                        - lamb-chops
+                        - beef-mince
+                        - egg
+                        - milk
+                        - butter
+                        - cheddar
+                        - yoghurt
+                        - brown-rice
+                        - bread
+                        - oats
+                        - flour
+                        - wholemeal-flour
+                        - cinnamon
+                        - turmeric
+                        - paprika
+                        - cumin
+                        - black-pepper
+                        - curry-powder
+                    - type: 'null'
+                packAmount:
+                  default: null
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 50000
+                    - type: 'null'
+              required:
+                - farmId
+                - name
+                - description
+                - category
+                - unit
+                - farmCents
+                - lowStockAt
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}:
+    patch:
+      summary: Change an offer
+      description: >
+        Every change makes a new `offer.version`. A declined offer is `offered`
+        again. 409: the farm has said yes, so only the farm can change the product.
+      tags:
+        - Staff
+      x-permission: product:offer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                category:
+                  type: string
+                  enum:
+                    - fruit
+                    - vegetables
+                    - berries
+                    - fish
+                    - meat
+                    - dairy-eggs
+                    - grains-flour
+                    - spices
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                farmCents:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000000
+                bulk:
+                  anyOf:
+                    - type: object
+                      properties:
+                        from:
+                          type: integer
+                          minimum: 5
+                          maximum: 500
+                        farmCents:
+                          type: integer
+                          minimum: 50
+                          maximum: 1000000
+                      required:
+                        - from
+                        - farmCents
+                    - type: 'null'
+                lowStockAt:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                image:
+                  type: string
+                  pattern: ^[a-z-]{2,30}$
+                food:
+                  anyOf:
+                    - type: string
+                      enum:
+                        - banana
+                        - apple
+                        - mango
+                        - pineapple
+                        - watermelon
+                        - coconut
+                        - avocado
+                        - orange
+                        - lemon
+                        - lime
+                        - kiwi
+                        - pear
+                        - peach
+                        - carrot
+                        - tomato
+                        - broccoli
+                        - eggplant
+                        - onion
+                        - kale
+                        - sweet-potato
+                        - sweet-corn
+                        - mushroom
+                        - potato
+                        - capsicum
+                        - cucumber
+                        - pumpkin
+                        - garlic
+                        - lettuce
+                        - strawberry
+                        - blueberry
+                        - grapes
+                        - raspberry
+                        - salmon
+                        - prawns
+                        - bream
+                        - cod
+                        - beef-steak
+                        - chicken-breast
+                        - lamb-chops
+                        - beef-mince
+                        - egg
+                        - milk
+                        - butter
+                        - cheddar
+                        - yoghurt
+                        - brown-rice
+                        - bread
+                        - oats
+                        - flour
+                        - wholemeal-flour
+                        - cinnamon
+                        - turmeric
+                        - paprika
+                        - cumin
+                        - black-pepper
+                        - curry-powder
+                    - type: 'null'
+                packAmount:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 50000
+                    - type: 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Take an offer back
+      description: >
+        Works while it is `offered` or `declined`. Its photo goes too.
+      tags:
+        - Staff
+      x-permission: product:offer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no content
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/photo:
+    post:
+      summary: Give an offer a photo of its own
+      description: >
+        The picture as in /farm/products/{id}/photo. It needs no review, because staff
+        chose it, and shows in the shop after the yes of the farm. It makes a new
+        `offer.version`. A declined offer stays declined until its fields change.
+      tags:
+        - Staff
+      x-permission: product:offer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+          image/webp: {}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Take the own photo off an offer
+      tags:
+        - Staff
+      x-permission: product:offer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
   /staff/products/{id}/approve:
@@ -1588,7 +2232,8 @@ paths:
       summary: The photos of all farms, the oldest first
       description: >
         Ask for the status draft to see the ones that wait. Photos of a farmer
-        whose account is switched off do not wait.
+        whose account is switched off do not wait. `product` names the product of
+        a product photo, and is null for a photo of the farm page.
       tags:
         - Staff
       x-permission: product:review
@@ -1637,7 +2282,11 @@ paths:
           $ref: '#/components/responses/Internal'
   /staff/photos/{id}/approve:
     post:
-      summary: Show a photo on the farm page
+      summary: Show a photo on the farm page or at its product
+      description: >
+        The photo of a product takes the place of the old one, which is deleted.
+        It is public when the product is approved too, so approve the photo first
+        and then a new product. 409: decided already, or it belongs to an offer.
       tags:
         - Staff
       x-permission: product:review
@@ -1670,7 +2319,9 @@ paths:
           $ref: '#/components/responses/Internal'
   /staff/photos/{id}/reject:
     post:
-      summary: Refuse a photo, or take it off the farm page
+      summary: Refuse a photo, or take it down
+      description: >
+        A product then shows its old photo, or the picture from the list.
       tags:
         - Staff
       x-permission: product:review
@@ -4643,6 +5294,7 @@ components:
         - priceCents
         - stock
         - image
+        - photoId
         - status
         - rating
         - farm
@@ -4681,6 +5333,15 @@ components:
           description: In all warehouses together. It stops at 10, which means 10 or more
         image:
           type: string
+        photoId:
+          type:
+            - string
+            - 'null'
+          pattern: ^[0-9a-f]{24}$
+          description: >
+            The own photo of this product, for GET /photos/{id}. With null, show
+            the picture `image` from the list. `image` is always there, so it is also
+            what to show when the photo does not load
         status:
           enum:
             - draft
@@ -4782,6 +5443,7 @@ components:
         - priceCents
         - stock
         - image
+        - photoId
         - status
         - lowStockAt
         - sold
@@ -4795,6 +5457,9 @@ components:
         - packAmount
         - contains
         - nutrition
+        - newPhoto
+        - offer
+        - createdAt
       properties:
         id:
           type: string
@@ -4823,11 +5488,25 @@ components:
           minimum: 0
         image:
           type: string
+        photoId:
+          type:
+            - string
+            - 'null'
+          pattern: ^[0-9a-f]{24}$
+          description: >
+            The own photo of this product, for GET /photos/{id}. With null, show
+            the picture `image` from the list. `image` is always there, so it is also
+            what to show when the photo does not load
         status:
           enum:
             - draft
             - approved
             - rejected
+            - offered
+            - declined
+          description: >
+            offered: Pipcart proposed it and the farm has not answered. declined: the
+            farm said no. Both are never in the shop
         lowStockAt:
           type: integer
           minimum: 0
@@ -4835,6 +5514,61 @@ components:
           type: integer
         rejectionReason:
           type: string
+          description: Why staff said no, or why the farm declined the offer
+        newPhoto:
+          description: An own photo that waits for staff, or that they refused. The old one still shows
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - status
+                - rejectionReason
+                - createdAt
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                status:
+                  enum:
+                    - draft
+                    - rejected
+                rejectionReason:
+                  type: string
+                createdAt:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        offer:
+          description: Set when Pipcart proposed this product, also after the yes. null when the farmer did
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - by
+                - at
+                - version
+              properties:
+                by:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - name
+                  properties:
+                    name:
+                      type: string
+                at:
+                  type: string
+                  format: date-time
+                  description: The last change of the offer
+                version:
+                  type: integer
+                  minimum: 1
+                  description: Send it back with the answer
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
         rating:
           type: object
           additionalProperties: false
@@ -6109,6 +6843,7 @@ components:
         - rejectionReason
         - createdAt
         - farm
+        - product
       properties:
         id:
           type: string
@@ -6133,6 +6868,29 @@ components:
         createdAt:
           type: string
           format: date-time
+        product:
+          description: The product that this photo is for. null for a photo of the farm page
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+                - status
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+                status:
+                  enum:
+                    - draft
+                    - approved
+                    - rejected
+                    - offered
+                    - declined
+            - type: 'null'
         farm:
           type: object
           additionalProperties: false
