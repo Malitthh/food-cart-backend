@@ -194,13 +194,13 @@ export const BUYERS = [
 ];
 
 export const VEHICLES = [
-  { plate: 'BC-01', make: 'Toyota', model: 'HiAce', type: 'van', at: 'Brisbane' },
-  { plate: 'BC-02', make: 'Isuzu', model: 'NPR', type: 'lorry', at: 'Brisbane' },
-  { plate: 'BC-03', make: 'Ford', model: 'Transit', type: 'van', at: 'Brisbane' },
-  { plate: 'BC-04', make: 'Hyundai', model: 'Staria Load', type: 'van', at: 'Gold Coast' },
-  { plate: 'BC-05', make: 'Renault', model: 'Kangoo', type: 'van', at: 'Sunshine Coast' },
-  { plate: 'BC-06', make: 'LDV', model: 'G10', type: 'van', at: 'Toowoomba' },
-  { plate: 'BC-07', make: 'Honda', model: 'CB125F', type: 'bike', at: 'Gold Coast' },
+  { plate: 'HD-01', make: 'Toyota', model: 'HiAce', type: 'van', at: 'Brisbane' },
+  { plate: 'HD-02', make: 'Isuzu', model: 'NPR', type: 'lorry', at: 'Brisbane' },
+  { plate: 'HD-03', make: 'Ford', model: 'Transit', type: 'van', at: 'Brisbane' },
+  { plate: 'HD-04', make: 'Hyundai', model: 'Staria Load', type: 'van', at: 'Gold Coast' },
+  { plate: 'HD-05', make: 'Renault', model: 'Kangoo', type: 'van', at: 'Sunshine Coast' },
+  { plate: 'HD-06', make: 'LDV', model: 'G10', type: 'van', at: 'Toowoomba' },
+  { plate: 'HD-07', make: 'Honda', model: 'CB125F', type: 'bike', at: 'Gold Coast' },
 ];
 
 // They fit every product, because the seed deals them out in turn.
