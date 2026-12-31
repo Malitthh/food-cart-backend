@@ -185,7 +185,7 @@ npm run format
 - **Views, not rows.** Each answer lists its fields. Strangers never see a person, exact stock or what a farmer gets.
 - **Passwords** are stored with scrypt, 12 characters or more, and guessing is limited.
 - **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
-- **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books.
+- **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books, and so do the name and ABN of a business on its old invoices.
 - **No card numbers.** Customers pay at the door.
 
 What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.

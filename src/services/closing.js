@@ -3,6 +3,7 @@ import { conflict, invalidField } from '../errors.js';
 import { findPlace } from '../rules/places.js';
 
 const NOBODY = 'Closed account';
+const BUYERS = Object.freeze(['customer', 'restaurant']);
 const DONE = Object.freeze(['delivered', 'cancelled']);
 
 /**
@@ -18,7 +19,7 @@ export function createClosingService({ store, passwords }) {
 
   async function forgetOrder(tx, order, email) {
     const history = order.history.map((step) =>
-      step.by.name === order.customer.name ? { ...step, by: { ...step.by, name: NOBODY } } : step,
+      BUYERS.includes(step.by.role) ? { ...step, by: { ...step.by, name: NOBODY } } : step,
     );
     const customer = { ...order.customer, name: NOBODY, email };
     const address = withoutDoor(order.address);
@@ -53,6 +54,7 @@ export function createClosingService({ store, passwords }) {
           passwordHash,
           phone: '',
           address: null,
+          business: null,
           favourites: [],
           active: false,
         };

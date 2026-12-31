@@ -3,6 +3,7 @@ import { EATING_OUT } from '../data/eating-out.js';
 import { RECIPES } from '../data/recipes/index.js';
 import { FOODS } from '../rules/foods.js';
 import { factsOf, ingredientsFor, packsFor, servingOf, shoppingFor, toBuy } from '../rules/menus.js';
+import { maxPerLine } from '../rules/space.js';
 
 const BY_ID = new Map(
   RECIPES.map((recipe) => [
@@ -28,14 +29,14 @@ export const findMeals = (meals) =>
   });
 
 /** The cheapest way to buy enough. A pack that waits in the customer's own warehouse goes first. */
-function choose(offers, needed) {
+function choose(offers, needed, reader) {
   const options = offers.map((product) => {
     const quantity = packsFor(needed, product.packAmount);
     const here = product.here ?? product.stock;
     return { product, quantity, isHere: here >= quantity, cost: quantity * product.priceCents };
   });
   const [best] = options
-    .filter(({ product, quantity }) => product.stock >= quantity)
+    .filter(({ product, quantity }) => Math.min(product.stock, maxPerLine(reader)) >= quantity)
     .sort((a, b) => Number(b.isHere) - Number(a.isHere) || a.cost - b.cost);
   return best;
 }
@@ -49,12 +50,12 @@ export function createMenuService({ products }) {
       at,
     );
 
-  function buy(needs, offers) {
+  function buy(needs, offers, reader) {
     const items = [];
     const missing = [];
     for (const need of sold(needs)) {
       const needed = toBuy(need);
-      const found = choose(offers.get(need.food) ?? [], needed);
+      const found = choose(offers.get(need.food) ?? [], needed, reader);
       if (found) items.push({ ...found, needed, unit: FOODS[need.food].unit });
       else missing.push({ food: need.food, name: need.name });
     }
@@ -99,11 +100,11 @@ export function createMenuService({ products }) {
       };
     },
 
-    async basket({ meals, at }) {
+    async basket(reader, { meals, at }) {
       const dishes = findMeals(meals);
       const needs = [...shoppingFor(dishes).values()];
       const offers = await offersFor(sold(needs), at);
-      const { items, missing } = buy(needs, offers);
+      const { items, missing } = buy(needs, offers, reader);
       const costCents = costOf(needs, offers);
       const eatingOutCents = sum(dishes, ({ recipe, people }) => recipe.eatingOut.cents * people);
       return {

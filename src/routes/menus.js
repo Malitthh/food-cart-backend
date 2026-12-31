@@ -38,6 +38,6 @@ export const menuRoutes = ({ menus }) => [
     access: PUBLIC,
     body: input.menuBasket,
     view: menuBasketView,
-    handle: ({ body }) => menus.basket(body),
+    handle: ({ user, body }) => menus.basket(user, body),
   },
 ];

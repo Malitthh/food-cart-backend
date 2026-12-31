@@ -39,7 +39,7 @@ The order matters. A person without the right gets 403 before we look at the inp
 7. Take the places in the delivery time, also with one command. If it is full, the stock goes back too.
 8. Copy names and prices from the products into the order, add the fees, save. If goods must move first, plan that transfer in the same transaction.
 
-The browser sends ids, quantities, an address, a delivery time and the chosen way. Prices, distances and totals never come from it. Step 1 is first on purpose: a repeated order gets its answer, even when its delivery time has closed since.
+The browser sends ids, quantities, an address, a delivery time and the chosen way. Prices, distances and totals never come from it. It may send the total that the customer saw (`expectedCents`): if that is no longer right, the API asks again instead of charging more. Step 1 is first on purpose: a repeated order gets its answer, even when its delivery time has closed since.
 
 ## Decisions, and what they cost
 
@@ -55,7 +55,7 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 
-**The shop says less than it knows.** Stock ends at what one buyer may order, delivery times say "2 left" only when it is true, and our share is not public. Farmers and staff see the exact numbers. The cost: two views of one product.
+**The shop says less than it knows.** Stock ends at what one buyer may order, delivery times say "2 left" only when it is true, and what Pipcart keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
 
 **One order comes from one warehouse.** If the nearest one lacks something, the customer chooses: everything from the next one, or wait until the missing goods are moved. We never send two vans to one door.
 

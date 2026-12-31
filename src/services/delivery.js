@@ -16,8 +16,11 @@ export function createDeliveryService({ store, clock }) {
   }
 
   return {
-    /** @param {{ warehouse: { id: string }, km: number, transferKm: number | null }} way */
-    async list(way) {
+    /**
+     * @param {{ warehouse: { id: string }, km: number, transferKm: number | null }} way
+     * @param {number} places how much room the basket needs
+     */
+    async list(way, places = 1) {
       const now = clock();
       const times = timesToChoose(now, way);
       const idOf = (time) => slotId(way.warehouse.id, time);
@@ -28,7 +31,11 @@ export function createDeliveryService({ store, clock }) {
         day,
         windows: own.map((time) => {
           const left = PLACES_PER_WINDOW - (taken.get(idOf(time)) ?? 0);
-          return { window: time.window, left: Math.min(left, FEW), open: left > 0 && isOpen(time, now, way) };
+          return {
+            window: time.window,
+            left: Math.min(left, FEW),
+            open: left >= places && isOpen(time, now, way),
+          };
         }),
       }));
     },

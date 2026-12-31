@@ -47,10 +47,10 @@ export function createHistory({ services, setClock, cast, products }) {
   }
 
   /** Somebody picks a dish, and the menu picks the packs. */
-  async function cook(index) {
+  async function cook(buyer, index) {
     const { id: recipeId } = RECIPES[(index / COOKS_EVERY) % RECIPES.length];
     const meals = [{ recipeId, people: 2 + (index % 3), portion: 'normal' }];
-    const { items } = await menus.basket({ meals, at: null });
+    const { items } = await menus.basket(buyer, { meals, at: null });
     return {
       meals,
       items: items.map(({ product, quantity }) => ({ productId: String(product._id), quantity })),
@@ -67,7 +67,7 @@ export function createHistory({ services, setClock, cast, products }) {
     count += 1;
     const reference = buyer.business ? `CP-${1000 + count}` : '';
     const cooks = !buyer.business && count % COOKS_EVERY === 0;
-    const chosen = cooks ? await cook(count) : { items: chooseItems(buyer, count), meals: [] };
+    const chosen = cooks ? await cook(buyer, count) : { items: chooseItems(buyer, count), meals: [] };
     const request = { ...chosen, address: addressOf(buyer), delivery, reference };
     const { order: placed } = await orders.checkout(buyer, request, `demo-order-${count}`);
     return { placed, buyer };

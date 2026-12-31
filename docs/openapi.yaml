@@ -1725,6 +1725,11 @@ paths:
                         - warehouseId
                         - fromId
                     - type: 'null'
+                expectedCents:
+                  description: The total that the customer saw. When it is not true any more, the answer is PRICE_CHANGED
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
                 reference:
                   default: ''
                   type: string
@@ -4084,7 +4089,7 @@ components:
             $ref: '#/components/schemas/Error'
     Conflict:
       description: It clashes with the current state (CONFLICT, OUT_OF_STOCK,
-        SLOT_FULL, NO_DELIVERY)
+        SLOT_FULL, NO_DELIVERY, WAY_CHANGED, PRICE_CHANGED)
       content:
         application/json:
           schema:
@@ -5239,6 +5244,7 @@ components:
                 - SLOT_FULL
                 - NO_DELIVERY
                 - WAY_CHANGED
+                - PRICE_CHANGED
                 - TOO_MANY_REQUESTS
                 - INTERNAL
             message:

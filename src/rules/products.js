@@ -13,6 +13,11 @@ export const CATEGORIES = Object.freeze([
 ]);
 export const MAX_STOCK = 100_000;
 
+/** The label needs the food, and a recipe needs the size of the pack. One without the other helps nobody. */
+export const hasFoodAndPack = ({ food = null, packAmount = null }) =>
+  food === null ? packAmount === null : packAmount > 0;
+export const FOOD_AND_PACK = 'Choose the food and how much is in one pack';
+
 // These decide what the customer gets for the money and what the label says, so staff must look again.
 const NEEDS_NEW_APPROVAL = ['name', 'unit', 'farmCents', 'bulk', 'food', 'packAmount'];
 

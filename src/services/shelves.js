@@ -1,4 +1,5 @@
 import { conflict, notFound } from '../errors.js';
+import { ON_THE_MOVE } from '../rules/order-states.js';
 import { MAX_STOCK } from '../rules/products.js';
 import { isDuplicate } from '../store/types.js';
 import { contains, findPage } from './lists.js';
@@ -6,7 +7,7 @@ import { contains, findPage } from './lists.js';
 const LOW = Object.freeze({ $expr: { $lte: ['$quantity', '$lowStockAt'] } });
 const STATES = Object.freeze({ low: LOW, empty: { quantity: 0 } });
 /** Goods that are on their way to a shelf. What a customer waits for is not among them. */
-const COMING = Object.freeze({ status: { $in: ['planned', 'on-the-way'] }, order: null });
+const COMING = Object.freeze({ status: { $in: ON_THE_MOVE }, order: null });
 
 /**
  * What lies in which warehouse. `take` and `put` are the only two ways to change it,
@@ -38,7 +39,9 @@ export function createShelfService({ store, clock }) {
 
   async function put(tx, warehouseId, { productId, quantity }) {
     const shelf = await tx.shelves.update({ productId, warehouseId }, { $inc: { quantity } });
-    await tx.products.update({ _id: productId }, { $inc: { stock: quantity } });
+    const product = await tx.products.update({ _id: productId }, { $inc: { stock: quantity } });
+    // A bug, not a mistake of a person. Loud is better than goods that disappear.
+    if (!shelf || !product) throw new Error(`No shelf for product ${productId} in ${warehouseId}`);
     return shelf;
   }
 

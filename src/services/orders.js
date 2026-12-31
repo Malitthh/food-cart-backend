@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { conflict, notFound } from '../errors.js';
+import { AppError, conflict, notFound } from '../errors.js';
 import { newCode } from '../rules/codes.js';
 import { addDays, dayOf } from '../rules/days.js';
 import { DELIVERY, freeFrom, totalsFor } from '../rules/money.js';
@@ -50,6 +50,11 @@ export function createOrderService({ store, shelves, transfers, memberships, del
     throw conflict('This order was already sent with a different basket, address or delivery.');
   }
 
+  function checkTotal({ totalCents }, expectedCents = totalCents) {
+    if (totalCents === expectedCents) return;
+    throw new AppError('PRICE_CHANGED', 'A price changed a moment ago. Look at the new total first.');
+  }
+
   /** A business gets its invoice from the order, so its name and number must be known before. */
   function checkBuyer(user) {
     if (user.role === 'restaurant' && !user.business) throw conflict('Fill in your business details first.');
@@ -82,11 +87,13 @@ export function createOrderService({ store, shelves, transfers, memberships, del
       return await store.transaction(async (tx) => {
         const repeated = await tx.orders.findOne(earlier);
         if (repeated) return { order: sameRequest(repeated, requestHash), created: false };
+        const plus = await memberships.pay(tx, user, now);
+        const fees = { km, transferKm: way.transferKm, plus: plus.counts, plusCents: plus.dueCents };
+        const totals = totalsFor(goods.goodsCents, fees);
+        checkTotal(totals, request.expectedCents);
         await takeGoods(tx, basket, way, parts);
         await countSold(tx, items);
         await delivery.take(tx, warehouseId, time, places);
-        const plus = await memberships.pay(tx, user);
-        const fees = { km, transferKm: way.transferKm, plus: plus.counts, plusCents: plus.dueCents };
         const order = await tx.orders.insert({
           number: newCode('FC'),
           customer: { id: user._id, name: user.name, email: user.email },
@@ -101,7 +108,7 @@ export function createOrderService({ store, shelves, transfers, memberships, del
           arrived: way.from === null,
           places,
           ...goods,
-          ...totalsFor(goods.goodsCents, fees),
+          ...totals,
           address,
           delivery: time,
           status: 'pending',
@@ -182,12 +189,12 @@ export function createOrderService({ store, shelves, transfers, memberships, del
       const basket = await readBasket({ store, shelves }, items, home);
       const { lines, goodsCents } = basket.linesFor(buyer);
       const plus = plusOf(buyer, clock());
-      const problems = basket.problems();
+      const problems = basket.problems(buyer);
       const fees = { plus: plus.counts, plusCents: plus.dueCents };
       const describe = async (way) => ({
         ...way,
         ...totalsFor(goodsCents, { km: way.km, transferKm: way.transferKm, ...fees }),
-        days: await delivery.list(way),
+        days: await delivery.list(way, placesFor(items)),
       });
       return {
         items: lines,
@@ -212,6 +219,7 @@ export function createOrderService({ store, shelves, transfers, memberships, del
         const order = await get(tx, { _id: id, 'customer.id': user._id });
         if (order.status !== 'pending')
           throw conflict('This order can no longer be cancelled. Please call us.');
+        await memberships.refuseUsed(tx, order);
         return cancel(tx, order, user);
       }),
 

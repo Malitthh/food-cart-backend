@@ -1,6 +1,7 @@
 import { conflict, invalidField, notFound } from '../errors.js';
 import { bulkOffer, shopPrice } from '../rules/prices.js';
-import { statusAfterEdit } from '../rules/products.js';
+import { ON_THE_MOVE, OPEN_STATES } from '../rules/order-states.js';
+import { FOOD_AND_PACK, hasFoodAndPack, statusAfterEdit } from '../rules/products.js';
 import { contains, findPage } from './lists.js';
 
 const SORTS = Object.freeze({
@@ -45,18 +46,34 @@ export function createProductService({ store, shelves, clock }) {
   const search = (q) => (q ? { name: contains(q) } : {});
   const inStatus = (status) => (status ? { status } : {});
 
-  /** `here` is the stock of the warehouse that serves this customer. */
-  async function withHere(products, warehouseId) {
-    if (!warehouseId) return products;
-    const stockOf = await shelves.read(products.map(({ _id }) => _id));
-    return products.map((product) => ({ ...product, here: stockOf(warehouseId, product._id) }));
+  const openIds = async () => (await store.warehouses.find({ active: true })).map(({ _id }) => _id);
+
+  /**
+   * What the shop may promise: only the goods in open warehouses.
+   * `here` is the part that lies in the warehouse which serves this customer.
+   */
+  async function withStock(products, warehouseId) {
+    const [open, stockOf] = [await openIds(), await shelves.read(products.map(({ _id }) => _id))];
+    return products.map((product) => ({
+      ...product,
+      stock: open.reduce((sum, id) => sum + stockOf(id, product._id), 0),
+      ...(warehouseId && { here: stockOf(warehouseId, product._id) }),
+    }));
   }
 
   /** A filter for what can be bought. With a warehouse it means: what can be bought there. */
   async function inStockAt(warehouseId) {
-    if (!warehouseId) return { stock: { $gt: 0 } };
-    const full = await store.shelves.find({ warehouseId, quantity: { $gt: 0 } });
+    const places = warehouseId ? [warehouseId] : await openIds();
+    const full = await store.shelves.find({ warehouseId: { $in: places }, quantity: { $gt: 0 } });
     return { _id: { $in: full.map(({ productId }) => productId) } };
+  }
+
+  async function refuseInUse(tx, id) {
+    const name = { 'items.productId': id };
+    const used =
+      (await tx.orders.findOne({ ...name, status: { $in: OPEN_STATES } })) ??
+      (await tx.transfers.findOne({ ...name, status: { $in: ON_THE_MOVE } }));
+    if (used) throw conflict(`${used.number} still needs this product. Delete it later.`);
   }
 
   /** Changes the status only if it is still one of `from`; otherwise says why not. */
@@ -77,23 +94,23 @@ export function createProductService({ store, shelves, clock }) {
         ...(inStock && (await inStockAt(at))),
       };
       const found = await list(filter, { page, pageSize, sort: SORTS[sort] });
-      return { ...found, rows: await withHere(found.rows, at) };
+      return { ...found, rows: await withStock(found.rows, at) };
     },
 
     async getFromShop(id, at) {
       const product = await store.products.findOne({ _id: id, status: 'approved' });
       if (!product) throw notFound('The product');
-      return (await withHere([await withFarm(product)], at))[0];
+      return (await withStock([await withFarm(product)], at))[0];
     },
 
     /** What the shop sells of each food, for the menus. @returns {Promise<Map<string, any[]>>} */
     async listByFood(foods, at) {
       const found = await store.products.find({ status: 'approved', food: { $in: [...new Set(foods)] } });
-      return Map.groupBy(await withHere(await withFarms(found), at), ({ food }) => food);
+      return Map.groupBy(await withStock(await withFarms(found), at), ({ food }) => food);
     },
 
     getManyFromShop: async (ids) =>
-      withFarms(await store.products.find({ _id: { $in: ids }, status: 'approved' })),
+      withStock(await withFarms(await store.products.find({ _id: { $in: ids }, status: 'approved' }))),
 
     listOwn: (user, { q, status, ...paging }) =>
       list({ farmId: user._id, ...search(q), ...inStatus(status) }, paging),
@@ -123,6 +140,7 @@ export function createProductService({ store, shelves, clock }) {
     async edit(user, id, changes) {
       const product = await store.products.findOne({ _id: id, farmId: user._id });
       if (!product) throw notFound('The product');
+      if (!hasFoodAndPack({ ...product, ...changes })) throw invalidField('packAmount', FOOD_AND_PACK);
       const farmCents = changes.farmCents ?? product.farmCents;
       // The old bulk offer must still be cheaper than a new normal price.
       withPrices({ bulk: product.bulk, ...changes }, farmCents);
@@ -140,13 +158,18 @@ export function createProductService({ store, shelves, clock }) {
       return withFarm(edited);
     },
 
-    async remove(user, id) {
-      const own = { _id: id, farmId: user._id };
-      const mayGo = { ...own, stock: 0, status: { $in: ['draft', 'rejected'] } };
-      if (await store.products.remove(mayGo)) return;
-      if (!(await store.products.findOne(own))) throw notFound('The product');
-      throw conflict('A product that is for sale, or still in a warehouse, cannot be deleted.');
-    },
+    /** Nothing may need it any more: a cancelled order or a truck would bring goods back to no shelf. */
+    remove: (user, id) =>
+      store.transaction(async (tx) => {
+        const own = { _id: id, farmId: user._id };
+        const mayGo = { ...own, stock: 0, status: { $in: ['draft', 'rejected'] } };
+        if (!(await tx.products.remove(mayGo))) {
+          if (!(await tx.products.findOne(own))) throw notFound('The product');
+          throw conflict('A product that is for sale, or still in a warehouse, cannot be deleted.');
+        }
+        await refuseInUse(tx, id);
+        for (const { _id } of await tx.shelves.find({ productId: id })) await tx.shelves.remove({ _id });
+      }),
 
     async getAny(id) {
       const product = await store.products.findOne({ _id: id });

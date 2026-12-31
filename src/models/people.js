@@ -21,6 +21,8 @@ const user = new Schema(
     favourites: [Id],
     // Part of every session. Raising it ends all sessions of this account.
     sessionVersion: amount,
+    // Raised by steps that must not happen twice at once for one person. Two of them write it, so they clash.
+    turns: { ...amount, default: 0 },
     createdAt: { type: Date, required: true },
   },
   options,

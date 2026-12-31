@@ -53,11 +53,12 @@ export async function readBasket({ store, shelves }, items, home) {
   /** The most that one warehouse has. Goods from three buildings never become one order. */
   const most = (productId) =>
     products.has(productId) ? Math.max(0, ...warehouses.map(({ id }) => stockOf(id, productId))) : 0;
-  const problem = (productId) => ({
+  /** Ends at what this buyer may order, like the stock in the shop. */
+  const problem = (productId, buyer) => ({
     productId,
     name: nameOf(productId),
     code: products.has(productId) ? 'OUT_OF_STOCK' : 'NOT_FOR_SALE',
-    available: most(productId),
+    available: Math.min(most(productId), maxPerLine(buyer)),
   });
 
   return {
@@ -76,14 +77,14 @@ export async function readBasket({ store, shelves }, items, home) {
         return { productId, name: nameOf(productId), wanted, here: wanted - quantity };
       }),
     /** What nobody can bring. */
-    problems() {
+    problems(buyer) {
       const gone = items.filter(({ productId }) => !products.has(productId));
       const short = home
         ? found.ways.length === 0 && found.nearest
           ? found.missing
           : []
         : known.filter(({ productId, quantity }) => most(productId) < quantity);
-      return [...gone, ...short].map(({ productId }) => problem(productId));
+      return [...gone, ...short].map(({ productId }) => problem(productId, buyer));
     },
     /** The way the customer chose, or the normal one. Refuses what is not possible at this moment. */
     choose(wanted) {

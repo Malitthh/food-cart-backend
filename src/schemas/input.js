@@ -5,7 +5,7 @@ import { WINDOWS } from '../rules/delivery.js';
 import { SOLD_FOODS } from '../rules/foods.js';
 import { ORDER_STATES, RUN_STATES, STAFF_STEPS, TRANSFER_STATES } from '../rules/order-states.js';
 import { PASSWORD_LENGTH } from '../rules/passwords.js';
-import { CATEGORIES, MAX_STOCK, PRODUCT_STATES } from '../rules/products.js';
+import { CATEGORIES, FOOD_AND_PACK, MAX_STOCK, PRODUCT_STATES, hasFoodAndPack } from '../rules/products.js';
 import { MAX_ITEMS, VEHICLE_TYPES } from '../rules/space.js';
 import { WAY_KINDS } from '../rules/ways.js';
 import { day, id, onlyTrue, paging, reason, search, text } from './common.js';
@@ -97,10 +97,6 @@ const productFields = {
   food: z.enum(SOLD_FOODS).nullable(),
   packAmount: z.int().min(1).max(50_000).nullable(),
 };
-/** The label needs the food, and a recipe needs the size of the pack. One without the other helps nobody. */
-const bothOrNone = ({ food, packAmount }) =>
-  (food ?? null) === null ? (packAmount ?? null) === null : packAmount > 0;
-const FOOD_AND_PACK = { path: ['packAmount'], message: 'Choose the food and how much is in one pack' };
 export const newProduct = z
   .strictObject({
     ...productFields,
@@ -109,12 +105,12 @@ export const newProduct = z
     food: productFields.food.default(null),
     packAmount: productFields.packAmount.default(null),
   })
-  .refine(bothOrNone, FOOD_AND_PACK);
+  .refine(hasFoodAndPack, { path: ['packAmount'], message: FOOD_AND_PACK });
+/** Whether the food still fits the pack depends on what is saved, so the service looks at both together. */
 export const productChange = z
   .strictObject(productFields)
   .partial()
-  .refine(atLeastOneField, NOTHING_TO_CHANGE)
-  .refine(bothOrNone, FOOD_AND_PACK);
+  .refine(atLeastOneField, NOTHING_TO_CHANGE);
 export const stockChange = z.strictObject({
   warehouseId: id,
   change: z
@@ -186,6 +182,8 @@ export const newOrder = z.strictObject({
     .default(null),
   reference: text(0, 40).default(''),
   meals: orderMeals,
+  // The total that the customer saw. A price that changed meanwhile is asked again, never just charged.
+  expectedCents: z.int().min(0).optional(),
 });
 export const idempotencyKey = z.string().regex(/^[\w-]{8,100}$/);
 export const pageQuery = z.strictObject(paging());

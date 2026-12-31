@@ -32,11 +32,12 @@ export function duplicateKeyError(fields) {
   return Object.assign(new Error(`Duplicate value for ${fields.join(', ')}`), { code: DUPLICATE_KEY });
 }
 
-/** The row that two admins compete for. Safe to run at every start. @param {Store} store */
+/** The rows that people compete for when one must stay: an admin, a warehouse. @param {Store} store */
 export async function prepareStore(store) {
-  const _id = 'admins';
-  if (await store.counters.findOne({ _id })) return;
-  await store.counters.insert({ _id, value: 0 }).catch((error) => {
-    if (!isDuplicate(error)) throw error;
-  });
+  for (const _id of ['admins', 'warehouses']) {
+    if (await store.counters.findOne({ _id })) continue;
+    await store.counters.insert({ _id, value: 0 }).catch((error) => {
+      if (!isDuplicate(error)) throw error;
+    });
+  }
 }

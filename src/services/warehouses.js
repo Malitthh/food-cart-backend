@@ -1,12 +1,11 @@
 import { conflict, invalidField, notFound } from '../errors.js';
+import { ON_THE_MOVE, OPEN_STATES } from '../rules/order-states.js';
 import { LONGEST_KM, nearestFirst } from '../rules/route.js';
 import { isDuplicate } from '../store/types.js';
 import { locate } from './locate.js';
 
 const FIELDS = Object.freeze({ name: 'town', postalCode: 'postalCode', pin: 'pin' });
 const HOME = Object.freeze({ name: 'city', postalCode: 'postalCode', pin: 'pin' });
-const ON_THE_MOVE = Object.freeze({ $in: ['planned', 'on-the-way'] });
-const TO_PACK = Object.freeze({ $in: ['pending', 'processing'] });
 
 /** What other rows keep of a warehouse. */
 export const toPlace = ({ _id, id = _id, name, town }) => ({ id: String(id), name, town });
@@ -30,14 +29,21 @@ export function createWarehouseService({ store, shelves }) {
     }
   }
 
+  async function refuseLast(tx, id) {
+    // Like the last admin in users.js: one shared row, so two people closing the last two clash.
+    await tx.counters.update({ _id: 'warehouses' }, { $inc: { value: 1 } });
+    const others = await tx.warehouses.count({ active: true, _id: { $ne: id } });
+    if (others === 0) throw invalidField('active', 'This is the last open warehouse');
+  }
+
   async function watch(warehouse) {
     const { _id: warehouseId } = warehouse;
     const [rows, low, orders, coming, leaving] = await Promise.all([
       store.shelves.find({ warehouseId }),
       shelves.countLow({ warehouseId }),
-      store.orders.count({ 'warehouse.id': warehouseId, status: TO_PACK }),
-      store.transfers.count({ 'to.id': warehouseId, status: ON_THE_MOVE }),
-      store.transfers.count({ 'from.id': warehouseId, status: ON_THE_MOVE }),
+      store.orders.count({ 'warehouse.id': warehouseId, status: { $in: OPEN_STATES } }),
+      store.transfers.count({ 'to.id': warehouseId, status: { $in: ON_THE_MOVE } }),
+      store.transfers.count({ 'from.id': warehouseId, status: { $in: ON_THE_MOVE } }),
     ]);
     return {
       ...warehouse,
@@ -74,13 +80,12 @@ export function createWarehouseService({ store, shelves }) {
 
     async edit(id, changes) {
       await get(id);
-      if (
-        changes.active === false &&
-        (await store.warehouses.count({ active: true, _id: { $ne: id } })) === 0
-      ) {
-        throw invalidField('active', 'This is the last open warehouse');
-      }
-      return refuseSameName(() => store.warehouses.update({ _id: id }, { $set: changes }));
+      return refuseSameName(() =>
+        store.transaction(async (tx) => {
+          if (changes.active === false) await refuseLast(tx, id);
+          return tx.warehouses.update({ _id: id }, { $set: changes });
+        }),
+      );
     },
   };
 }

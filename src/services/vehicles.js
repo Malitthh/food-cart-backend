@@ -43,11 +43,11 @@ export function createVehicleService({ store, warehouses }) {
     },
 
     async edit(id, changes) {
-      if (changes.warehouseId) {
-        await warehouses.get(changes.warehouseId);
-        await refusePlanned(id);
-      }
-      const mustRest = changes.status || changes.warehouseId;
+      if (changes.warehouseId) await warehouses.get(changes.warehouseId);
+      // A run was planned for the room of this vehicle and for the building where it stands.
+      const breaksPlans = changes.warehouseId || changes.type;
+      if (breaksPlans) await refusePlanned(id);
+      const mustRest = changes.status || breaksPlans;
       const filter = { _id: id, ...(mustRest && NOT_ON_DELIVERY) };
       const vehicle = await refuseSamePlate(() => store.vehicles.update(filter, { $set: changes }));
       return vehicle ? withWarehouse(vehicle) : explainMiss(id);

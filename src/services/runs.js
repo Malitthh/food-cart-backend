@@ -154,6 +154,8 @@ export function createRunService({ store, orders: orderService, payouts, clock }
       store.transaction(async (tx) => {
         const run = await get(tx, user, id);
         if (run.day > dayOf(clock())) throw conflict('This run is for another day.');
+        // Two starts at once would each find no other run. Both write the driver, so the second one looks again.
+        await tx.users.update({ _id: user._id }, { $inc: { turns: 1 } });
         if (await tx.runs.findOne({ 'driver.id': user._id, status: 'driving' })) {
           throw conflict('Finish the run you are driving first.');
         }

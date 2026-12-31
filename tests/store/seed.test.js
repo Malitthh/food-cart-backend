@@ -14,7 +14,8 @@ beforeAll(async () => {
   store = await openStore();
   await seedDemo({ store, passwords: cheapPasswords, now });
   orders = await store.orders.find({}, { sort: { createdAt: 1 } });
-});
+  // Four weeks of business are thousands of small steps. A real MongoDB on a busy build server needs its time.
+}, 120_000);
 afterAll(() => store.close());
 
 describe('R7 the demo data tells a true story', () => {
