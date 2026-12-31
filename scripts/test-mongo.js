@@ -3,7 +3,9 @@ import { once } from 'node:events';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 // The same API tests as `npm test`, now against a real MongoDB with real transactions.
-const server = await MongoMemoryReplSet.create({ replSet: { count: 1 } }).catch((error) => error);
+// The tests live in May 2026. MongoDB would delete their sessions as expired, so its cleanup is off.
+const args = ['--setParameter', 'ttlMonitorEnabled=false'];
+const server = await MongoMemoryReplSet.create({ replSet: { count: 1, args } }).catch((error) => error);
 
 if (server instanceof Error) {
   const message = `

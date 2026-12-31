@@ -48,7 +48,7 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-About a thousand tests pass in one to two minutes.
+About a thousand tests pass in less than a minute.
 
 ## Demo accounts
 

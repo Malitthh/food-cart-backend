@@ -76,6 +76,7 @@ describe('R5 a run', () => {
     await driver.post(`/driver/runs/${run.id}/start`);
     const tap = () => driver.post(`/driver/runs/${run.id}/stops`, { stop: 0 });
     expect((await Promise.all([tap(), tap()])).map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect((await tap()).status).toBe(409);
   });
 });
 

@@ -173,9 +173,11 @@ export function createRunService({ store, orders: orderService, payouts, clock }
         if (run.status !== 'driving') throw conflict(`This run is ${run.status}.`);
         const stop = run.stops[index];
         if (!stop) throw invalidField('stop', 'This run has no such stop');
-        const key = `stops.${index}.doneAt`;
-        const changed = await tx.runs.update({ _id: run._id, [key]: null }, { $set: { [key]: clock() } });
-        if (!changed) throw conflict('This stop is already done.');
+        // Not in the filter: MongoDB finds null under `stops.0.doneAt` also when that stop is done. Of two taps
+        // at once, one clashes in the transaction, runs again, and then ends here.
+        if (stop.doneAt) throw conflict('This stop is already done.');
+        const done = { $set: { [`stops.${index}.doneAt`]: clock() } };
+        const changed = await tx.runs.update({ _id: run._id }, done);
         await (stop.kind === 'warehouse' ? loaded : delivered)(tx, stop, user);
         if (changed.stops.some(({ doneAt }) => !doneAt)) return changed;
         await tx.vehicles.update({ _id: run.vehicle.id }, { $set: { status: 'free' } });
