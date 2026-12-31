@@ -63,7 +63,7 @@ describe('R14 from a menu to the basket', () => {
     const lines = items.map(({ product, quantity }) => [product, quantity]);
     const { status, data } = await world.buy(customer, lines, { meals: [DISH] });
     expect(status).toBe(201);
-    expect(data.meals).toMatchObject([{ ...DISH, name: 'Baked salmon with potatoes and broccoli' }]);
+    expect(data.meals).toMatchObject([{ ...DISH, name: 'Baked salmon with sweet potato and broccoli' }]);
   });
 
   it.each([
