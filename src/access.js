@@ -13,7 +13,7 @@ export const ACCESS = Object.freeze({
   'plus:own': ['customer'],
   'business:own': ['restaurant'],
   'farm:own': ['farmer'],
-  'terms:read': ['farmer', 'admin'],
+  'terms:read': ['farmer', 'employee', 'admin'],
   'product:own': ['farmer'],
   'run:drive': ['driver'],
   'product:review': STAFF,

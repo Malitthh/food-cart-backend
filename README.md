@@ -76,7 +76,7 @@ Everybody can browse the shop, price a basket, sign up and sign in. The rest nee
 | Pipcart Plus                           | `plus:own`         | yes      |            |        |        |          |       |
 | Business details, for bulk prices      | `business:own`     |          | yes        |        |        |          |       |
 | Own farm page, photos and money earned | `farm:own`         |          |            | yes    |        |          |       |
-| What stays with Pipcart, and the bonus | `terms:read`       |          |            | yes    |        |          | yes   |
+| What stays with Pipcart, and the bonus | `terms:read`       |          |            | yes    |        | yes      | yes   |
 | Own products, stock and deliveries     | `product:own`      |          |            | yes    |        |          |       |
 | Drive the own runs                     | `run:drive`        |          |            |        | yes    |          |       |
 | Approve products and photos            | `product:review`   |          |            |        |        | yes      | yes   |
