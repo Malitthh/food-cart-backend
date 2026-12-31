@@ -18,10 +18,9 @@ const LIMITS = ['type', 'enum', 'const', 'required', 'minimum', 'maximum', ...LE
 
 /** Only what a caller must know: names, types and limits, in a fixed form. */
 function essence(schema) {
-  const own = LIMITS.filter((key) => schema[key] !== undefined).map((key) => [
-    key,
-    key === 'required' ? [...schema.required].sort() : schema[key],
-  ]);
+  // The order of a list such as `required` or `enum` says nothing, so it may differ.
+  const inOrder = (value) => (Array.isArray(value) ? [...value].sort() : value);
+  const own = LIMITS.filter((key) => schema[key] !== undefined).map((key) => [key, inOrder(schema[key])]);
   const properties = Object.entries(schema.properties ?? {}).map(([key, value]) => [key, essence(value)]);
   return {
     ...Object.fromEntries(own),
