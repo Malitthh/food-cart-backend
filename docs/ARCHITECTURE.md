@@ -41,6 +41,17 @@ The order matters. A person without the right gets 403 before we look at the inp
 
 The browser sends ids, quantities, an address, a delivery time and the chosen way. Prices, distances and totals never come from it. It may send the total that the customer saw (`expectedCents`): if that is no longer right, the API asks again instead of charging more. Step 1 is first on purpose: a repeated order gets its answer, even when its delivery time has closed since.
 
+## A photo, step by step
+
+1. The guards look at the session and the role. Only then the body is read, at most 8 MB, and only at this one address. Everywhere else 20 kB stay the limit.
+2. At most 60 photos an hour and 3 at once for one farmer. Two pictures are unpacked at the same time, the others wait.
+3. The head of the file says what it is. Its name and type are not believed. JPEG, PNG and WebP go on. SVG, GIF, moving pictures and more than 50 million pixels do not.
+4. [sharp](https://sharp.pixelplumbing.com) turns the picture upright, makes it at most 1600 pixels long, and gives back the plain colours. The place, the camera and everything else in the file end here.
+5. From these colours we write a new WebP, with less quality until it fits into 400 kB. The sent file is never saved.
+6. The photo waits as a `draft`, like a product. An employee says yes, or no with a reason.
+
+`GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for staff. Everybody else gets the same 404 as for an id that never existed.
+
 ## Decisions, and what they cost
 
 **Two stores.** A demo must start on any computer, also where MongoDB cannot be installed or is blocked. The in-process store runs the same MongoDB queries with the library [mingo](https://github.com/kofrasa/mingo) and checks data with the same Mongoose models. The cost: it lets writers wait in line, while MongoDB lets them clash and try again. Only the real one can prove that part, so GitHub runs the API tests on both.
@@ -52,6 +63,10 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 **Limits are counted inside one program.** Two servers would each allow ten wrong logins. Before you run more than one, give `express-rate-limit` a shared store.
 
 **The rating is stored with the product.** Each product keeps the sum and the number of its stars, so a list of 24 products needs no extra search. The cost: a changed review must correct the sum in the same transaction.
+
+**Photos lie in the database.** A backup has everything, both stores work the same, and deleting a farm photo is one transaction. The bytes have a collection of their own, so a list can never load them. The cost: the database does the work of a file server. With thousands of farms, move `photoFiles` to a file store.
+
+**A photo stays in one browser, not in a shared cache.** The bytes behind an id never change, so a browser may keep them for a week. A copy between us and the reader would live on after the farmer deletes the photo. The cost: each new visitor asks this API.
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 

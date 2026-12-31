@@ -8,6 +8,8 @@ All products, prices, people and farms of the demo are made up. These three thin
 | `nutrition.json` | Energy and nutrients of each food, for 100 g                                    | [USDA FoodData Central](https://fdc.nal.usda.gov), SR Legacy                                                                                                                                                                                      | Public domain                                                                                   |
 | `eating-out.js`  | What a similar dish costs in a restaurant                                       | [Time Out Sydney](https://www.timeout.com/sydney/news/revealed-the-average-sydney-prices-of-classic-dishes-right-now-110826) and [Aussie Today](https://aussie.today/posts/australian-brunch-culture-from-smashed-avo-to-chia-pudding-explained/) | Single prices, quoted with their source                                                         |
 
+The photos of the demo farms have their own list of sources, `src/demo-data/photos/captions.json`.
+
 `npm run nutrition` reads the nutrition values again from the USDA file. A value that USDA does not have stays empty: we never guess one.
 
 The values are for raw foods and are rounded. They help to compare dishes, and they are not medical advice.
