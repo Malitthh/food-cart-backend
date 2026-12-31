@@ -9,6 +9,9 @@ export const DEFAULT_REPORT_DAYS = 30;
 /** Six weeks: the most that a page with one month has to show. */
 export const MAX_CALENDAR_DAYS = 42;
 
+/** How far ahead a farmer may announce goods. Nobody knows a harvest better than that. */
+export const MAX_DAYS_AHEAD = 60;
+
 /** The calendar day in the shop, as YYYY-MM-DD. @param {Date} moment */
 export function dayOf(moment) {
   return new Date(moment.getTime() + OFFSET_MS).toISOString().slice(0, 10);

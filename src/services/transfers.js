@@ -1,6 +1,6 @@
 import { conflict, invalidField, notFound } from '../errors.js';
 import { newCode } from '../rules/codes.js';
-import { addDays, dayOf } from '../rules/days.js';
+import { MAX_DAYS_AHEAD, addDays, dayOf } from '../rules/days.js';
 import { roadKm } from '../rules/route.js';
 import { nightsFor } from '../rules/ways.js';
 import { findPage } from './lists.js';
@@ -98,7 +98,10 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
     async announce(user, { warehouseId, day, items }) {
       const farm = await store.farms.findOne({ _id: user._id });
       if (!farm) throw conflict('Tell us about your farm first.');
-      if (day < dayOf(clock())) throw invalidField('day', 'Choose today or a later day');
+      const today = dayOf(clock());
+      if (day < today || day > addDays(today, MAX_DAYS_AHEAD)) {
+        throw invalidField('day', `Choose today or a day in the next ${MAX_DAYS_AHEAD} days`);
+      }
       const warehouse = await warehouses.get(warehouseId);
       if (!warehouse.active) throw conflict('This warehouse is closed. Choose another one.');
       const lines = await describe(items, { farmId: user._id });

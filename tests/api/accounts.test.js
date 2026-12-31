@@ -75,9 +75,9 @@ describe('R4 sign-up', () => {
   it('explains every wrong field in plain words', async () => {
     const { error } = await world.guest().post('/auth/signup', { name: 'Al', email: 'nobody', password: 5 });
     expect(error.fields).toEqual({
-      name: 'Use at least 3 characters',
+      name: 'Use 3 to 60 characters',
       email: 'Enter a valid email address',
-      password: 'Must be of the type string',
+      password: 'This must be text',
     });
   });
 });

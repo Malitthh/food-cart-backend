@@ -66,8 +66,8 @@ describe('R8 docs/openapi.yaml', () => {
     const query = parameters.filter((parameter) => parameter.in === 'query');
     const queryInCode = route.query ? inCode(route.query).properties : {};
     expect(query.map(({ name }) => name).sort()).toEqual(Object.keys(queryInCode).sort());
-    // Page numbers are text in an address and numbers in the description, so only their names are compared.
-    for (const { name, schema } of query.filter(({ name: key }) => !key.startsWith('page'))) {
+    // Numbers are text in an address and numbers in the description. boundaries.test.js compares their limits.
+    for (const { name, schema } of query.filter(({ schema: own }) => own.type !== 'integer')) {
       expect({ [name]: essence(schema) }).toEqual({ [name]: queryInCode[name] });
     }
   });

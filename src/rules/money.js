@@ -14,6 +14,10 @@ export const TRANSFER = Object.freeze({ startCents: 2_00, kmCents: 2 });
 /** Farmers who sell a lot get a part of our share back with their payout. */
 export const BONUS = Object.freeze({ percent: 5, aboveCents: 1_000_00 });
 
+// Far above the dearest basket, and above what a farm can earn between two payouts. Beyond it is a mistake.
+export const MAX_ORDER_CENTS = 10_000_000_00;
+export const MAX_PAYOUT_CENTS = 100_000_000_00;
+
 export const freeFrom = (plus) => (plus ? PLUS.freeFromCents : DELIVERY.freeFromCents);
 
 /** @param {number} goodsCents @param {{ km: number, plus?: boolean }} way */

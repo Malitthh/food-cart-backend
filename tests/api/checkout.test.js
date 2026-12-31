@@ -211,7 +211,7 @@ describe('R2 what the customer pays', () => {
 
   it('refuses an empty basket', async () => {
     const { error } = await world.buy(await world.as('customer'), []);
-    expect(error.fields).toEqual({ items: 'Add at least 1' });
+    expect(error.fields).toEqual({ items: 'Choose 1 to 50' });
   });
 
   it('refuses the same product in two lines', async () => {
