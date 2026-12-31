@@ -118,7 +118,7 @@ export const recipe = form({ pattern: /^[a-z-]{3,40}$/ }, 'This is not a recipe'
   good: ['abc', 'a'.repeat(40)],
   bad: ['', 'ab', 'a'.repeat(41), 'Pancakes', 'pan cakes'],
 });
-/** Any real day. Which of them somebody may choose is a rule of its own, see boundary-rules.test.js. */
+/** Any real day. Which of them somebody may choose is a rule of its own, see services/limits.test.js. */
 export const day = form({ pattern: true }, 'Use a real date like 2026-01-31', {
   good: ['2026-05-01', '2028-02-29', '2026-12-31'],
   bad: [

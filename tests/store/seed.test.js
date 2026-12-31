@@ -7,7 +7,7 @@ import { goodsOf, totalsFor } from '../../src/rules/money.js';
 import { PLACES_PER_WINDOW, itemsIn } from '../../src/rules/space.js';
 import { nightsFor } from '../../src/rules/ways.js';
 import { createServices } from '../../src/services/index.js';
-import { cheapPasswords, openStore } from '../support/world.js';
+import { cheapPasswords, openStore } from '../support/shop.js';
 
 const now = new Date('2026-05-20T04:00:00Z');
 let store;

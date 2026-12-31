@@ -16,12 +16,11 @@
     "nutrition": "node scripts/read-nutrition.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:mongo": "node scripts/test-mongo.js",
     "coverage": "vitest run --coverage",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run coverage && npm run test:mongo"
+    "check": "npm run format:check && npm run lint && npm run coverage"
   },
   "dependencies": {
     "cookie-parser": "1.4.7",

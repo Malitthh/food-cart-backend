@@ -9,7 +9,7 @@ import { LONGEST_SIDE, MAX_BYTES, MAX_PHOTOS } from '../../src/rules/photos.js';
 import { createServices } from '../../src/services/index.js';
 import { UNKNOWN_ID, farmInput } from '../support/data.js';
 import { lookInside, webp } from '../support/pictures.js';
-import { cheapPasswords, openStore } from '../support/world.js';
+import { cheapPasswords, openStore } from '../support/shop.js';
 
 /** The demo skips the cleaner for these files, so here they must look as if they came out of it. */
 async function expectClean(bytes) {

@@ -136,12 +136,12 @@ The exact stock looks harmless. But read it every evening, and you know what a s
 
 ## What checks these rules
 
-| Rule                                                               | Checked by                                                      |
-| ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| Comment length, leftovers, switched-off code                       | `npm run lint`, with our own rule in `scripts/comment-rules.js` |
-| Line and file length, unused names, no `console` in the API        | `npm run lint`                                                  |
-| Layout                                                             | `npm run format:check`                                          |
-| Documents, risks and the access table match the code               | `npm test`                                                      |
-| `docs/openapi.yaml` matches the routes, the input and every answer | `npm test`                                                      |
+| Rule                                                              | Checked by                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| Comment length, leftovers, switched-off code                      | `npm run lint`, with our own rule in `scripts/comment-rules.js` |
+| Line and file length, unused names, no `console` in the API       | `npm run lint`                                                  |
+| Layout                                                            | `npm run format:check`                                          |
+| Documents, risks and the access table match the code              | `npm test`                                                      |
+| `docs/openapi.yaml` matches the routes, the input and the answers | `npm test`                                                      |
 
 `npm run check` runs all of them, and GitHub does the same for every pull request. A rule that only lives in a document is soon forgotten.

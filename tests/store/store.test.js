@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isDuplicate, prepareStore } from '../../src/store/types.js';
-import { openStore } from '../support/world.js';
+import { openStore } from '../support/shop.js';
 
-// These promises hold for both stores. `npm run test:mongo` checks them on a real MongoDB.
+// Both stores make these promises. Here only the store in the program is checked, not a real MongoDB.
 let store;
 beforeEach(async () => {
   store = await openStore();

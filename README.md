@@ -2,7 +2,7 @@
 
 Pipcart is a marketplace for fresh food around Brisbane, Australia. Farmers publish what they grow, homes and restaurants buy it, and Pipcart stores it in warehouses near the customers and brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
-The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest warehouse has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
+The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest warehouse has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and unit tests check the rules behind the answers.
 
 The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-frontend).
 
@@ -48,7 +48,7 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-About two thousand tests pass in about a minute.
+About 1,600 tests pass in less than a minute. They are unit tests: they call our functions directly, without a server or a real MongoDB. What that leaves open is written in [the test strategy](docs/TEST-STRATEGY.md) under "What the tests do not prove".
 
 ## Demo accounts
 
@@ -90,7 +90,7 @@ Everybody can browse the shop, price a basket, sign up and sign in. The rest nee
 | Open and close warehouses              | `warehouse:manage` |          |            |        |        |          | yes   |
 | Users and roles                        | `user:manage`      |          |            |        |        |          | yes   |
 
-The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test sends every role to every protected endpoint.
+The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test asks for every role and every protected endpoint whether the permission check lets it in.
 
 ## Use it by hand first
 
@@ -151,7 +151,7 @@ src/services/        the work: checkout, shelves, transfers, runs, payouts, menu
 src/models/          how the data looks in MongoDB
 src/store/           two databases with one interface: MongoDB, and one in the program for the demo
 src/demo-data/       people, farms, products and four weeks of orders for the demo
-tests/               rules, API, store, and the repo checking itself
+tests/               unit tests: rules, limits, services, parts of HTTP, store, and the repo itself
 ```
 
 Read [the architecture](docs/ARCHITECTURE.md) for the path of one request, [the test strategy](docs/TEST-STRATEGY.md) for what we test and why, and [the code guide](docs/CODE-GUIDE.md) for the principles, with weak and better examples from this repo.
@@ -159,7 +159,7 @@ Read [the architecture](docs/ARCHITECTURE.md) for the path of one request, [the 
 ## Commands
 
 ```bash
-# everything GitHub checks: format, lint, tests with coverage, tests on MongoDB
+# everything GitHub checks: format, lint, unit tests with coverage
 npm run check
 
 # tests again after each change
@@ -169,12 +169,9 @@ npm run test:watch
 npm test -- -t "R3"
 
 # one file
-npm test -- tests/api/checkout.test.js
+npm test -- tests/services/checkout.test.js
 
-# the same API tests on a real MongoDB; the first run downloads it
-npm run test:mongo
-
-# the demo on a real MongoDB
+# the demo on a real MongoDB; the first run downloads it
 npm run demo:mongo
 
 # repair the layout of all files
@@ -215,19 +212,19 @@ With `NODE_ENV=production` the cookie works only over https.
 
 ## Your first change
 
-Question: _can a customer see the newest products first?_ Start with a test. Put this in `tests/api/products.test.js`, inside `describe('R6 finding a product', ...)`:
+Question: _can a customer see the newest products first?_ Start with a test. Put this in `tests/services/products.test.js`, inside `describe('R6 finding a product', ...)`:
 
 ```js
 it('can show the newest product first', async () => {
-  world.time.now = new Date('2026-05-01T08:00:00Z');
-  await world.sell({ name: 'Older' });
-  world.time.now = new Date('2026-05-01T09:00:00Z');
-  await world.sell({ name: 'Newer' });
-  expect(names(await shop('sort=new'))).toEqual(['Newer', 'Older']);
+  shop.time.now = new Date('2026-05-01T08:00:00Z');
+  await shop.sell({ name: 'Older' });
+  shop.time.now = new Date('2026-05-01T09:00:00Z');
+  await shop.sell({ name: 'Newer' });
+  expect(await find({ sort: 'new' })).toEqual(['Newer', 'Older']);
 });
 ```
 
-1. Run `npm test -- -t "newest product"`. It is **red**, because the API does not know `new`.
+1. Run `npm test -- -t "newest product"`. It is **red**, because the shop does not know `new`.
 2. In `src/schemas/input.js`, add `'new'` to the list of `sort` in `shopQuery`.
 3. In `src/services/products.js`, add `new: { createdAt: -1 },` to `SORTS`. Run the test again: green.
 4. Run `npm test`. One test is red now: the description of the API is old. Add `- new` to the list of `sort` in `docs/openapi.yaml`.
@@ -237,26 +234,26 @@ Red, green, then the description. That is the whole way of working here.
 
 ## Learning path
 
-| Step | Task                                                                                                 | It is good when                                                                            |
-| ---- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1    | Do "Use it by hand first" and write down each answer you did not expect                              | You can explain every status code you saw                                                  |
-| 2    | In `src/services/shelves.js`, remove `quantity: { $gte: quantity }` from `take` and run the tests    | You can say which test caught it and what a customer would have suffered. Then put it back |
-| 3    | Do "Your first change"                                                                               | `npm run check` is green                                                                   |
-| 4    | Add a role `packer` who sees accepted orders and nothing else                                        | You changed the two tables, and the access test covers your role without a new line        |
-| 5    | Add a smallest order value of $10                                                                    | You tested $9.99 and $10.00, in the quote and in the order                                 |
-| 6    | Let a customer move an order to another delivery time                                                | The old place is free again, a full time is refused, and two moves at once lose no place   |
-| 7    | Staff can approve a price they have never seen, when the farmer edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
+| Step | Task                                                                                                 | It is good when                                                                               |
+| ---- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1    | Do "Use it by hand first" and write down each answer you did not expect                              | You can explain every status code you saw                                                     |
+| 2    | In `src/services/shelves.js`, remove `quantity: { $gte: quantity }` from `take` and run the tests    | You can say which test caught it and what a customer would have suffered. Then put it back    |
+| 3    | Do "Your first change"                                                                               | `npm run check` is green                                                                      |
+| 4    | Add a role `packer` who sees accepted orders and nothing else                                        | You changed the two tables, and the access test covers your role without a new line           |
+| 5    | Add a smallest order value of $10                                                                    | You tested $9.99 and $10.00, in the quote and in the order                                    |
+| 6    | Let a customer move an order to another delivery time                                                | The old place is free again, a full time is refused, and two moves that overlap lose no place |
+| 7    | Staff can approve a price they have never seen, when the farmer edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                        |
 
 ## Problems
 
-| You see                                                             | Do this                                                                                                                                                               |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Port 5000 is in use`                                               | Another program has it; on a Mac it is often AirPlay. Use `PORT=5001 npm run demo`, or in PowerShell `$env:PORT=5001; npm run demo`                                   |
-| `NOT CHECKED: MongoDB cannot start on this computer`                | Windows Smart App Control can block the downloaded MongoDB. Leave the protection on. `npm test` and `npm run demo` work without it, and GitHub runs the MongoDB tests |
-| `MongoDB must run as a replica set`                                 | Your database is a single server. Use Atlas, or start your own with `--replSet`                                                                                       |
-| `429 Too many tries`                                                | Ten wrong passwords in 15 minutes. Wait, or start the demo again                                                                                                      |
-| `403 This website may not change data here`                         | Your front end has another address. Add it to `WEB_ORIGINS`                                                                                                           |
-| The login does not stay with `NODE_ENV=production` on your computer | The cookie needs https. Use `development` there                                                                                                                       |
+| You see                                                             | Do this                                                                                                                             |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Port 5000 is in use`                                               | Another program has it; on a Mac it is often AirPlay. Use `PORT=5001 npm run demo`, or in PowerShell `$env:PORT=5001; npm run demo` |
+| `MongoDB does not run on this computer`                             | Windows Smart App Control can block the downloaded MongoDB. Leave the protection on: `npm run demo` works without it                |
+| `MongoDB must run as a replica set`                                 | Your database is a single server. Use Atlas, or start your own with `--replSet`                                                     |
+| `429 Too many tries`                                                | Ten wrong passwords in 15 minutes. Wait, or start the demo again                                                                    |
+| `403 This website may not change data here`                         | Your front end has another address. Add it to `WEB_ORIGINS`                                                                         |
+| The login does not stay with `NODE_ENV=production` on your computer | The cookie needs https. Use `development` there                                                                                     |
 
 Something else? Please open an issue.
 

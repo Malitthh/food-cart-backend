@@ -72,7 +72,7 @@ Each change of an offer gives it a new version number, and the answer of the far
 
 ## Decisions, and what they cost
 
-**Two stores.** A demo must start on any computer, also where MongoDB cannot be installed or is blocked. The in-process store runs the same MongoDB queries with the library [mingo](https://github.com/kofrasa/mingo) and checks data with the same Mongoose models. The cost: it lets writers wait in line, while MongoDB lets them clash and try again. Only the real one can prove that part, so GitHub runs the API tests on both.
+**Two stores.** A demo must start on any computer, also where MongoDB cannot be installed or is blocked. The in-process store runs the same MongoDB queries with the library [mingo](https://github.com/kofrasa/mingo) and checks data with the same Mongoose models. The cost: it lets writers wait in line, while MongoDB lets them clash and try again. Only the real one can prove that part, and the tests of this repo do not run on it. [The test strategy](TEST-STRATEGY.md) says what that leaves open.
 
 **Transactions need a replica set.** That is more work to set up. In return, a checkout is never half done.
 
