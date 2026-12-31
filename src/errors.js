@@ -6,6 +6,7 @@ const STATUS = Object.freeze({
   NOT_FOUND: 404,
   CONFLICT: 409,
   OUT_OF_STOCK: 409,
+  SLOT_FULL: 409,
   TOO_MANY_REQUESTS: 429,
   INTERNAL: 500,
 });

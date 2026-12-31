@@ -31,7 +31,7 @@ describe('R3 every role at every protected endpoint', () => {
       const { status, error } = await people[who].send(method, path.replace(':id', UNKNOWN_ID), { body });
 
       if (who === 'guest') expect([status, error.code]).toEqual([401, 'NOT_SIGNED_IN']);
-      else if (promised[access].includes(who)) expect([200, 400, 404]).toContain(status);
+      else if (promised[access].includes(who)) expect([200, 204, 400, 404]).toContain(status);
       else expect([status, error.code]).toEqual([403, 'FORBIDDEN']);
     });
   });

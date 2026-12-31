@@ -70,10 +70,20 @@ export async function createWorld({ now, settings = {}, breakStore = (store) => 
   /** What the shop shows as left. */
   const stockOf = async ({ id }) => (await guest().get(`/products/${id}`)).data.stock;
 
+  /** The first delivery time with a free place. */
+  async function openTime() {
+    const { data: days } = await guest().get('/delivery/slots');
+    const [first] = days.flatMap(({ day, windows }) =>
+      windows.filter(({ open }) => open).map(({ window }) => ({ day, window })),
+    );
+    return first;
+  }
+
   /** @param {[{ id: string }, number][]} basket */
-  const buy = (customer, basket, { key = randomUUID(), address = addressInput() } = {}) => {
+  const buy = async (customer, basket, { key = randomUUID(), address = addressInput(), delivery } = {}) => {
     const items = basket.map(([product, quantity]) => ({ productId: product.id, quantity }));
-    return customer.post('/orders', { items, address }, { 'Idempotency-Key': key });
+    const body = { items, address, delivery: delivery ?? (await openTime()) };
+    return customer.post('/orders', body, { 'Idempotency-Key': key });
   };
 
   const addVehicle = async (changes) =>
@@ -96,5 +106,5 @@ export async function createWorld({ now, settings = {}, breakStore = (store) => 
     await store.close();
   }
 
-  return { url, app, store, log, time, guest, as, sell, stockOf, buy, addVehicle, advance, close };
+  return { url, app, store, log, time, guest, as, sell, stockOf, openTime, buy, addVehicle, advance, close };
 }

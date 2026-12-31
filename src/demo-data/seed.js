@@ -1,4 +1,5 @@
 import { addDays, dayOf, startOf } from '../rules/days.js';
+import { isOpen, slotId, startsAt, timesToChoose } from '../rules/delivery.js';
 import { totalsFor } from '../rules/money.js';
 import { PRODUCTS } from './products.js';
 
@@ -47,6 +48,17 @@ const VEHICLES = [
   { plate: 'TR-05', make: 'Yamaha', model: 'NMAX', type: 'bike', status: 'off-road' },
 ];
 
+// They fit every product, because the seed deals them out in turn.
+const OPINIONS = [
+  { stars: 5, text: 'Fresh, and well packed.' },
+  { stars: 4, text: 'Good quality. A little smaller than I expected.' },
+  { stars: 5, text: '' },
+  { stars: 5, text: 'We buy this every week.' },
+  { stars: 3, text: 'Fine, but the last one was better.' },
+  { stars: 4, text: 'Arrived in good shape, and on time.' },
+  { stars: 5, text: 'Better than from the supermarket.' },
+];
+
 const inSteps = async (list, work) => {
   const results = [];
   for (const [index, item] of list.entries()) results.push(await work(item, index));
@@ -61,7 +73,7 @@ function planOrders(now) {
     const day = addDays(today, -back);
     const count = ORDERS_PER_WEEKDAY[new Date(`${day}T00:00:00Z`).getUTCDay()];
     for (let slot = 0; slot < count; slot += 1) {
-      const createdAt = new Date(startOf(day).getTime() + (8 + slot * 2) * HOUR + slot * 7 * MINUTE);
+      const createdAt = new Date(startOf(day).getTime() + (7 + slot * 1.5) * HOUR + slot * 7 * MINUTE);
       plan.push({
         createdAt,
         status: plan.length % CANCEL_EVERY === CANCEL_EVERY - 1 ? 'cancelled' : 'delivered',
@@ -73,6 +85,18 @@ function planOrders(now) {
     plan.push({ createdAt: new Date(now.getTime() - (recent.length - index) * 50 * MINUTE), status });
   });
   return plan;
+}
+
+/** People take the first time they can get, so nearly every order arrives on its own day. */
+const firstOpen = (moment) => timesToChoose(moment).find((time) => isOpen(time, moment));
+
+/** When each step happened. An order from the past arrives inside its delivery time. */
+function stepTimes({ createdAt, status }, delivery, index) {
+  const after = (moment, minutes) => new Date(moment.getTime() + minutes * MINUTE);
+  const steps = STEPS[status];
+  if (status !== 'delivered') return steps.map((_, step) => after(createdAt, step * 15));
+  const start = startsAt(delivery);
+  return [createdAt, after(createdAt, 15), after(start, 5), after(start, 25 + (index % 5) * 15)];
 }
 
 const STEPS = Object.freeze({
@@ -105,6 +129,29 @@ function chooseLines(products, index) {
   });
 }
 
+/** One review for every second product that a customer got delivered. */
+async function seedReviews(store, orders) {
+  const received = new Map();
+  for (const order of orders.filter(({ status }) => status === 'delivered')) {
+    for (const { productId } of order.items)
+      received.set(`${order.customer.id} ${productId}`, { order, productId });
+  }
+  const chosen = [...received.values()].filter((_, index) => index % 2 === 0);
+  await inSteps(chosen, async ({ order, productId }, index) => {
+    const { stars, text } = OPINIONS[index % OPINIONS.length];
+    const [first, last] = order.customer.name.split(' ');
+    await store.reviews.insert({
+      productId,
+      customerId: order.customer.id,
+      author: `${first} ${last[0]}.`,
+      stars,
+      text,
+      at: new Date(order.history.at(-1).at.getTime() + 2 * HOUR),
+    });
+    await store.products.update({ _id: productId }, { $inc: { ratingSum: stars, ratingCount: 1 } });
+  });
+}
+
 /**
  * Fills an empty store with people, products and four weeks of orders.
  * @param {{ store: import('../store/types.js').Store, passwords: { hash: Function }, now: Date }} parts
@@ -119,6 +166,7 @@ export async function seedDemo({ store, passwords, now }) {
     return store.users.insert({
       ...person,
       address,
+      favourites: [],
       passwordHash,
       active: true,
       sessionVersion: 1,
@@ -144,6 +192,8 @@ export async function seedDemo({ store, passwords, now }) {
     rejectionReason: product.rejectionReason ?? '',
     supplierId: ['dairy-eggs', 'rice-grains'].includes(product.category) ? dairy._id : farm._id,
     sold: 0,
+    ratingSum: 0,
+    ratingCount: 0,
     createdAt,
   }));
   const products = await inSteps(drafts, (product) => store.products.insert(product));
@@ -152,6 +202,7 @@ export async function seedDemo({ store, passwords, now }) {
   const vehicles = await inSteps(VEHICLES, (vehicle) => store.vehicles.insert(vehicle));
   const busy = vehicles.filter((vehicle) => vehicle.status === 'on-delivery');
   const sold = new Map();
+  const taken = new Map();
 
   const orders = await inSteps(planOrders(now), (planned, index) => {
     const customer = customers[index % customers.length];
@@ -160,6 +211,9 @@ export async function seedDemo({ store, passwords, now }) {
       for (const { productId, quantity } of items) sold.set(productId, (sold.get(productId) ?? 0) + quantity);
     }
     const steps = STEPS[planned.status];
+    const delivery = firstOpen(planned.createdAt);
+    if (planned.status !== 'cancelled') taken.set(slotId(delivery), (taken.get(slotId(delivery)) ?? 0) + 1);
+    const times = stepTimes(planned, delivery, index);
     const vehicle = steps.includes('shipped') ? busy[index % busy.length] : null;
     return store.orders.insert({
       number: `FC-${String(index + 1).padStart(6, '0')}`,
@@ -167,12 +221,13 @@ export async function seedDemo({ store, passwords, now }) {
       items,
       ...totalsFor(items),
       address: customer.address,
+      delivery,
       status: planned.status,
       vehicle: vehicle && { id: vehicle._id, plate: vehicle.plate },
       history: steps
         .map((status, step) => ({
           status,
-          at: new Date(planned.createdAt.getTime() + step * 15 * MINUTE),
+          at: times[step],
           by: step === 0 || status === 'cancelled' ? customer : employee,
         }))
         .map(({ by, ...entry }) => ({ ...entry, by: { name: by.name, role: by.role } })),
@@ -183,5 +238,7 @@ export async function seedDemo({ store, passwords, now }) {
   });
 
   await inSteps([...sold], ([_id, count]) => store.products.update({ _id }, { $set: { sold: count } }));
+  await inSteps([...taken], ([_id, count]) => store.deliverySlots.insert({ _id, taken: count }));
+  await seedReviews(store, orders);
   await store.counters.update({ _id: 'orders' }, { $set: { value: orders.length } });
 }

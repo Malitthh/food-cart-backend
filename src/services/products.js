@@ -81,6 +81,9 @@ export function createProductService({ store, clock }) {
       return withSupplier(product);
     },
 
+    getManyFromShop: async (ids) =>
+      withSuppliers(await store.products.find({ _id: { $in: ids }, status: 'approved' })),
+
     listOwn: (user, { q, status, ...paging }) =>
       list({ supplierId: user._id, ...search(q), ...inStatus(status) }, paging),
 
@@ -89,6 +92,8 @@ export function createProductService({ store, clock }) {
         status: 'draft',
         rejectionReason: '',
         sold: 0,
+        ratingSum: 0,
+        ratingCount: 0,
         supplierId: user._id,
         createdAt: clock(),
       };

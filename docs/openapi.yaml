@@ -395,6 +395,217 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/Internal'
+  /products/{id}/reviews:
+    get:
+      summary: What customers say about a product, newest first
+      tags:
+        - Shop
+      x-permission: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Review'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Review a product that was delivered to you. Sending it again changes it
+      tags:
+        - Shop
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stars:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                text:
+                  type: string
+                  minLength: 0
+                  maxLength: 500
+              required:
+                - stars
+                - text
+              additionalProperties: false
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Review'
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /products/{id}/my-review:
+    get:
+      summary: May I review this product, and what did I write?
+      tags:
+        - Shop
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - allowed
+                      - review
+                    properties:
+                      allowed:
+                        type: boolean
+                      review:
+                        oneOf:
+                          - $ref: '#/components/schemas/Review'
+                          - type: 'null'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/favourites:
+    get:
+      summary: My favourites that are in the shop now, last added first
+      tags:
+        - Shop
+      x-permission: order:buy
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    maxItems: 100
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /me/favourites/{id}:
+    post:
+      summary: Add a product to my favourites
+      tags:
+        - Shop
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no body
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Remove a product from my favourites
+      tags:
+        - Shop
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no body
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
   /supplier/products:
     get:
       summary: The own products
@@ -873,6 +1084,33 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/Internal'
+  /delivery/slots:
+    get:
+      summary: Delivery times for today and the next four days
+      description: A window closes two hours before it starts. `open` is false when it is closed or full.
+      tags:
+        - Orders
+      x-permission: public
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    minItems: 5
+                    maxItems: 5
+                    items:
+                      $ref: '#/components/schemas/DeliveryDay'
+        '500':
+          $ref: '#/components/responses/Internal'
   /orders:
     post:
       summary: Buy the basket
@@ -939,9 +1177,27 @@ paths:
                     - city
                     - postalCode
                   additionalProperties: false
+                delivery:
+                  type: object
+                  properties:
+                    day:
+                      type: string
+                      format: date
+                    window:
+                      type: string
+                      enum:
+                        - 08-11
+                        - 11-14
+                        - 14-17
+                        - 17-20
+                  required:
+                    - day
+                    - window
+                  additionalProperties: false
               required:
                 - items
                 - address
+                - delivery
               additionalProperties: false
       responses:
         '200':
@@ -1156,6 +1412,12 @@ paths:
               - shipped
               - delivered
               - cancelled
+        - name: day
+          in: query
+          description: The delivery day
+          schema:
+            type: string
+            format: date
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1778,7 +2040,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: It clashes with the current state (CONFLICT, OUT_OF_STOCK)
+      description: It clashes with the current state (CONFLICT, OUT_OF_STOCK, SLOT_FULL)
       content:
         application/json:
           schema:
@@ -1870,6 +2132,7 @@ components:
         - image
         - status
         - supplier
+        - rating
       properties:
         id:
           type: string
@@ -1912,6 +2175,22 @@ components:
               pattern: ^[0-9a-f]{24}$
             name:
               type: string
+        rating:
+          type: object
+          additionalProperties: false
+          required:
+            - average
+            - count
+          properties:
+            average:
+              type:
+                - number
+                - 'null'
+              minimum: 1
+              maximum: 5
+            count:
+              type: integer
+              minimum: 0
       description: What everybody sees in the shop
     ProductInside:
       type: object
@@ -1931,6 +2210,7 @@ components:
         - lowStockAt
         - sold
         - rejectionReason
+        - rating
       properties:
         id:
           type: string
@@ -1983,6 +2263,22 @@ components:
           type: integer
         rejectionReason:
           type: string
+        rating:
+          type: object
+          additionalProperties: false
+          required:
+            - average
+            - count
+          properties:
+            average:
+              type:
+                - number
+                - 'null'
+              minimum: 1
+              maximum: 5
+            count:
+              type: integer
+              minimum: 0
       description: For the supplier who owns it and for staff
     OrderLine:
       type: object
@@ -2030,6 +2326,7 @@ components:
         - vehicle
         - history
         - createdAt
+        - delivery
       properties:
         id:
           type: string
@@ -2128,6 +2425,23 @@ components:
         createdAt:
           type: string
           format: date-time
+        delivery:
+          type: object
+          properties:
+            day:
+              type: string
+              format: date
+            window:
+              type: string
+              enum:
+                - 08-11
+                - 11-14
+                - 14-17
+                - 17-20
+          required:
+            - day
+            - window
+          additionalProperties: false
     Quote:
       type: object
       additionalProperties: false
@@ -2347,6 +2661,7 @@ components:
                 - NOT_FOUND
                 - CONFLICT
                 - OUT_OF_STOCK
+                - SLOT_FULL
                 - TOO_MANY_REQUESTS
                 - INTERNAL
             message:
@@ -2375,3 +2690,62 @@ components:
                     type: integer
                     minimum: 0
               description: Only with OUT_OF_STOCK
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - stars
+        - text
+        - author
+        - at
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+        author:
+          type: string
+          description: First name and one letter, such as Emma C.
+        at:
+          type: string
+          format: date-time
+    DeliveryDay:
+      type: object
+      additionalProperties: false
+      required:
+        - day
+        - windows
+      properties:
+        day:
+          type: string
+          format: date
+        windows:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - window
+              - left
+              - open
+            properties:
+              window:
+                enum:
+                  - 08-11
+                  - 11-14
+                  - 14-17
+                  - 17-20
+              left:
+                type: integer
+                minimum: 0
+                maximum: 8
+              open:
+                type: boolean

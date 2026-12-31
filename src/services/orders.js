@@ -24,7 +24,7 @@ const toLine = (product, quantity) => ({
 });
 
 /** Buying, and the life of an order. Inside a transaction every step waits for the one before: MongoDB needs that. */
-export function createOrderService({ store, clock }) {
+export function createOrderService({ store, delivery, clock }) {
   async function shopProducts(source, items) {
     const wanted = { _id: { $in: items.map((item) => item.productId) }, status: 'approved' };
     const products = await source.products.find(wanted);
@@ -62,16 +62,17 @@ export function createOrderService({ store, clock }) {
 
   function sameRequest(order, requestHash) {
     if (order.requestHash === requestHash) return order;
-    throw conflict('This order was already sent with a different basket or address.');
+    throw conflict('This order was already sent with a different basket, address or delivery time.');
   }
 
   /** @returns {Promise<{ order: any, created: boolean }>} */
-  async function checkout(user, { items, address }, idempotencyKey) {
-    const requestHash = fingerprint({ items, address });
+  async function checkout(user, { items, address, delivery: time }, idempotencyKey) {
+    const requestHash = fingerprint({ items, address, delivery: time });
     const earlier = { 'customer.id': user._id, idempotencyKey };
     const existing = await store.orders.findOne(earlier);
     if (existing) return { order: sameRequest(existing, requestHash), created: false };
 
+    await delivery.prepare(time);
     // Outside the transaction, so buyers do not queue for it. A failed checkout leaves a gap, which is harmless.
     const counter = await store.counters.update({ _id: 'orders' }, { $inc: { value: 1 } });
     const now = clock();
@@ -80,12 +81,14 @@ export function createOrderService({ store, clock }) {
         const repeated = await tx.orders.findOne(earlier);
         if (repeated) return { order: sameRequest(repeated, requestHash), created: false };
         const lines = await takeStock(tx, items);
+        await delivery.take(tx, time);
         const order = await tx.orders.insert({
           number: formatNumber(counter.value),
           customer: { id: user._id, name: user.name, email: user.email },
           items: lines,
           ...totalsFor(lines),
           address,
+          delivery: time,
           status: 'pending',
           vehicle: null,
           history: [{ status: 'pending', at: now, by: by(user) }],
@@ -115,6 +118,7 @@ export function createOrderService({ store, clock }) {
     for (const { productId, quantity } of order.items) {
       await tx.products.update({ _id: productId }, { $inc: { stock: quantity, sold: -quantity } });
     }
+    await delivery.giveBack(tx, order.delivery);
     return cancelled;
   }
 
@@ -169,12 +173,12 @@ export function createOrderService({ store, clock }) {
         return cancel(tx, order, user);
       }),
 
-    listAll({ q, status, ...paging }) {
+    listAll({ q, status, day, ...paging }) {
       const text = q && contains(q);
       const found = text && {
         $or: [{ number: text }, { 'customer.name': text }, { 'customer.email': text }],
       };
-      return list({ ...found, ...(status && { status }) }, paging);
+      return list({ ...found, ...(status && { status }), ...(day && { 'delivery.day': day }) }, paging);
     },
     getAny: (id) => get(store, { _id: id }),
 

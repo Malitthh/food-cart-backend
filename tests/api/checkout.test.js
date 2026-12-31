@@ -115,7 +115,11 @@ describe('R1 the same order sent twice', () => {
   ])('refuses %s key', async (_name, key) => {
     const product = await world.sell();
     const customer = await world.as('customer');
-    const body = { items: [{ productId: product.id, quantity: 1 }], address: addressInput() };
+    const body = {
+      items: [{ productId: product.id, quantity: 1 }],
+      address: addressInput(),
+      delivery: await world.openTime(),
+    };
 
     const { status, error } = await customer.post('/orders', body, key && { 'Idempotency-Key': key });
 
@@ -150,7 +154,11 @@ describe('R2 what the customer pays', () => {
   ])('refuses %s sent by the browser', async (_name, extra, field) => {
     const product = await world.sell();
     const customer = await world.as('customer');
-    const body = { items: [{ productId: product.id, quantity: 1, ...extra }], address: addressInput() };
+    const body = {
+      items: [{ productId: product.id, quantity: 1, ...extra }],
+      address: addressInput(),
+      delivery: await world.openTime(),
+    };
 
     const { status, error } = await customer.post('/orders', body, { 'Idempotency-Key': 'my-order-1' });
 
@@ -165,6 +173,7 @@ describe('R2 what the customer pays', () => {
     const body = {
       items: [{ productId: product.id, quantity: 1 }],
       address: addressInput(),
+      delivery: await world.openTime(),
       [field]: 'mine',
     };
     const { error } = await customer.post('/orders', body, { 'Idempotency-Key': 'my-order-1' });

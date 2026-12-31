@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { ROLES } from '../access.js';
+import { WINDOWS } from '../rules/delivery.js';
 import { ORDER_STATES } from '../rules/order-states.js';
 import { CATEGORIES, PRODUCT_STATES } from '../rules/products.js';
 
@@ -28,6 +29,7 @@ const user = new Schema(
     phone: textOrEmpty,
     address: { type: address, default: null },
     active: { type: Boolean, required: true },
+    favourites: [Id],
     // Part of every session. Raising it ends all sessions of this account.
     sessionVersion: amount,
     createdAt: { type: Date, required: true },
@@ -52,6 +54,8 @@ const product = new Schema(
     rejectionReason: textOrEmpty,
     supplierId: { type: Id, required: true, index: true },
     sold: { type: Number, required: true, validate: wholeNumber },
+    ratingSum: amount,
+    ratingCount: amount,
     createdAt: { type: Date, required: true },
   },
   options,
@@ -105,6 +109,10 @@ const order = new Schema(
     deliveryCents: amount,
     totalCents: amount,
     address: { type: address, required: true },
+    delivery: {
+      type: new Schema({ day: text, window: { ...text, enum: WINDOWS } }, plain),
+      required: true,
+    },
     status: { ...text, enum: ORDER_STATES },
     vehicle: { type: new Schema({ id: { type: Id, required: true }, plate: text }, plain), default: null },
     history: [
@@ -127,6 +135,23 @@ const order = new Schema(
 order.index({ 'customer.id': 1, idempotencyKey: 1 }, { unique: true });
 order.index({ status: 1, createdAt: -1 });
 order.index({ createdAt: -1 });
+order.index({ 'delivery.day': 1 });
+
+const review = new Schema(
+  {
+    productId: { type: Id, required: true },
+    customerId: { type: Id, required: true },
+    author: text,
+    stars: { ...amount, min: 1, max: 5 },
+    text: textOrEmpty,
+    at: { type: Date, required: true },
+  },
+  options,
+);
+review.index({ productId: 1, customerId: 1 }, { unique: true });
+
+// The id is the day and the window, such as 2026-05-01/08-11.
+const deliverySlot = new Schema({ _id: String, taken: amount }, options);
 
 const counter = new Schema({ _id: String, value: amount }, options);
 
@@ -136,5 +161,7 @@ export const models = Object.freeze({
   stockChanges: mongoose.model('StockChange', stockChange),
   vehicles: mongoose.model('Vehicle', vehicle),
   orders: mongoose.model('Order', order),
+  reviews: mongoose.model('Review', review),
+  deliverySlots: mongoose.model('DeliverySlot', deliverySlot),
   counters: mongoose.model('Counter', counter),
 });

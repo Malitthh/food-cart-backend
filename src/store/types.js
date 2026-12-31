@@ -11,7 +11,8 @@
  * @property {(filter: object) => Promise<any | null>} remove
  * @property {(pipeline: object[]) => Promise<any[]>} aggregate
  *
- * @typedef {Record<'users'|'products'|'stockChanges'|'vehicles'|'orders'|'counters', Collection>} Collections
+ * @typedef {'users'|'products'|'stockChanges'|'vehicles'|'orders'|'reviews'|'deliverySlots'|'counters'} Name
+ * @typedef {Record<Name, Collection>} Collections
  *
  * @typedef {Collections & {
  *   transaction: <T>(work: (tx: Collections) => Promise<T>) => Promise<T>,

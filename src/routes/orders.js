@@ -12,7 +12,8 @@ function readKey(req) {
   return key.data;
 }
 
-const customer = ({ orders }) => [
+const customer = ({ orders, delivery }) => [
+  { method: 'get', path: '/delivery/slots', access: PUBLIC, handle: () => delivery.list() },
   {
     method: 'post',
     path: '/orders',

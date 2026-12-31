@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ROLES } from '../access.js';
+import { WINDOWS } from '../rules/delivery.js';
 import { ORDER_STATES } from '../rules/order-states.js';
 import { CATEGORIES, MAX_STOCK, PRODUCT_STATES } from '../rules/products.js';
 
@@ -37,6 +38,7 @@ const phoneOrEmpty = z
   .trim()
   .regex(/^(?:\+?\d(?:[ -]?\d){8,14})?$/, PHONE_HELP);
 const reason = text(3, 200);
+const day = z.iso.date('Use a date like 2026-01-31');
 export const id = z.string().regex(/^[0-9a-f]{24}$/, 'This is not an id');
 
 // Counted in bytes: a sign like "€" needs three, and the limit protects the hashing work.
@@ -113,6 +115,8 @@ export const stockChange = z.strictObject({
 });
 export const rejection = z.strictObject({ reason });
 
+export const review = z.strictObject({ stars: z.int().min(1).max(5), text: text(0, 500) });
+
 export const shopQuery = z.strictObject({
   q: search,
   category: z.enum(CATEGORIES).optional(),
@@ -135,12 +139,17 @@ const lines = z
     message: 'Put each product in the basket once',
   });
 export const quote = z.strictObject({ items: lines });
-export const newOrder = z.strictObject({ items: lines, address });
+export const newOrder = z.strictObject({
+  items: lines,
+  address,
+  delivery: z.strictObject({ day, window: z.enum(WINDOWS) }),
+});
 export const idempotencyKey = z.string().regex(/^[\w-]{8,100}$/);
 export const pageQuery = z.strictObject(paging());
 export const staffOrdersQuery = z.strictObject({
   q: search,
   status: z.enum(ORDER_STATES).optional(),
+  day: day.optional(),
   ...paging(),
 });
 export const orderStep = z
@@ -184,5 +193,4 @@ export const userChange = z
   .refine(atLeastOneField, NOTHING_TO_CHANGE);
 export const usersQuery = z.strictObject({ q: search, role: role.optional(), ...paging() });
 
-const day = z.iso.date('Use a date like 2026-01-31').optional();
-export const reportQuery = z.strictObject({ from: day, to: day });
+export const reportQuery = z.strictObject({ from: day.optional(), to: day.optional() });

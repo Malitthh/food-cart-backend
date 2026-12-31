@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seedDemo } from '../../src/demo-data/seed.js';
+import { ORDERS_PER_WINDOW, slotId, startsAt } from '../../src/rules/delivery.js';
 import { totalsFor } from '../../src/rules/money.js';
 import { cheapPasswords, openStore } from '../support/world.js';
 
@@ -47,5 +48,37 @@ describe('R7 the demo data tells a true story', () => {
   it('gives the next order the next number', async () => {
     const next = await store.counters.update({ _id: 'orders' }, { $inc: { value: 1 } });
     expect(orders.at(-1).number).toBe(`FC-${String(next.value - 1).padStart(6, '0')}`);
+  });
+
+  it('delivers every finished order inside the time that was chosen', () => {
+    for (const order of orders.filter(({ status }) => status === 'delivered')) {
+      const { at } = order.history.at(-1);
+      const start = startsAt(order.delivery).getTime();
+      expect(at.getTime()).toBeGreaterThanOrEqual(start);
+      expect(at.getTime()).toBeLessThan(start + 3 * 60 * 60 * 1000);
+    }
+  });
+
+  it('counts the places that the orders take', async () => {
+    const open = orders.filter(({ status }) => status !== 'cancelled');
+    for (const { _id, taken } of await store.deliverySlots.find()) {
+      expect(open.filter(({ delivery }) => slotId(delivery) === _id)).toHaveLength(taken);
+      expect(taken).toBeLessThanOrEqual(ORDERS_PER_WINDOW);
+    }
+  });
+
+  it('has reviews only from people who got the product', async () => {
+    const reviews = await store.reviews.find();
+    expect(reviews.length).toBeGreaterThan(10);
+    for (const { customerId, productId, at } of reviews) {
+      const received = orders.some(
+        (order) =>
+          order.status === 'delivered' &&
+          String(order.customer.id) === String(customerId) &&
+          order.history.at(-1).at < at &&
+          order.items.some((line) => String(line.productId) === String(productId)),
+      );
+      expect(received).toBe(true);
+    }
   });
 });
