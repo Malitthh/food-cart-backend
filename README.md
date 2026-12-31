@@ -48,7 +48,7 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-About a thousand tests pass in less than a minute.
+About two thousand tests pass in about a minute.
 
 ## Demo accounts
 
@@ -180,6 +180,16 @@ npm run demo:mongo
 # repair the layout of all files
 npm run format
 ```
+
+### Boundary values, a short example
+
+Bugs sit at the edge of a rule. A farmer may announce 1 to 2,000 packs of a product, so we send 0, 1, 2,000 and 2,001: the two outside must be refused with a clear message, the two inside must pass. A table does this for every field of the API. [The test strategy](docs/TEST-STRATEGY.md) shows it step by step.
+
+```bash
+npm test -- -t "R17"
+```
+
+Try it: change `MAX_DAYS_AHEAD` in `src/rules/days.js` from 60 to 61, run the command, and read which test fails and why. Then put it back.
 
 ## How it keeps data safe
 

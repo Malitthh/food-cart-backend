@@ -34,6 +34,7 @@ We start from what could hurt these people, then choose tests.
 | R14  | A recipe buys too little, or a label shows wrong calories                | Medium  | The calories of every food are compared with its fat, protein and carbohydrate                                  | `api/menus.test.js`, `rules/menus.test.js`                                                                                                                                                                |
 | R15  | A sent file attacks the server, or a photo tells where a farmer lives    | High    | A photo with a place in it, a script in an SVG, wrong types, half files, values around each limit, slow uploads | `api/photos.test.js`, `api/product-photos.test.js`, `rules/pictures.test.js`                                                                                                                              |
 | R16  | A product or a price stands in the name of a farm that did not agree     | High    | The yes to an old version, two answers at once, staff who approve their own offer, another farm                 | `api/offers.test.js`, `api/product-photos.test.js`                                                                                                                                                        |
+| R17  | Bad input is stored, or good input is refused                            | High    | Every field of every request just outside, at and inside its limits, and one value of every other class         | `api/boundaries.test.js`, `api/boundary-rules.test.js`                                                                                                                                                    |
 
 Each group of tests starts with its risk, so you can run one: `npm test -- -t "R1"`. `tests/repo/repo.test.js` fails when a group has no risk, or when the last column is not true.
 
@@ -59,6 +60,30 @@ The API and store tests run on two databases. `npm test` uses the fast one in th
 | Race                | Do two things at the same moment                 | Two buyers for the last item or the last delivery place; two admins who demote each other                |
 | Contract check      | The answer has exactly the agreed fields         | `tests/support/contract.js` looks at each answer                                                         |
 | Error guessing      | Try what usually goes wrong                      | `{"$gt": ""}` as an email, `.*` as a search                                                              |
+
+## Boundary values, step by step
+
+A farmer announces what the truck brings. The rule: 1 to 2,000 packs of one product.
+
+1. **Find the edges.** They are 1 and 2,000.
+2. **Test on both sides of each edge.** That makes four values, and each one catches another mistake:
+
+| Value | Must be  | The mistake it finds                                |
+| ----- | -------- | --------------------------------------------------- |
+| 0     | refused  | Somebody forgot the lower limit                     |
+| 1     | accepted | `> 1` was written where `>= 1` was meant            |
+| 2,000 | accepted | `< 2000` was written where `<= 2000` was meant      |
+| 2,001 | refused  | Somebody forgot the upper limit, or moved it by one |
+
+3. **Add one value of every other class.** 1.5, the text "5", nothing at all, a list. All values of one class behave the same, so one is enough. 700 instead of 2,000 would find nothing new.
+4. **Check the message too.** A refused value must name its field and say what is allowed: "Enter a whole number from 1 to 2,000".
+5. **Prove that the test works.** Move the limit in the code by one. A test must fail. Then put it back.
+
+`tests/support/limits.js` and `tests/support/work-limits.js` hold the limits of every field, written by hand. `tests/support/kinds.js` turns each limit into its values. So a new field needs one row and no new test, and `tests/api/boundaries.test.js` fails when `docs/openapi.yaml` has a field without a row or without a limit.
+
+Some limits need more than one field, a date or the stock: the price for many must be below the price for one, a delivery is at most 60 days ahead, the last piece can be sold. They are in `tests/api/boundary-rules.test.js`.
+
+Nice to know: every letter counts as one, also "ë" and 🍎, although JavaScript says that the length of 🍎 is 2.
 
 ## Known limits
 
