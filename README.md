@@ -2,9 +2,17 @@
 
 Pipcart is an online grocery for fresh food in Brisbane, Australia. Customers buy, suppliers offer products, employees deliver, and an admin runs the shop. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
-The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when somebody changes the price in their browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
+The hard part of a shop is not showing products. It is what happens when two people buy the last mango or book the last delivery place, when somebody changes the price in their browser, or when a customer opens another customer's order. This code answers those questions, and its tests prove the answers.
 
 The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-frontend).
+
+## What it can do
+
+- Browse, search and sort the shop, with the average rating of each product
+- Price a basket on the server, choose a delivery time, order, follow the order, cancel it
+- Keep favourites, and review a product after it was delivered
+- Suppliers offer products, employees approve them and move orders to the door
+- The admin sees the sales and decides who has which role
 
 ## What you need
 
@@ -37,7 +45,7 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-More than 400 tests pass in about ten seconds.
+Almost 500 tests pass in about ten seconds.
 
 ## Demo accounts
 
@@ -54,16 +62,16 @@ The password is `Practice-123` for all of them. They exist only in the demo, nev
 
 Everybody can browse the shop, price a basket, sign up and sign in. The rest needs a permission:
 
-| To do this                          | Permission       | customer | supplier | employee | admin |
-| ----------------------------------- | ---------------- | -------- | -------- | -------- | ----- |
-| Own profile and password            | `profile:own`    | yes      | yes      | yes      | yes   |
-| Buy, and see own orders             | `order:buy`      | yes      |          |          |       |
-| Own products and their stock        | `product:own`    |          | yes      |          |       |
-| Approve products, correct any stock | `product:review` |          |          | yes      | yes   |
-| All orders and the summary          | `order:manage`   |          |          | yes      | yes   |
-| Vehicles                            | `vehicle:manage` |          |          | yes      | yes   |
-| Sales report                        | `report:sales`   |          |          |          | yes   |
-| Users and roles                     | `user:manage`    |          |          |          | yes   |
+| To do this                           | Permission       | customer | supplier | employee | admin |
+| ------------------------------------ | ---------------- | -------- | -------- | -------- | ----- |
+| Own profile and password             | `profile:own`    | yes      | yes      | yes      | yes   |
+| Buy, own orders, favourites, reviews | `order:buy`      | yes      |          |          |       |
+| Own products and their stock         | `product:own`    |          | yes      |          |       |
+| Approve products, correct any stock  | `product:review` |          |          | yes      | yes   |
+| All orders and the summary           | `order:manage`   |          |          | yes      | yes   |
+| Vehicles                             | `vehicle:manage` |          |          | yes      | yes   |
+| Sales report                         | `report:sales`   |          |          |          | yes   |
+| Users and roles                      | `user:manage`    |          |          |          | yes   |
 
 The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test sends every role to every protected endpoint.
 
@@ -89,14 +97,20 @@ Do this before you read code. The commands work in Git Bash, macOS and Linux whi
    curl http://localhost:5000/api/v1/orders/quote -H "Content-Type: application/json" -d '{"items":[{"productId":"ID","quantity":18}]}'
    ```
 
-4. Buy them. Then send the same command again. How many orders do you have?
+4. See when we can come. Choose a time with `"open": true`:
 
    ```bash
-   curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Example Street","line2":"","city":"New Farm","postalCode":"4005"}}'
+   curl http://localhost:5000/api/v1/delivery/slots
    ```
 
-5. Try to cheat: add `,"priceCents":1` after `"quantity":18`, and use a new key.
-6. Try to look at the money: `curl -b cookies.txt http://localhost:5000/api/v1/admin/reports/sales`
+5. Buy them, with your `day` and `window`. Then send the same command again. How many orders do you have?
+
+   ```bash
+   curl -b cookies.txt http://localhost:5000/api/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: my-first-order" -d '{"items":[{"productId":"ID","quantity":18}],"address":{"name":"Emma Clarke","phone":"0491570006","line1":"24 Example Street","line2":"","city":"New Farm","postalCode":"4005"},"delivery":{"day":"DAY","window":"14-17"}}'
+   ```
+
+6. Try to cheat: add `,"priceCents":1` after `"quantity":18`, and use a new key.
+7. Try to look at the money: `curl -b cookies.txt http://localhost:5000/api/v1/admin/reports/sales`
 
 For each answer ask: _is this right for the customer, and for the shop?_
 
@@ -106,11 +120,11 @@ All endpoints are described in `docs/openapi.yaml`. Paste the file into the [Swa
 
 ```
 src/access.js        which role may do what
-src/rules/           the business rules: money, order steps, approval, shop days
+src/rules/           the business rules: money, order steps, delivery times, approval, shop days
 src/schemas/         what input is allowed
 src/routes/          the endpoints: address, permission, input, answer
 src/http/            session cookie, limits, errors, what leaves the server
-src/services/        the work: checkout, approval, reports
+src/services/        the work: checkout, approval, reviews, reports
 src/models/          how the data looks in MongoDB
 src/store/           two databases with one interface: MongoDB, and one in the program for the demo
 src/demo-data/       people, products and four weeks of orders for the demo
@@ -184,7 +198,8 @@ Red, green, then the description. That is the whole way of working here.
 | 3    | Do "Your first change"                                                                                 | `npm run check` is green                                                                   |
 | 4    | Add a role `driver` who sees shipped orders and marks them delivered, and nothing else                 | You changed the two tables, and the access test covers your role without a new line        |
 | 5    | Add a smallest order value of $10                                                                      | You tested $9.99 and $10.00, in the quote and in the order                                 |
-| 6    | Staff can approve a price they have never seen, when the supplier edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
+| 6    | Let a customer move an order to another delivery time                                                  | The old place is free again, a full time is refused, and two moves at once lose no place   |
+| 7    | Staff can approve a price they have never seen, when the supplier edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                     |
 
 ## Problems
 
