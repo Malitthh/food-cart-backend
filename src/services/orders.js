@@ -15,7 +15,9 @@ import { findMeals } from './menus.js';
 
 const NEWEST_FIRST = Object.freeze({ createdAt: -1 });
 const WAITING_FOR_RUN = Object.freeze({ status: 'processing', runId: null, arrived: true });
-const fingerprint = (request) => createHash('sha256').update(JSON.stringify(request)).digest('hex');
+/** Without the total: a repeat after a lost answer may see a new one, and it is still the same order. */
+const fingerprint = ({ expectedCents: _seen, ...request }) =>
+  createHash('sha256').update(JSON.stringify(request)).digest('hex');
 const by = (user) => ({ name: user.name, role: user.role });
 
 /** Buying, and the life of an order. Inside a transaction every step waits for the one before: MongoDB needs that. */

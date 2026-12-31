@@ -148,6 +148,23 @@ describe('R2 nobody pays less, or more, than agreed', () => {
     expect(await world.shelfOf(product)).toBe(5);
     expect((await world.buy(customer, [[product, 1]], { expectedCents: totalCents })).status).toBe(201);
   });
+
+  it('gives the saved order back when the answer got lost, also when the total is new since', async () => {
+    const product = await world.sell({ stock: 50 });
+    const customer = await world.as('customer');
+    await customer.put('/me/plus', { active: true });
+    const delivery = await world.openTime();
+    const totalNow = async () => (await quote(customer, [[product, 1]])).ways[0].totalCents;
+    const send = (expectedCents) =>
+      world.buy(customer, [[product, 1]], { key: 'one-order-1', delivery, expectedCents });
+
+    const before = await totalNow();
+    const first = await send(before);
+    const after = await totalNow();
+    const repeat = await send(after);
+    expect(after).toBeLessThan(before);
+    expect([first.status, repeat.status, repeat.data.id]).toEqual([201, 200, first.data.id]);
+  });
 });
 
 describe('R11 a closed account', () => {
