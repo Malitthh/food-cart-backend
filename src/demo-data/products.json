@@ -933,6 +933,30 @@
     "stock": [80, 30, 28, 36]
   },
   {
+    "name": "Basmati Rice",
+    "description": "Long, light grains that smell of nuts. Rinse it first, then cook it for twelve minutes.",
+    "image": "basmati-rice",
+    "category": "grains-flour",
+    "farm": "grain",
+    "unit": "1 kg",
+    "food": "basmati-rice",
+    "packAmount": 1000,
+    "farmCents": 495,
+    "stock": [130, 48, 42, 54]
+  },
+  {
+    "name": "White Quinoa",
+    "description": "Small seeds, cooked like rice in 15 minutes. Rinse them first, or they taste bitter.",
+    "image": "quinoa",
+    "category": "grains-flour",
+    "farm": "grain",
+    "unit": "500 g",
+    "food": "quinoa",
+    "packAmount": 500,
+    "farmCents": 665,
+    "stock": [58, 24, 22, 20]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
