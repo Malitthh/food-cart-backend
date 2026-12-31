@@ -1,0 +1,13 @@
+export const PRODUCT_STATES = Object.freeze(['draft', 'approved', 'rejected']);
+export const CATEGORIES = Object.freeze(['fruit', 'vegetables', 'berries', 'dairy-eggs', 'rice-grains']);
+export const MAX_STOCK = 100_000;
+
+// These decide what the customer gets for the money, so staff must look at them again.
+const NEEDS_NEW_APPROVAL = ['name', 'unit', 'priceCents'];
+
+/** The status of a product after its supplier edits it. */
+export function statusAfterEdit(product, changes) {
+  if (product.status !== 'approved') return 'draft';
+  const changed = NEEDS_NEW_APPROVAL.some((key) => key in changes && changes[key] !== product[key]);
+  return changed ? 'draft' : 'approved';
+}
