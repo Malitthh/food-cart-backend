@@ -69,13 +69,15 @@ export const WAREHOUSES = [
   },
 ];
 
-/** `key` ties a product to its farm. */
+/** `key` ties a product to its farm, and names the folder of its photos. */
 export const FARMERS = [
   {
     key: 'vegetables',
+    favourites: ['Cherry Vine Tomato', 'Sweet Corn', 'Butter Lettuce', 'Red Kuri Pumpkin'],
     account: { name: 'Ruby Anderson', email: DEMO_ACCOUNTS.farmer, phone: '0491 570 158' },
     farm: {
       name: 'Hillside Farm',
+      headline: 'Picked at sunrise, in your kitchen the next day',
       story:
         'Three generations in the Lockyer Valley. We pick in the morning, and the soil does most of the work.',
       town: 'Gatton',
@@ -84,9 +86,11 @@ export const FARMERS = [
   },
   {
     key: 'orchard',
+    favourites: ['Farm Strawberry', 'Kensington Pride Mango', 'Yellow Peach'],
     account: { name: 'Tom Fraser', email: 'orchard@foodcart.example', phone: '0491 570 737' },
     farm: {
       name: 'Rangeview Orchard',
+      headline: 'Fruit that had time to get sweet',
       story: 'Fruit and berries from the mountain. Cool nights make them sweet, so we never hurry a tree.',
       town: 'Tamborine Mountain',
       postalCode: '4272',
@@ -94,9 +98,11 @@ export const FARMERS = [
   },
   {
     key: 'dairy',
+    favourites: ['Full Cream Milk', 'Free Range Eggs', 'Marbled Cheddar'],
     account: { name: 'Isla Campbell', email: 'dairy@foodcart.example', phone: '0491 571 266' },
     farm: {
       name: 'Meadow Lane Dairy',
+      headline: 'Milk from cows that know their names',
       story: 'Sixty cows and four hundred hens on green hills. The milk is on the road a day after milking.',
       town: 'Maleny',
       postalCode: '4552',
@@ -104,9 +110,11 @@ export const FARMERS = [
   },
   {
     key: 'grain',
+    favourites: ['Sourdough Bread', 'Wholemeal Flour', 'Rolled Oats'],
     account: { name: 'George Palmer', email: 'mill@foodcart.example', phone: '0491 571 491' },
     farm: {
       name: 'Old Mill Grains',
+      headline: 'Our own grain, our own mill, our own oven',
       story:
         'We mill our own flour and bake with it. The oven is lit at three in the morning, six days a week.',
       town: 'Beaudesert',
@@ -115,9 +123,11 @@ export const FARMERS = [
   },
   {
     key: 'seafood',
+    favourites: ['Whole Sea Bream', 'Peeled Prawns'],
     account: { name: 'Ella Morgan', email: 'seafood@foodcart.example', phone: '0491 571 804' },
     farm: {
       name: 'Sandy Point Seafood',
+      headline: 'One boat, one night, one catch',
       story: 'A small family boat on the bay. We sell what the sea gave us that night, and nothing older.',
       town: 'Redland Bay',
       postalCode: '4165',
@@ -125,9 +135,11 @@ export const FARMERS = [
   },
   {
     key: 'pasture',
+    favourites: ['Rib Eye Steak', 'Lamb Loin Chops', 'Chicken Breast'],
     account: { name: 'Henry Cooper', email: 'pasture@foodcart.example', phone: '0491 572 549' },
     farm: {
       name: 'Red Gum Pastures',
+      headline: 'Animals that live outside all year',
       story: 'Cattle, lambs and chickens that live outside all year. We cut and pack on the farm.',
       town: 'Laidley',
       postalCode: '4341',

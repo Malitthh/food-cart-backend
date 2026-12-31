@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { addDays, dayOf, startOf } from '../rules/days.js';
 import { createServices } from '../services/index.js';
 import { createHistory } from './history.js';
+import { addPhotos } from './photos.js';
 import { BUYERS, DEMO_PASSWORD, FARMERS, OPINIONS, VEHICLES, WAREHOUSES, WORKERS } from './people.js';
 
 export { DEMO_ACCOUNTS, DEMO_PASSWORD } from './people.js';
@@ -24,10 +25,10 @@ async function createPeople({ accounts, farms, warehouses, vehicles, memberships
     ...(await join(account, role)),
     at,
   }));
-  const farmers = await inTurn(FARMERS, async ({ key, account, farm }) => {
+  const farmers = await inTurn(FARMERS, async ({ key, account, farm, favourites }) => {
     const user = await join(account, 'farmer');
     await farms.save(user, farm);
-    return { key, user };
+    return { key, user, farm, favourites };
   });
   const buyers = await inTurn(BUYERS, async ({ account, door, business, plus }) => {
     const user = await join(account, business ? 'restaurant' : 'customer');
@@ -70,6 +71,13 @@ function createProducts(products, farmers) {
     },
   );
 }
+
+/** A farm chooses from what it sells, so this comes after the products. */
+const chooseFavourites = (farms, farmers, made) =>
+  inTurn(farmers, ({ user, farm, favourites }) => {
+    const idOf = (wanted) => String(made.find(({ name }) => name === wanted)._id);
+    return farms.save(user, { ...farm, favouriteIds: favourites.map(idOf) });
+  });
 
 /** Old food leaves the shelves. What stays is what products.json says. */
 const countShelves = (store, shelves, cast, made) =>
@@ -114,6 +122,8 @@ export async function seedDemo({ store, passwords, now }) {
 
   const cast = await createPeople(services);
   const made = await createProducts(services.products, cast.farmers);
+  await chooseFavourites(services.farms, cast.farmers, made);
+  await addPhotos({ photos: services.photos, farmers: cast.farmers });
   const forSale = made.filter(({ status }) => status === 'approved');
 
   const history = createHistory({ services, setClock, cast, products: forSale });

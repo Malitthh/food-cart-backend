@@ -101,6 +101,18 @@ describe('R7 the demo data tells a true story', () => {
     expect(await store.payouts.count({ bonusCents: { $gt: 0 } })).toBeGreaterThan(0);
   });
 
+  it('gives every farm a headline and favourites that are for sale', async () => {
+    const sold = await store.products.find({ status: 'approved' });
+    for (const { _id, headline, favourites } of await store.farms.find()) {
+      expect(headline.length).toBeGreaterThan(10);
+      expect(favourites.length).toBeGreaterThan(1);
+      const own = sold
+        .filter(({ farmId }) => String(farmId) === String(_id))
+        .map((product) => String(product._id));
+      expect(own).toEqual(expect.arrayContaining(favourites.map(String)));
+    }
+  });
+
   it('has one order that waits for goods, and one farmer on the way', async () => {
     const [waiting, ...more] = orders.filter(({ arrived }) => !arrived);
     const [transfer] = await store.transfers.find({ status: 'planned' });
