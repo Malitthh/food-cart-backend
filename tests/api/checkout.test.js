@@ -89,14 +89,16 @@ describe('R1 the same order sent twice', () => {
     expect((await customer.get('/orders')).body.total).toBe(1);
   });
 
-  it('refuses the same key for a different basket', async () => {
+  it('answers the same key for a different basket with the order that exists', async () => {
     const product = await world.sell();
     const customer = await world.as('customer');
-    await world.buy(customer, [[product, 1]], { key: 'my-order-1' });
+    const { data: first } = await world.buy(customer, [[product, 1]], { key: 'my-order-1' });
 
     const { status, error } = await world.buy(customer, [[product, 2]], { key: 'my-order-1' });
 
-    expect([status, error.code]).toEqual([409, 'CONFLICT']);
+    expect([status, error.code]).toEqual([409, 'ORDER_EXISTS']);
+    expect(error.order).toEqual({ id: first.id, number: first.number });
+    expect((await customer.get('/orders')).body.total).toBe(1);
   });
 
   it('keeps the keys of two customers apart', async () => {

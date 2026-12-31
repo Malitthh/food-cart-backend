@@ -1,4 +1,4 @@
-import { conflict, notFound } from '../errors.js';
+import { AppError, conflict, notFound } from '../errors.js';
 import { bonusFor } from '../rules/money.js';
 
 const LAST = 50;
@@ -60,12 +60,17 @@ export function createPayoutService({ store, clock }) {
       const names = new Map(farms.map((farm) => [String(farm._id), farm.name]));
       return rows.map(({ _id, unpaidCents, orders }) => {
         const id = String(_id);
-        return { farm: { id, name: names.get(id) }, unpaidCents, orders };
+        const bonusCents = bonusFor(unpaidCents);
+        const payCents = unpaidCents + bonusCents;
+        return { farm: { id, name: names.get(id) }, unpaidCents, bonusCents, payCents, orders };
       });
     },
 
-    /** Marks each earning as paid only if nobody did it before, so two clicks never pay twice. */
-    record: (admin, farmId) =>
+    /**
+     * Marks each earning as paid only if nobody did it before, so two clicks never pay twice.
+     * `expectedCents` is what the admin sent to the bank. A sale that came later waits for the next payout.
+     */
+    record: (admin, farmId, expectedCents) =>
       store.transaction(async (tx) => {
         const farm = await tx.farms.findOne({ _id: farmId });
         if (!farm) throw notFound('The farm');
@@ -73,6 +78,9 @@ export function createPayoutService({ store, clock }) {
         if (unpaid.length === 0) throw conflict('Nothing waits to be paid to this farm.');
         const earned = sum(unpaid);
         const bonusCents = bonusFor(earned);
+        if (earned + bonusCents !== expectedCents) {
+          throw new AppError('PAYOUT_CHANGED', 'More was sold meanwhile. Look at the new amount first.');
+        }
         const payout = await tx.payouts.insert({
           farmId: farm._id,
           cents: earned + bonusCents,

@@ -10,6 +10,8 @@ const STATUS = Object.freeze({
   NO_DELIVERY: 409,
   WAY_CHANGED: 409,
   PRICE_CHANGED: 409,
+  ORDER_EXISTS: 409,
+  PAYOUT_CHANGED: 409,
   TOO_MANY_REQUESTS: 429,
   INTERNAL: 500,
 });
@@ -19,7 +21,7 @@ export class AppError extends Error {
   /**
    * @param {keyof typeof STATUS} code
    * @param {string} message
-   * @param {{ fields?: Record<string, string>, items?: object[] }} [details]
+   * @param {{ fields?: Record<string, string>, items?: object[], order?: { id: string, number: string } }} [details]
    */
   constructor(code, message, details = {}) {
     super(message);

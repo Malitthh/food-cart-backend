@@ -1,5 +1,5 @@
 import { FOODS, labelOf } from '../rules/foods.js';
-import { PLACES_IN, maxPerLine } from '../rules/space.js';
+import { PLACES_IN, SHOWN_STOCK } from '../rules/space.js';
 
 // What leaves the server. Fields are listed one by one, so a new secret field stays inside by default.
 
@@ -34,11 +34,8 @@ export const farmView = (farm) => ({
 
 const offerView = (bulk) => bulk && { from: bulk.from, priceCents: bulk.priceCents };
 
-/**
- * For the shop. The stock ends at what this reader may order: enough to shop with, and too little
- * for a competitor to count our sales.
- */
-export const productView = (product, reader) => ({
+/** For the shop: ten in stock means "ten or more". */
+export const productView = (product) => ({
   id: String(product._id),
   name: product.name,
   description: product.description,
@@ -50,8 +47,8 @@ export const productView = (product, reader) => ({
   nutrition: labelOf(product.food),
   priceCents: product.priceCents,
   bulk: offerView(product.bulk),
-  stock: Math.min(product.stock, maxPerLine(reader)),
-  here: product.here === undefined ? null : Math.min(product.here, maxPerLine(reader)),
+  stock: Math.min(product.stock, SHOWN_STOCK),
+  here: product.here === undefined ? null : Math.min(product.here, SHOWN_STOCK),
   image: product.image,
   status: product.status,
   farm: product.farm,

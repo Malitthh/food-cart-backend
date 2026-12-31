@@ -124,7 +124,8 @@ export function createHistory({ services, setClock, cast, products }) {
 
   async function payFarmers(day) {
     setClock(after(startOf(day), 5 * 60));
-    for (const { farm } of await payouts.list()) await payouts.record(cast.admin, farm.id);
+    for (const { farm, payCents } of await payouts.list())
+      await payouts.record(cast.admin, farm.id, payCents);
   }
 
   /** One finished day: people order, staff accept, drivers bring the food. */

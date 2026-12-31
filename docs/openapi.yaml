@@ -2949,6 +2949,21 @@ paths:
       x-permission: payout:manage
       parameters:
         - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedCents:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                  description: The payCents that the admin saw. When it is not true any more, the answer is PAYOUT_CHANGED
+              required:
+                - expectedCents
+              additionalProperties: false
       responses:
         '201':
           description: Created
@@ -2962,6 +2977,8 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/Payout'
+        '400':
+          $ref: '#/components/responses/Invalid'
         '401':
           $ref: '#/components/responses/NotSignedIn'
         '403':
@@ -4089,7 +4106,8 @@ components:
             $ref: '#/components/schemas/Error'
     Conflict:
       description: It clashes with the current state (CONFLICT, OUT_OF_STOCK,
-        SLOT_FULL, NO_DELIVERY, WAY_CHANGED, PRICE_CHANGED)
+        SLOT_FULL, NO_DELIVERY, WAY_CHANGED, PRICE_CHANGED, ORDER_EXISTS,
+        PAYOUT_CHANGED)
       content:
         application/json:
           schema:
@@ -4239,7 +4257,7 @@ components:
         stock:
           type: integer
           minimum: 0
-          description: In all warehouses together
+          description: In all warehouses together. It stops at 10, which means 10 or more
         image:
           type: string
         status:
@@ -4299,7 +4317,7 @@ components:
             - integer
             - 'null'
           minimum: 0
-          description: What lies in the warehouse of ?at=. null without it
+          description: What lies in the warehouse of ?at=, up to 10 like the stock. null without it
         food:
           type:
             - string
@@ -5245,6 +5263,8 @@ components:
                 - NO_DELIVERY
                 - WAY_CHANGED
                 - PRICE_CHANGED
+                - ORDER_EXISTS
+                - PAYOUT_CHANGED
                 - TOO_MANY_REQUESTS
                 - INTERNAL
             message:
@@ -5273,6 +5293,19 @@ components:
                     type: integer
                     minimum: 0
               description: Only with OUT_OF_STOCK
+            order:
+              type: object
+              additionalProperties: false
+              required:
+                - id
+                - number
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                number:
+                  type: string
+              description: The order that is already placed, only with ORDER_EXISTS
     Review:
       type: object
       additionalProperties: false
@@ -5737,6 +5770,8 @@ components:
       required:
         - farm
         - unpaidCents
+        - bonusCents
+        - payCents
         - orders
       properties:
         farm:
@@ -5754,6 +5789,13 @@ components:
         unpaidCents:
           type: integer
           minimum: 0
+        bonusCents:
+          type: integer
+          minimum: 0
+        payCents:
+          type: integer
+          minimum: 0
+          description: What the admin sends to the bank, the bonus included
         orders:
           type: integer
           minimum: 0

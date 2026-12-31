@@ -4,6 +4,7 @@ import { PASSWORD } from '../support/data.js';
 import { useWorld } from '../support/use-world.js';
 
 const world = useWorld();
+const HOME = { city: 'New Farm', postalCode: '4005' };
 
 /** One finished sale, so there is something to leak. */
 async function sale() {
@@ -39,13 +40,21 @@ describe('R11 what a stranger can read', () => {
     expect(open).not.toContain('298');
   });
 
-  it('shows stock only up to what one buyer may order', async () => {
+  it('counts the stock only up to ten, for a restaurant too', async () => {
     const product = await world.sell({ stock: 300 });
     const few = await world.sell({ stock: 4, name: 'Few' });
     const seen = async (client, { id }) => (await client.get(`/products/${id}`)).data.stock;
-    expect(await seen(world.guest(), product)).toBe(50);
+    expect(await seen(world.guest(), product)).toBe(10);
     expect(await seen(world.guest(), few)).toBe(4);
-    expect(await seen(await world.restaurant(), product)).toBe(300);
+    expect(await seen(await world.restaurant(), product)).toBe(10);
+  });
+
+  it('lets only a restaurant with a saved business ask for a large quantity', async () => {
+    const product = await world.sell({ stock: 300 });
+    const ask = (client) =>
+      client.post('/orders/quote', { items: [{ productId: product.id, quantity: 200 }], to: HOME });
+    expect((await ask(await world.as('restaurant'))).status).toBe(400);
+    expect((await ask(await world.restaurant())).status).toBe(200);
   });
 
   it('gives orders numbers that say nothing about how many there are', async () => {

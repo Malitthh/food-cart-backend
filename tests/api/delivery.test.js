@@ -77,7 +77,7 @@ describe('R9 choosing a delivery time', () => {
     const customer = await world.as('customer');
     await world.buy(customer, [[product, 1]], { key: 'my-order-1', delivery: saturday });
     const other = { key: 'my-order-1', delivery: { ...saturday, window: '17-20' } };
-    expect((await world.buy(customer, [[product, 1]], other)).error.code).toBe('CONFLICT');
+    expect((await world.buy(customer, [[product, 1]], other)).error.code).toBe('ORDER_EXISTS');
   });
 });
 

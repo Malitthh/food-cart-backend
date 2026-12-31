@@ -50,8 +50,9 @@ export const adminRoutes = ({ users, payouts, reports, warehouses }) => [
     path: '/admin/payouts/:id',
     access: 'payout:manage',
     status: 201,
+    body: input.payout,
     view: payoutView,
-    handle: ({ user, id }) => payouts.record(user, id),
+    handle: ({ user, id, body }) => payouts.record(user, id, body.expectedCents),
   },
   {
     method: 'get',

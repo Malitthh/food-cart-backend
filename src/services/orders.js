@@ -49,7 +49,10 @@ export function createOrderService({ store, shelves, transfers, memberships, del
 
   function sameRequest(order, requestHash) {
     if (order.requestHash === requestHash) return order;
-    throw conflict('This order was already sent with a different basket, address or delivery.');
+    const { _id, number } = order;
+    throw new AppError('ORDER_EXISTS', `We already have this order. It is ${number}.`, {
+      order: { id: String(_id), number },
+    });
   }
 
   function checkTotal({ totalCents }, expectedCents = totalCents) {

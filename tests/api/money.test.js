@@ -73,7 +73,7 @@ describe('R13 the money of the farmers', () => {
   it('is paid once, also when two admins press the button', async () => {
     const { farmer, order, admin } = await sold(450, 2);
     await deliver(order);
-    const pay = () => admin.post(`/admin/payouts/${farmer.user.id}`);
+    const pay = () => admin.post(`/admin/payouts/${farmer.user.id}`, { expectedCents: 900 });
     const answers = await Promise.all([pay(), pay()]);
     expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
     expect((await farmer.get('/farm/earnings')).data).toMatchObject({ unpaidCents: 0, paidCents: 900 });
@@ -85,8 +85,20 @@ describe('R13 the money of the farmers', () => {
   ])('adds the bonus only above $1,000: %i cents earned', async (cents, bonusCents) => {
     const { farmer, order, admin } = await sold(cents / 10, 10);
     await deliver(order);
-    const { data } = await admin.post(`/admin/payouts/${farmer.user.id}`);
+    const [{ payCents: expectedCents }] = (await admin.get('/admin/payouts')).data;
+    const { data } = await admin.post(`/admin/payouts/${farmer.user.id}`, { expectedCents });
     expect(data).toMatchObject({ bonusCents, cents: cents + bonusCents });
+  });
+
+  it('never counts a sale as paid that came after the admin looked', async () => {
+    const { farmer, order, admin } = await sold(450, 2);
+    await deliver(order);
+    const [{ payCents: expectedCents }] = (await admin.get('/admin/payouts')).data;
+    const [product] = (await farmer.get('/farm/products')).data;
+    await deliver((await world.buy(await world.as('customer'), [[product, 1]])).data);
+    const { status, error } = await admin.post(`/admin/payouts/${farmer.user.id}`, { expectedCents });
+    expect([status, error.code]).toEqual([409, 'PAYOUT_CHANGED']);
+    expect((await farmer.get('/farm/earnings')).data).toMatchObject({ unpaidCents: 1350, paidCents: 0 });
   });
 
   it('shows a farmer only the own money', async () => {

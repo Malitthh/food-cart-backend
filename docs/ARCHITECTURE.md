@@ -55,7 +55,7 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 
-**The shop says less than it knows.** Stock ends at what one buyer may order, delivery times say "2 left" only when it is true, and what Pipcart keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
+**The shop says less than it knows.** Stock ends at ten, which means "ten or more", delivery times say "2 left" only when it is true, and what Pipcart keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
 
 **One order comes from one warehouse.** If the nearest one lacks something, the customer chooses: everything from the next one, or wait until the missing goods are moved. We never send two vans to one door.
 

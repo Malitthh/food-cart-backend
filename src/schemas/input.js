@@ -185,6 +185,7 @@ export const newOrder = z.strictObject({
   // The total that the customer saw. A price that changed meanwhile is asked again, never just charged.
   expectedCents: z.int().min(0).optional(),
 });
+export const payout = z.strictObject({ expectedCents: z.int().min(1) });
 export const idempotencyKey = z.string().regex(/^[\w-]{8,100}$/);
 export const pageQuery = z.strictObject(paging());
 export const staffOrdersQuery = z.strictObject({
