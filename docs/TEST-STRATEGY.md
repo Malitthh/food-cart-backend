@@ -104,7 +104,7 @@ Nice to know: every letter counts as one, also "ë" and 🍎, although JavaScrip
 - **Load.** The demo keeps everything in memory, so its speed says nothing about a real server.
 - **The libraries.** We trust Express and Mongoose, and test only how we use them.
 - **Payment.** Customers pay cash. No card number ever comes near this API.
-- **The screens.** They have their own tests in the front end repo.
+- **The screens.** This repo has no pages, only the API. The front end repo tests its own code.
 
 ## When is it good enough?
 
