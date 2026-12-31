@@ -4,7 +4,7 @@ import { ACCESS, PUBLIC, ROLES } from '../../src/access.js';
 import { registerRoutes } from '../../src/http/register.js';
 import { UNKNOWN_ID } from '../support/data.js';
 import { readAccessTable } from '../support/docs.js';
-import { answerOf, nameOf, routes, stepsOf } from '../support/routes.js';
+import { answerOf, byName, nameOf, routes, stepsOf } from '../support/routes.js';
 
 /** What the first step of a route says to this person: nothing, or the code of the refusal. */
 function answerFor(step, user) {
@@ -25,6 +25,14 @@ describe('R3 every role at every endpoint', () => {
     const expected = ROLES.map((role) => [role, mayComeIn(role) ? 'may come in' : 'FORBIDDEN']);
     expect(answers).toEqual(Object.fromEntries(expected));
     expect(answerFor(first, null)).toBe(route.access === PUBLIC ? 'may come in' : 'NOT_SIGNED_IN');
+  });
+
+  it('keeps a product that is not in the shop for staff', () => {
+    const [first] = stepsOf(byName['get /staff/products/{id}']);
+    const asked = [null, 'customer', 'restaurant', 'farmer', 'driver', 'employee', 'admin'];
+    const answers = asked.map((role) => answerFor(first, role && { role }));
+    const [refused, open] = [Array(4).fill('FORBIDDEN'), Array(2).fill('may come in')];
+    expect(answers).toEqual(['NOT_SIGNED_IN', ...refused, ...open]);
   });
 
   it('gives a role that nobody knows nothing', () => {

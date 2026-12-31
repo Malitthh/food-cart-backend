@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PUBLIC, mayUse } from '../../src/access.js';
 import * as input from '../../src/schemas/input.js';
 import { createAsk } from '../support/answers.js';
-import { PASSWORD, businessInput, productInput } from '../support/data.js';
+import { PASSWORD, UNKNOWN_ID, businessInput, productInput } from '../support/data.js';
 import { jpeg } from '../support/pictures.js';
 import { nameOf } from '../support/routes.js';
 import { idOf, refusal, useShop } from '../support/shop.js';
@@ -125,6 +125,34 @@ describe('R11 the names of our people', () => {
       const { count, text } = await readAll(isTheirs, await shop.fresh(user), idFor, queries);
       expect(count).toBeGreaterThan(user.role === 'farmer' ? 8 : 4);
       expect(text).not.toMatch(/Test (employee|admin|driver)/);
+    }
+  });
+});
+
+describe('R11 one product for staff', () => {
+  it('shows exactly what its row in the list of all products shows', async () => {
+    const { farmer, product } = await sale();
+    const employee = await shop.as('employee');
+    await shop.draft(farmer, { name: 'Waiting' });
+    const refused = await shop.sell({ name: 'Refused' }, farmer);
+    await shop.services.products.reject(idOf(refused), 'Out of season');
+    const offer = { farmId: idOf(farmer), ...productInput({ name: 'Offered' }) };
+    await shop.services.offers.create(employee, input.newOffer.parse(offer));
+    await shop.services.productPhotos.addOwn(farmer, idOf(product), await jpeg(600, 600));
+
+    const { ask } = createAsk(shop);
+    const rows = (await ask('get /staff/products', employee)).body.data;
+    expect(rows.map(({ status }) => status).sort()).toEqual(['approved', 'draft', 'offered', 'rejected']);
+    for (const row of rows) {
+      expect((await ask('get /staff/products/{id}', employee, { id: row.id })).body.data).toEqual(row);
+    }
+  });
+
+  it('is not found when nobody has this id', async () => {
+    const { ask } = createAsk(shop);
+    const employee = await shop.as('employee');
+    for (const id of [UNKNOWN_ID, 'not-an-id']) {
+      expect(await refusal(ask('get /staff/products/{id}', employee, { id }))).toEqual(['NOT_FOUND']);
     }
   });
 });

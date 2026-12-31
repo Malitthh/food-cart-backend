@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reportQuery } from '../../src/schemas/input.js';
+import { openapi } from '../support/contract.js';
 import { COAST, idOf, refusal, useShop } from '../support/shop.js';
 
 const shop = useShop({ now: '2026-03-10T06:00:00Z' });
@@ -60,7 +61,10 @@ describe('R7 the sales report', () => {
 
   it('has 366 days at most, in the right order', async () => {
     expect((await report('2027-01-01', '2028-01-01')).byDay).toHaveLength(366);
-    expect(await refusal(report('2027-01-01', '2028-01-02'))).toEqual(['VALIDATION', 'from']);
+    const { details } = await report('2027-01-01', '2028-01-02').catch((error) => error);
+    expect(details.fields).toEqual({ from: 'Choose at most 366 days' });
+    // The front end reads the limit there.
+    expect(openapi.paths['/admin/reports/sales'].get.description).toContain(details.fields.from);
     expect(await refusal(report('2026-03-02', '2026-03-01'))).toEqual(['VALIDATION', 'from']);
   });
 });

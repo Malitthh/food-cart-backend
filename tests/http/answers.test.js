@@ -59,6 +59,7 @@ describe('R8 every answer that somebody can read', () => {
     const [product, order, run] = [all.product, all.order, all.run].map(idOf);
     const ids = {
       ...{ '/products/{id}': product, '/products/{id}/reviews': product, '/farm/products/{id}': product },
+      '/staff/products/{id}': product,
       ...{ '/products/{id}/my-review': product, '/orders/{id}': order, '/staff/orders/{id}': order },
       ...{ '/staff/runs/{id}': run, '/driver/runs/{id}': run, '/farms/{id}': idOf(all.farmer) },
       '/photos/{id}': idOf(all.photo),

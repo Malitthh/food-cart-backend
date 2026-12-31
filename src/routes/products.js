@@ -74,6 +74,13 @@ const staff = ({ products }) => [
     handle: ({ query }) => products.listAll(query),
   },
   {
+    method: 'get',
+    path: '/staff/products/:id',
+    access: 'product:review',
+    view: productInsideView,
+    handle: ({ id }) => products.getAny(id),
+  },
+  {
     method: 'post',
     path: '/staff/products/:id/approve',
     access: 'product:review',

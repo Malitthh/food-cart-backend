@@ -1927,6 +1927,35 @@ paths:
         '500':
           $ref: '#/components/responses/Internal'
   /staff/products/{id}:
+    get:
+      summary: One product, whatever its status
+      description: The same fields as in the list of all products.
+      tags:
+        - Staff
+      x-permission: product:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductInside'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
     patch:
       summary: Change an offer
       description: >
@@ -4122,6 +4151,9 @@ paths:
   /admin/reports/sales:
     get:
       summary: Income, cost and best sellers of a period
+      description: >
+        Shop days, from the first to the last, both included. Choose at most 366 days.
+        Without dates it is the last 30 days.
       tags:
         - Admin
       x-permission: report:sales
