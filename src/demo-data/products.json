@@ -897,6 +897,42 @@
     "stock": [24, 16, 14, 7]
   },
   {
+    "name": "Mozzarella Ball",
+    "description": "Soft and mild. Slice it over tomatoes, or let it melt on a pizza.",
+    "image": "mozzarella",
+    "category": "dairy-eggs",
+    "farm": "dairy",
+    "unit": "250 g",
+    "food": "mozzarella",
+    "packAmount": 250,
+    "farmCents": 580,
+    "stock": [54, 24, 28, 16]
+  },
+  {
+    "name": "Blackberries",
+    "description": "Dark, soft and a little sharp. Eat them today or freeze them.",
+    "image": "blackberries",
+    "category": "berries",
+    "farm": "orchard",
+    "unit": "125 g",
+    "food": "blackberries",
+    "packAmount": 125,
+    "farmCents": 415,
+    "stock": [28, 12, 14, 6]
+  },
+  {
+    "name": "Green Beans",
+    "description": "Thin and crisp. Boil them for five minutes. Cold water then keeps them green.",
+    "image": "green-beans",
+    "category": "vegetables",
+    "farm": "vegetables",
+    "unit": "300 g",
+    "food": "green-beans",
+    "packAmount": 300,
+    "farmCents": 370,
+    "stock": [80, 30, 28, 36]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
