@@ -3,7 +3,7 @@ import { mayUse } from '../access.js';
 import { AppError, conflict, invalidField, notFound } from '../errors.js';
 import { MAX_PHOTOS } from '../rules/photos.js';
 import { findPage } from './lists.js';
-import { switchedOff } from './switched-off.js';
+import { switchedOff } from './open-farms.js';
 
 const IN_ORDER = Object.freeze({ sort: { position: 1, _id: 1 } });
 const APPROVED = 'approved';

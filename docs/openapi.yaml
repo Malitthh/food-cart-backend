@@ -3219,7 +3219,7 @@ paths:
       description: >
         Switching off a farmer hides the farm and its photos from everybody but
         staff. Nothing is deleted, so everything is back when the account is
-        switched on again. The products stay in the shop.
+        switched on again. The products stay in the shop, with farm.open false.
       tags:
         - Admin
       x-permission: user:manage
@@ -4709,6 +4709,7 @@ components:
             - id
             - name
             - town
+            - open
           properties:
             id:
               type: string
@@ -4717,6 +4718,9 @@ components:
               type: string
             town:
               type: string
+            open:
+              type: boolean
+              description: Whether GET /farms/{id} answers. Without it, show the name and no link
         bulk:
           oneOf:
             - type: object
@@ -4854,6 +4858,7 @@ components:
             - id
             - name
             - town
+            - open
           properties:
             id:
               type: string
@@ -4862,6 +4867,9 @@ components:
               type: string
             town:
               type: string
+            open:
+              type: boolean
+              description: Whether GET /farms/{id} answers. Without it, show the name and no link
         bulk:
           oneOf:
             - type: object

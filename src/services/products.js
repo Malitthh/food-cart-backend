@@ -3,6 +3,7 @@ import { bulkOffer, shopPrice } from '../rules/prices.js';
 import { ON_THE_MOVE, OPEN_STATES } from '../rules/order-states.js';
 import { FOOD_AND_PACK, hasFoodAndPack, statusAfterEdit } from '../rules/products.js';
 import { contains, findPage } from './lists.js';
+import { openFarms } from './open-farms.js';
 
 const SORTS = Object.freeze({
   name: { name: 1 },
@@ -27,13 +28,13 @@ function withPrices(input, farmCents) {
 export function createProductService({ store, shelves, clock }) {
   async function withFarms(products) {
     const ids = [...new Set(products.map((product) => String(product.farmId)))];
-    const farms = new Map(
-      (await store.farms.find({ _id: { $in: ids } })).map((farm) => [String(farm._id), farm]),
-    );
+    const found = await store.farms.find({ _id: { $in: ids } });
+    const open = await openFarms(store, found);
+    const farms = new Map(found.map((farm) => [String(farm._id), farm]));
     return products.map((product) => {
       const id = String(product.farmId);
       const { name, town } = farms.get(id);
-      return { ...product, farm: { id, name, town } };
+      return { ...product, farm: { id, name, town, open: open.has(id) } };
     });
   }
   const withFarm = async (product) => (await withFarms([product]))[0];

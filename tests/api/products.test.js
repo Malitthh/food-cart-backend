@@ -52,7 +52,10 @@ describe('R6 only approved products are in the shop', () => {
   it('names the farm behind a product', async () => {
     const product = await world.sell();
     const { data } = await world.guest().get(`/products/${product.id}`);
-    expect(data.farm).toEqual({ id: product.farm.id, name: 'Hillside Farm', town: 'New Farm' });
+    const farm = { id: product.farm.id, name: 'Hillside Farm', town: 'New Farm' };
+    // Before the approval the farm sold nothing, so its page was not there yet.
+    expect(product.farm).toEqual({ ...farm, open: false });
+    expect(data.farm).toEqual({ ...farm, open: true });
   });
 
   it.each([

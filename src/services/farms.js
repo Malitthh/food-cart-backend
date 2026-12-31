@@ -1,7 +1,7 @@
 import { invalidField, notFound } from '../errors.js';
 import { isDuplicate } from '../store/types.js';
 import { locate } from './locate.js';
-import { switchedOff } from './switched-off.js';
+import { openFarms } from './open-farms.js';
 
 const FIELDS = Object.freeze({ name: 'town', postalCode: 'postalCode', pin: 'pin' });
 const FOR_SALE = Object.freeze({ status: 'approved' });
@@ -43,19 +43,16 @@ export function createFarmService({ store, products, photos }) {
   return {
     async listShop() {
       const farms = await withCounts(await store.farms.find({}, { sort: { name: 1 } }));
-      const selling = farms.filter((farm) => farm.products > 0);
-      const ids = selling.map(({ _id }) => _id);
-      const [off, shown] = await Promise.all([switchedOff(store, ids), photos.listShown(ids)]);
-      const open = selling.filter(({ _id }) => !off.has(String(_id)));
+      const ids = await openFarms(store, farms);
+      const open = farms.filter(({ _id }) => ids.has(String(_id)));
+      const shown = await photos.listShown([...ids]);
       return open.map((farm) => ({ ...farm, photos: shown.get(String(farm._id)) ?? [] }));
     },
 
     async getFromShop(id) {
       const farm = await store.farms.findOne({ _id: id });
-      const found = farm && (await withCounts([farm]))[0];
-      if (!found || found.products === 0 || (await switchedOff(store, [farm._id])).size > 0) {
-        throw notFound('The farm');
-      }
+      if (!farm || (await openFarms(store, [farm])).size === 0) throw notFound('The farm');
+      const [found] = await withCounts([farm]);
       const ids = farm.favourites ?? [];
       const [shown, inShop] = await Promise.all([
         photos.listShown([farm._id]),

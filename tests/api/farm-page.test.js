@@ -233,7 +233,7 @@ const left = async () => [await world.store.photos.count(), await world.store.ph
 
 describe('R6 a farmer who is switched off', () => {
   it('is hidden with every photo, and is back as before when switched on', async () => {
-    const { farmer, page, inList } = await openFarm();
+    const { farmer, product, page, inList } = await openFarm();
     const { farmer: other, inList: otherInList } = await openFarm();
     const [photo, waiting] = await addPhotos(farmer, 2);
     const [otherPhoto] = await addPhotos(other, 1);
@@ -245,7 +245,14 @@ describe('R6 a farmer who is switched off', () => {
       return [status, headers.get('cache-control')];
     };
     const waitingIds = async () => idsOf((await employee.get('/staff/photos?status=draft')).data);
+    /** What the product page and the product list say about the farm behind it. */
+    const isLinked = async () => {
+      const { data } = await world.guest().get(`/products/${product.id}`);
+      const { data: rows } = await world.guest().get(`/products?farm=${farmer.user.id}`);
+      return [data.farm.open, ...rows.map(({ farm }) => farm.open)];
+    };
     const before = [await page(), await inList()];
+    expect(await isLinked()).toEqual([true, true]);
     expect(await look(world.guest())).toEqual([200, 'private, max-age=3600']);
     expect(await waitingIds()).toEqual([waiting.id]);
 
@@ -257,12 +264,15 @@ describe('R6 a farmer who is switched off', () => {
     expect((await world.guest().get(`/farms/${farmer.user.id}`)).status).toBe(404);
     expect(await inList()).toBeUndefined();
     expect(await waitingIds()).toEqual([]);
+    // The goods lie in our warehouses, so they stay for sale. Only the link to the page is gone.
+    expect(await isLinked()).toEqual([false, false]);
     expect((await otherInList()).cover.id).toBe(otherPhoto.id);
     expect(await left()).toEqual([3, 3]);
 
     await turn(true);
 
     expect([await page(), await inList()]).toEqual(before);
+    expect(await isLinked()).toEqual([true, true]);
     expect(await look(world.guest())).toEqual([200, 'private, max-age=3600']);
     expect(await waitingIds()).toEqual([waiting.id]);
     expect(await left()).toEqual([3, 3]);
