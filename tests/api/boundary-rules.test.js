@@ -73,6 +73,12 @@ describe('R17 limits that need two fields', () => {
     );
   });
 
+  it('bulk: takes the highest price, and one cent less for many', async () => {
+    const farmer = await world.farmer();
+    const input = productInput({ farmCents: 100_000, bulk: { from: 5, farmCents: 99_999 } });
+    expect((await farmer.post('/farm/products', input)).status).toBe(201);
+  });
+
   it('bulk: compares a new price with the one for many that is saved', async () => {
     const farmer = await world.farmer();
     const input = productInput({ farmCents: 300, bulk: { from: 10, farmCents: 200 } });
@@ -132,17 +138,51 @@ describe('R17 limits that need the data', () => {
     expect(exact.status).toBe(201);
   });
 
-  it('puts three small orders on a bike, and not four', async () => {
-    const product = await world.sell();
+  /** Accepted orders for one delivery time, each for its own door. */
+  async function accepted(buyer, product, quantities) {
     const orders = [];
-    for (const name of ['Ada', 'Ben', 'Cem', 'Dua']) {
-      const address = addressInput({ name });
-      const { data } = await world.buy(await world.as('customer'), [[product, 1]], { address });
+    for (const [index, quantity] of quantities.entries()) {
+      const address = addressInput({ name: `Door ${index}` });
+      const { data } = await world.buy(buyer, [[product, quantity]], { address });
       await world.advance(data, 'processing');
       orders.push(data);
     }
-    expect((await world.planRun(orders, { type: 'bike' })).status).toBe(409);
-    expect((await world.planRun(orders.slice(0, 3), { type: 'bike' })).status).toBe(201);
+    return orders;
+  }
+
+  it('puts 16 orders on a lorry, and not 17', async () => {
+    const product = await world.sell({ stock: 100 });
+    const orders = await accepted(await world.as('customer'), product, Array(17).fill(1));
+    const answer = await world.planRun(orders);
+    expect(saysAbout(answer, 'orderIds')).toEqual([400, 'Choose 1 to 16']);
+    const { status, run } = await world.planRun(orders.slice(0, 16));
+    expect([status, run.stops.length]).toEqual([201, 17]);
+  });
+
+  it('counts the room and not only the orders: a large one takes two places', async () => {
+    const product = await world.sell({ stock: 2_100 });
+    // 125 pieces are one place, and 126 are two.
+    const orders = await accepted(await world.restaurant(), product, [...Array(15).fill(125), 126]);
+    const { status, error } = await world.planRun(orders);
+    expect([status, error.message]).toEqual([409, 'These orders need 17 places. This vehicle has 16.']);
+    expect((await world.planRun(orders.slice(0, 15))).status).toBe(201);
+  });
+
+  it('gives a delivery time 20 places in each warehouse, and not 21', async () => {
+    const product = await world.sell({ stock: 2600 });
+    const restaurant = await world.restaurant();
+    const delivery = await world.openTime();
+    for (let index = 0; index < 5; index += 1)
+      expect((await world.buy(restaurant, [[product, 500]], { delivery })).status).toBe(201);
+    const { status, error } = await world.buy(restaurant, [[product, 1]], { delivery });
+    expect([status, error.code]).toEqual([409, 'SLOT_FULL']);
+  });
+
+  it('fills a shelf up to 100,000, in steps of at most 2,000', async () => {
+    const product = await world.sell({ stock: 98_000 });
+    expect((await world.count(product, 2_000)).status).toBe(200);
+    expect((await world.count(product, 1)).status).toBe(409);
+    expect(await world.stockOf(product)).toBe(100_000);
   });
 
   it.each([

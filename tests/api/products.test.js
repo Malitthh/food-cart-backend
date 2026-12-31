@@ -60,11 +60,11 @@ describe('R6 only approved products are in the shop', () => {
 
   it.each([
     ['49 cents for the farmer', { farmCents: 49 }, 'farmCents'],
-    ['$10,000.01 for the farmer', { farmCents: 10_000_01 }, 'farmCents'],
+    ['$1,000.01 for the farmer', { farmCents: 1_000_01 }, 'farmCents'],
     ['a price as text', { farmCents: '100' }, 'farmCents'],
     ['its own shop price', { priceCents: 1_00 }, 'priceCents'],
     ['its own stock', { stock: 5 }, 'stock'],
-    ['a warning above 100,000', { lowStockAt: 100_001 }, 'lowStockAt'],
+    ['a warning above 2,000', { lowStockAt: 2_001 }, 'lowStockAt'],
     ['a name of 2 letters', { name: 'Ab' }, 'name'],
     ['a name of 61 letters', { name: 'a'.repeat(61) }, 'name'],
     ['an unknown category', { category: 'toys' }, 'category'],
@@ -78,7 +78,7 @@ describe('R6 only approved products are in the shop', () => {
 
   it.each([
     ['the lowest values', { farmCents: 50, lowStockAt: 0, name: 'Fig' }],
-    ['the highest values', { farmCents: 10_000_00, lowStockAt: 100_000, name: 'a'.repeat(60) }],
+    ['the highest values', { farmCents: 1_000_00, lowStockAt: 2_000, name: 'a'.repeat(60) }],
   ])('accepts %s', async (_name, changes) => {
     const farmer = await world.farmer();
     const { status, data } = await farmer.post('/farm/products', productInput(changes));
@@ -122,7 +122,6 @@ describe('R1 stock changes by hand', () => {
   it.each([
     ['0', { change: 0, reason: 'Nothing' }, 400],
     ['no reason', { change: 1 }, 400],
-    ['more than fits', { change: 100_000, reason: 'Big delivery' }, 409],
     ['an unknown warehouse', { warehouseId: UNKNOWN_ID, change: 1, reason: 'Counted' }, 404],
   ])('are refused with %s', async (_name, body, expected) => {
     const product = await world.sell({ stock: 1 });

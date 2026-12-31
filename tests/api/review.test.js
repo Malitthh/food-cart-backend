@@ -191,7 +191,7 @@ describe('R5 plans that fit', () => {
     const time = await world.openTime();
     await world.buy(buyer, [[product, 1]], { delivery: time });
     const [{ _id }] = await world.store.deliverySlots.find();
-    await world.store.deliverySlots.update({ _id }, { $set: { taken: 6 } });
+    await world.store.deliverySlots.update({ _id }, { $set: { taken: 18 } });
     const isOpen = async (quantity) => {
       const [{ days }] = (await quote(buyer, [[product, quantity]])).ways;
       return days.find(({ day }) => day === time.day).windows.find(({ window }) => window === time.window)

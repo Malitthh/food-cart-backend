@@ -185,6 +185,11 @@ describe('R7 the demo data tells a true story', () => {
     }
   });
 
+  it('has one delivery time that is full, for the shop and for a full lorry', async () => {
+    const full = await store.deliverySlots.find({ taken: PLACES_PER_WINDOW });
+    expect(full.map(({ _id }) => _id.split('/').slice(1))).toEqual([['2026-05-22', '17-20']]);
+  });
+
   it('has reviews only from people who got the product', async () => {
     const reviews = await store.reviews.find();
     expect(reviews.length).toBeGreaterThan(10);

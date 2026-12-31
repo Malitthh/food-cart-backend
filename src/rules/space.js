@@ -9,7 +9,8 @@ export const SHOWN_STOCK = 10;
  * restaurant orders take, and it stops a typing mistake such as 40000 for 40.
  */
 export const MAX_PER_DELIVERY = 4 * MAX_ITEMS;
-export const PLACES_PER_WINDOW = 8;
+/** For each warehouse. One full lorry and a bike can leave at the same time. */
+export const PLACES_PER_WINDOW = 20;
 
 export const VEHICLE_TYPES = Object.freeze(['bike', 'van', 'lorry']);
 export const PLACES_IN = Object.freeze({ bike: 3, van: 8, lorry: 16 });

@@ -124,7 +124,7 @@ export const LIMITS = {
   'post /farm/products/{id}/accept': {
     as: 'farmer',
     body: () => ({ version: 1 }),
-    fields: { version: VERSION, farmCents: is.money(50, 1_000_000) },
+    fields: { version: VERSION, farmCents: is.money(50, 100_000) },
   },
   'post /farm/products/{id}/decline': {
     as: 'farmer',

@@ -1081,7 +1081,7 @@ paths:
                 farmCents:
                   type: integer
                   minimum: 50
-                  maximum: 1000000
+                  maximum: 100000
                 bulk:
                   default: null
                   anyOf:
@@ -1094,7 +1094,7 @@ paths:
                         farmCents:
                           type: integer
                           minimum: 50
-                          maximum: 1000000
+                          maximum: 100000
                       required:
                         - from
                         - farmCents
@@ -1102,7 +1102,7 @@ paths:
                 lowStockAt:
                   type: integer
                   minimum: 0
-                  maximum: 100000
+                  maximum: 2000
                 image:
                   default: basket
                   type: string
@@ -1275,7 +1275,7 @@ paths:
                 farmCents:
                   type: integer
                   minimum: 50
-                  maximum: 1000000
+                  maximum: 100000
                 bulk:
                   anyOf:
                     - type: object
@@ -1287,7 +1287,7 @@ paths:
                         farmCents:
                           type: integer
                           minimum: 50
-                          maximum: 1000000
+                          maximum: 100000
                       required:
                         - from
                         - farmCents
@@ -1295,7 +1295,7 @@ paths:
                 lowStockAt:
                   type: integer
                   minimum: 0
-                  maximum: 100000
+                  maximum: 2000
                 image:
                   type: string
                   pattern: ^[a-z-]{2,30}$
@@ -1499,7 +1499,7 @@ paths:
                 farmCents:
                   type: integer
                   minimum: 50
-                  maximum: 1000000
+                  maximum: 100000
               required:
                 - version
       responses:
@@ -1724,7 +1724,7 @@ paths:
                 farmCents:
                   type: integer
                   minimum: 50
-                  maximum: 1000000
+                  maximum: 100000
                 bulk:
                   default: null
                   anyOf:
@@ -1737,7 +1737,7 @@ paths:
                         farmCents:
                           type: integer
                           minimum: 50
-                          maximum: 1000000
+                          maximum: 100000
                       required:
                         - from
                         - farmCents
@@ -1745,7 +1745,7 @@ paths:
                 lowStockAt:
                   type: integer
                   minimum: 0
-                  maximum: 100000
+                  maximum: 2000
                 image:
                   default: basket
                   type: string
@@ -1892,7 +1892,7 @@ paths:
                 farmCents:
                   type: integer
                   minimum: 50
-                  maximum: 1000000
+                  maximum: 100000
                 bulk:
                   anyOf:
                     - type: object
@@ -1904,7 +1904,7 @@ paths:
                         farmCents:
                           type: integer
                           minimum: 50
-                          maximum: 1000000
+                          maximum: 100000
                       required:
                         - from
                         - farmCents
@@ -1912,7 +1912,7 @@ paths:
                 lowStockAt:
                   type: integer
                   minimum: 0
-                  maximum: 100000
+                  maximum: 2000
                 image:
                   type: string
                   pattern: ^[a-z-]{2,30}$
@@ -2204,8 +2204,8 @@ paths:
                   pattern: ^[0-9a-f]{24}$
                 change:
                   type: integer
-                  minimum: -100000
-                  maximum: 100000
+                  minimum: -2000
+                  maximum: 2000
                 reason:
                   type: string
                   minLength: 3
@@ -3522,7 +3522,7 @@ paths:
                 stop:
                   type: integer
                   minimum: 0
-                  maximum: 1000
+                  maximum: 16
               required:
                 - stop
       responses:

@@ -1,5 +1,5 @@
 import { vehicleView } from '../http/views.js';
-import * as input from '../schemas/input.js';
+import * as input from '../schemas/runs.js';
 
 const access = 'vehicle:manage';
 

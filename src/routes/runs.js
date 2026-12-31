@@ -1,5 +1,5 @@
 import { driverRunView, driverView, runView } from '../http/run-views.js';
-import * as input from '../schemas/input.js';
+import * as input from '../schemas/runs.js';
 
 const office = ({ runs }) => [
   {

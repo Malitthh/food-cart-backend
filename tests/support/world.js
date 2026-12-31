@@ -102,13 +102,14 @@ export async function createWorld({ now = MORNING, settings = {}, breakStore = (
     return { id: String(id), name, town };
   }
 
-  /** Somebody counted: changes what lies on one shelf. */
-  const count = async (product, change, { id: warehouseId } = home) =>
-    (await helper('employee')).post(`/staff/products/${product.id}/stock`, {
-      warehouseId,
-      change,
-      reason: 'Counted',
-    });
+  /** Somebody counted: changes what lies on one shelf, in as many steps as it needs. */
+  async function count(product, change, shelf = home) {
+    const step = Math.sign(change) * Math.min(Math.abs(change), 2000);
+    const body = { warehouseId: shelf.id, change: step, reason: 'Counted' };
+    const answer = await (await helper('employee')).post(`/staff/products/${product.id}/stock`, body);
+    if (step === change || answer.status >= 400) return answer;
+    return count(product, change - step, shelf);
+  }
 
   const shelfOf = async ({ id: productId }, { id: warehouseId } = home) =>
     (await store.shelves.findOne({ productId, warehouseId }))?.quantity ?? 0;

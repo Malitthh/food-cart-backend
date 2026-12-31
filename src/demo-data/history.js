@@ -1,6 +1,7 @@
 import { RECIPES } from '../data/recipes/index.js';
 import { addDays, dayOf, startOf } from '../rules/days.js';
 import { WINDOWS, isOpen, startsAt, timesToChoose } from '../rules/delivery.js';
+import { PLACES_PER_WINDOW } from '../rules/space.js';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -38,6 +39,7 @@ export function createHistory({ services, setClock, cast, products }) {
   const { menus, orders, runs, payouts, transfers } = services;
   const inBrisbane = cast.buyers.filter(({ at }) => at === 'Brisbane');
   const at = (list, name) => list.filter((row) => row.at === name);
+  const homes = inBrisbane.filter(({ business }) => !business);
   let count = 0;
   let shared = null;
 
@@ -277,5 +279,16 @@ export function createHistory({ services, setClock, cast, products }) {
     setClock(now);
   }
 
-  return { fillShelves, pastDay, today, comingDays, goodsOnTheMove };
+  /** Everybody wants one evening. So a visitor sees a full delivery time, and staff can plan a full lorry. */
+  async function fullEvening(now) {
+    const delivery = { day: addDays(dayOf(now), 2), window: '17-20' };
+    for (let index = 0; index < PLACES_PER_WINDOW; index += 1) {
+      const day = addDays(dayOf(now), index % 2 === 0 ? -2 : -1);
+      const moment = after(startOf(day), 9 * 60 + index * 25);
+      const { placed } = await order(moment, { delivery, buyers: homes });
+      await accept(placed, after(moment, 15));
+    }
+  }
+
+  return { fillShelves, pastDay, today, comingDays, fullEvening, goodsOnTheMove };
 }

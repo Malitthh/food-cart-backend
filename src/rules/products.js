@@ -15,7 +15,10 @@ export const CATEGORIES = Object.freeze([
   'grains-flour',
   'spices',
 ]);
+/** What fits on one shelf. */
 export const MAX_STOCK = 100_000;
+/** Of one product, at once. More is nearly always a typing mistake, and a real one goes in steps. */
+export const MAX_CORRECTION = 2_000;
 
 /** The label needs the food, and a recipe needs the size of the pack. One without the other helps nobody. */
 export const hasFoodAndPack = ({ food = null, packAmount = null }) =>

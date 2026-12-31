@@ -73,3 +73,7 @@ export const onlyTrue = z
   .literal('true')
   .transform(() => true)
   .optional();
+
+export const areUnique = (ids) => new Set(ids).size === ids.length;
+export const atLeastOneField = (value) => Object.keys(value).length > 0;
+export const NOTHING_TO_CHANGE = { message: 'Send at least one field to change' };

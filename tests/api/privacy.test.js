@@ -89,17 +89,27 @@ describe('R11 the names of our people', () => {
     const [{ payCents: expectedCents }] = (await admin.get('/admin/payouts')).data;
     const paid = await admin.post(`/admin/payouts/${farmer.user.id}`, { expectedCents });
     expect(paid.status).toBeLessThan(300);
-    return { farmer, customer, ids: { orders: order.id, products: product.id } };
+    const restaurant = await world.restaurant();
+    const { data: lunch } = await world.buy(restaurant, [[product, 20]]);
+    await world.advance(lunch, 'processing', 'shipped');
+    return {
+      product,
+      people: [
+        ['farmer', farmer, order],
+        ['customer', customer, order],
+        ['restaurant', restaurant, lunch],
+      ],
+    };
   }
 
   it('stand in no answer to a farmer or a buyer', async () => {
-    const { ids, ...people } = await busyDay();
+    const { product, people } = await busyDay();
     const queries = { '/calendar': '?from=2026-04-20&to=2026-05-20' };
-    for (const [role, client] of Object.entries(people)) {
+    for (const [role, client, order] of people) {
       const paths = world.app.routes
         .filter(({ method, access }) => method === 'get' && mayUse(role, access))
         .map(({ path }) => (queries[path] ? path + queries[path] : path))
-        .map((path) => path.replace(':id', path.startsWith('/orders') ? ids.orders : ids.products));
+        .map((path) => path.replace(':id', (path.startsWith('/orders') ? order : product).id));
       const answers = await Promise.all(paths.map((path) => client.get(path)));
       const found = answers.filter(({ status }) => status === 200);
       expect(found.length).toBeGreaterThan(role === 'farmer' ? 8 : 4);

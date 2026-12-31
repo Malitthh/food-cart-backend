@@ -131,6 +131,7 @@ export async function seedDemo({ store, passwords, now }) {
   const history = createHistory({ services, setClock, cast, products: forSale });
   await history.fillShelves(addDays(dayOf(now), -HISTORY_DAYS - 7));
   for (let back = HISTORY_DAYS; back >= 1; back -= 1) await history.pastDay(addDays(dayOf(now), -back));
+  await history.fullEvening(now);
   await history.today(now);
   await history.comingDays(now);
 

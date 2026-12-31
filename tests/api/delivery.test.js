@@ -83,7 +83,7 @@ describe('R9 choosing a delivery time', () => {
 
 describe('R9 no more orders than we can bring', () => {
   it('gives the last place to exactly one of two buyers, and takes no stock from the other', async () => {
-    const product = await world.sell({ stock: 20 });
+    const product = await world.sell({ stock: 30 });
     await fill(product, saturday, PLACES_PER_WINDOW - 1);
     const buyers = [await world.as('customer'), await world.as('customer')];
 
@@ -93,7 +93,7 @@ describe('R9 no more orders than we can bring', () => {
 
     expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
     expect(answers.find(({ status }) => status === 409).error.code).toBe('SLOT_FULL');
-    expect(await world.stockOf(product)).toBe(20 - PLACES_PER_WINDOW);
+    expect(await world.stockOf(product)).toBe(30 - PLACES_PER_WINDOW);
     expect(await placesOn(saturday)).toEqual({ window: '14-17', left: 0, open: false });
   });
 

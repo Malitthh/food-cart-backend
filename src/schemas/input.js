@@ -3,21 +3,25 @@ import { ROLES } from '../access.js';
 import { isAbn } from '../rules/business.js';
 import { WINDOWS } from '../rules/delivery.js';
 import { SOLD_FOODS } from '../rules/foods.js';
-import { ORDER_STATES, RUN_STATES, STAFF_STEPS, TRANSFER_STATES } from '../rules/order-states.js';
+import { ORDER_STATES, STAFF_STEPS, TRANSFER_STATES } from '../rules/order-states.js';
 import { PASSWORD_LENGTH } from '../rules/passwords.js';
 import { MAX_FAVOURITES, MAX_PHOTOS } from '../rules/photos.js';
 import {
   CATEGORIES,
   FOOD_AND_PACK,
+  MAX_CORRECTION,
   MAX_STOCK,
   PRODUCT_STATES,
   REVIEW_STATES,
   hasFoodAndPack,
 } from '../rules/products.js';
 import { MAX_ORDER_CENTS, MAX_PAYOUT_CENTS } from '../rules/money.js';
-import { MAX_ITEMS, MAX_PER_DELIVERY, MAX_PLACES, VEHICLE_TYPES } from '../rules/space.js';
+import { MAX_ITEMS, MAX_PER_DELIVERY } from '../rules/space.js';
 import { WAY_KINDS } from '../rules/ways.js';
 import {
+  NOTHING_TO_CHANGE,
+  areUnique,
+  atLeastOneField,
   cents,
   day,
   decimal,
@@ -72,9 +76,6 @@ const address = z.strictObject({
   ...suburb,
 });
 
-const atLeastOneField = (value) => Object.keys(value).length > 0;
-const NOTHING_TO_CHANGE = { message: 'Send at least one field to change' };
-
 // `as` offers only the doors that are open to everybody. Workers get their role from an admin.
 export const signup = z.strictObject({
   name,
@@ -93,7 +94,6 @@ export const passwordChange = z.strictObject({ current: oldPassword, next: newPa
 export const closing = z.strictObject({ password: oldPassword });
 
 const listOnce = { message: 'List each one once' };
-const areUnique = (ids) => new Set(ids).size === ids.length;
 export const farm = z.strictObject({
   name,
   story: longText(20, 800),
@@ -130,7 +130,7 @@ export const warehouseChange = z
 export const nearestQuery = z.strictObject({ city: text(2, 60), postalCode });
 export const slotsQuery = z.strictObject({ warehouseId: id });
 
-const farmCents = cents(50, 10_000_00);
+const farmCents = cents(50, 1_000_00);
 const productFields = {
   name,
   description: longText(10, 500),
@@ -138,7 +138,8 @@ const productFields = {
   unit: text(1, 20),
   farmCents,
   bulk: z.strictObject({ from: whole(5, MAX_ITEMS), farmCents }).nullable(),
-  lowStockAt: whole(0, MAX_STOCK),
+  // 0 warns only when the shelf is empty.
+  lowStockAt: whole(0, MAX_CORRECTION),
   image: z.string().regex(/^[a-z-]{2,30}$/, 'Choose a picture from the list'),
   food: z.enum(SOLD_FOODS).nullable(),
   packAmount: whole(1, 50_000).nullable(),
@@ -162,9 +163,13 @@ export const productChange = z
   .strictObject(productFields)
   .partial()
   .refine(atLeastOneField, NOTHING_TO_CHANGE);
+const CHANGE_HELP = 'Enter a whole number from -2,000 to 2,000. Enter a bigger change in steps';
 export const stockChange = z.strictObject({
   warehouseId: id,
-  change: whole(-MAX_STOCK, MAX_STOCK).refine((value) => value !== 0, 'Enter a number other than 0'),
+  change: whole(-MAX_CORRECTION, MAX_CORRECTION, CHANGE_HELP).refine(
+    (value) => value !== 0,
+    'Enter a number other than 0',
+  ),
   reason,
 });
 export const stockQuery = z.strictObject({
@@ -243,39 +248,6 @@ export const staffOrdersQuery = z.strictObject({
 });
 export const summaryQuery = z.strictObject({ warehouseId: id.optional() });
 export const orderStep = z.strictObject({ status: z.enum(STAFF_STEPS) });
-
-export const newRun = z.strictObject({
-  day,
-  window: z.enum(WINDOWS),
-  driverId: id,
-  vehicleId: id,
-  orderIds: list(id, 1, MAX_PLACES).refine(areUnique, 'Choose each order once'),
-});
-export const runsQuery = z.strictObject({
-  day: day.optional(),
-  status: z.enum(RUN_STATES).optional(),
-  warehouseId: id.optional(),
-  ...paging(),
-});
-export const stopDone = z.strictObject({ stop: whole(0, 1000) });
-
-const vehicleFields = {
-  warehouseId: id,
-  plate: text(4, 12).toUpperCase(),
-  make: text(2, 40),
-  model: text(1, 40),
-  type: z.enum(VEHICLE_TYPES),
-};
-export const newVehicle = z.strictObject(vehicleFields);
-export const vehicleChange = z
-  .strictObject({ ...vehicleFields, status: z.enum(['free', 'off-road']) })
-  .partial()
-  .refine(atLeastOneField, NOTHING_TO_CHANGE);
-export const vehiclesQuery = z.strictObject({
-  status: z.enum(['free', 'on-delivery', 'off-road']).optional(),
-  warehouseId: id.optional(),
-  ...paging(48),
-});
 
 const role = z.enum(ROLES);
 export const newUser = z.strictObject({

@@ -39,7 +39,15 @@ export const WORK_LIMITS = {
   'post /staff/products/{id}/stock': {
     as: 'employee',
     body: () => ({ warehouseId: UNKNOWN_ID, change: 1, reason: 'Counted' }),
-    fields: { warehouseId: is.id, change: is.whole(-100_000, 100_000), reason: REASON },
+    fields: {
+      warehouseId: is.id,
+      change: is.whole(
+        -2_000,
+        2_000,
+        'Enter a whole number from -2,000 to 2,000. Enter a bigger change in steps',
+      ),
+      reason: REASON,
+    },
   },
   'get /staff/photos': {
     as: 'employee',
@@ -101,7 +109,7 @@ export const WORK_LIMITS = {
   'post /driver/runs/{id}/stops': {
     as: 'driver',
     body: () => ({ stop: 0 }),
-    fields: { stop: is.whole(0, 1000) },
+    fields: { stop: is.whole(0, 16) },
   },
   'get /staff/vehicles': {
     as: 'employee',
