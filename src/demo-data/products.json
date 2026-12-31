@@ -957,6 +957,30 @@
     "stock": [58, 24, 22, 20]
   },
   {
+    "name": "Chilli Flakes",
+    "description": "Hot. A pinch is enough for two people.",
+    "image": "chilli-flakes",
+    "category": "spices",
+    "farm": "grain",
+    "unit": "30 g",
+    "food": "chilli-flakes",
+    "packAmount": 30,
+    "farmCents": 290,
+    "stock": [60, 24, 20, 22]
+  },
+  {
+    "name": "Green Cardamom",
+    "description": "Whole pods with a sweet, strong smell. Two of them flavour a whole pot of rice.",
+    "image": "cardamom",
+    "category": "spices",
+    "farm": "grain",
+    "unit": "30 g",
+    "food": "cardamom",
+    "packAmount": 30,
+    "farmCents": 580,
+    "stock": [40, 16, 14, 12]
+  },
+  {
     "name": "Muesli with Honey",
     "description": "Oats, seeds and honey, baked until they are golden.",
     "image": "oats",
