@@ -10,7 +10,7 @@ export const vehicleRoutes = ({ vehicles }) => [
     access,
     query: input.vehiclesQuery,
     pageOf: vehicleView,
-    handle: ({ query }) => vehicles.list(query),
+    handle: ({ user, query }) => vehicles.list(user, query),
   },
   {
     method: 'post',
@@ -19,7 +19,7 @@ export const vehicleRoutes = ({ vehicles }) => [
     body: input.newVehicle,
     status: 201,
     view: vehicleView,
-    handle: ({ body }) => vehicles.create(body),
+    handle: ({ user, body }) => vehicles.create(user, body),
   },
   {
     method: 'patch',
@@ -27,13 +27,13 @@ export const vehicleRoutes = ({ vehicles }) => [
     access,
     body: input.vehicleChange,
     view: vehicleView,
-    handle: ({ id, body }) => vehicles.edit(id, body),
+    handle: ({ user, id, body }) => vehicles.edit(user, id, body),
   },
   {
     method: 'delete',
     path: '/staff/vehicles/:id',
     access,
     status: 204,
-    handle: ({ id }) => vehicles.remove(id),
+    handle: ({ user, id }) => vehicles.remove(user, id),
   },
 ];

@@ -97,7 +97,7 @@ describe('R17 how much one run and one delivery time can hold', () => {
     const product = await shop.sell({ stock: 2_100 });
     // 125 pieces are one place, and 126 are two.
     const orders = await accepted(await shop.restaurant(), product, [...Array(15).fill(125), 126]);
-    const tooMany = 'These orders need 17 places. This vehicle has 16.';
+    const tooMany = 'These orders do not fit. Plan two runs.';
     await expect(shop.planRun(orders)).rejects.toThrow(tooMany);
     expect((await shop.planRun(orders.slice(0, 15))).run.status).toBe('planned');
   });
@@ -132,7 +132,7 @@ describe('R17 how much one run and one delivery time can hold', () => {
     const [order] = await accepted(await shop.as('customer'), await shop.sell(), [1]);
     const vehicle = await shop.addVehicle({ type: 'van' });
     await shop.planRun([order], { vehicle });
-    const change = shop.services.vehicles.edit(idOf(vehicle), { type: 'bike' });
+    const change = shop.services.vehicles.edit(await shop.as('admin'), idOf(vehicle), { type: 'bike' });
     expect(await refusal(change)).toEqual(['CONFLICT']);
   });
 });

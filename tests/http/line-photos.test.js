@@ -9,11 +9,7 @@ const HOME = { city: 'New Farm', postalCode: '4005' };
 
 /** A product that somebody bought before it had a photo, and everything that can happen to its photo. */
 async function start() {
-  const [farmer, customer, employee] = [
-    await shop.farmer(),
-    await shop.as('customer'),
-    await shop.as('employee'),
-  ];
+  const [farmer, customer, owner] = [await shop.farmer(), await shop.as('customer'), await shop.as('store')];
   const product = await shop.sell({ food: 'salmon', packAmount: 1000 }, farmer);
   const order = await shop.buy(customer, [[product, 1]]);
   const { ask } = createAsk(shop);
@@ -34,26 +30,26 @@ async function start() {
     return photoId;
   };
   return {
-    ...{ farmer, customer, employee, product, order, ask, upload, approved, lineIn, inOrder },
+    ...{ farmer, customer, owner, product, order, ask, upload, approved, lineIn, inOrder },
     photos,
   };
 }
 
 describe('R6 the photo in a line of an order', () => {
   it('is the approved one in every answer with lines, and never the one that waits', async () => {
-    const { customer, employee, product, order, ask, upload, approved, lineIn } = await start();
+    const { customer, owner, product, order, ask, upload, approved, lineIn } = await start();
     const id = idOf(order);
     const items = shop.linesOf([[product, 1]]);
     const meals = [{ recipeId: 'baked-salmon', people: 2, portion: 'normal' }];
     const body = { items, address: addressInput(), delivery: await shop.openTime() };
     const readAll = async (key) => {
-      const lists = [await ask('get /orders', customer), await ask('get /staff/orders', employee)];
+      const lists = [await ask('get /orders', customer), await ask('get /staff/orders', owner)];
       const { product: found } = await lineIn('post /menus/basket', null, { body: { meals } });
       return [
         await lineIn('post /orders/quote', null, { body: { items, to: HOME } }),
         await lineIn('post /orders', customer, { key, body }),
         await lineIn('get /orders/{id}', customer, { id }),
-        await lineIn('get /staff/orders/{id}', employee, { id }),
+        await lineIn('get /staff/orders/{id}', owner, { id }),
         ...lists.flatMap(({ body: { data } }) => data.map((row) => row.items[0])),
         found,
       ].map(({ photoId }) => photoId);
@@ -64,7 +60,7 @@ describe('R6 the photo in a line of an order', () => {
     await upload();
     expect(new Set(await readAll('second-order'))).toEqual(new Set([photo]));
     const next = { id, body: { status: 'processing' } };
-    expect((await lineIn('post /staff/orders/{id}/status', employee, next)).photoId).toBe(photo);
+    expect((await lineIn('post /staff/orders/{id}/status', owner, next)).photoId).toBe(photo);
     const other = idOf(await shop.buy(customer, [[product, 1]]));
     expect((await lineIn('post /orders/{id}/cancel', customer, { id: other })).photoId).toBe(photo);
   });

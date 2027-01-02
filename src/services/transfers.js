@@ -4,12 +4,13 @@ import { MAX_DAYS_AHEAD, addDays, dayOf } from '../rules/days.js';
 import { roadKm } from '../rules/route.js';
 import { nightsFor } from '../rules/ways.js';
 import { findPage } from './lists.js';
+import { ownBuilding, refuseForeign } from './reach.js';
 import { toPlace } from './warehouses.js';
 
 const NEWEST_FIRST = Object.freeze({ createdAt: -1 });
 
-/** Goods on the move: from a farm to a warehouse, or from one warehouse to another. */
-export function createTransferService({ store, shelves, warehouses, clock }) {
+/** Goods on the move: from a farm to a store, or from one store to another. */
+export function createTransferService({ store, shelves, warehouses, notices, clock }) {
   async function get(source, id, scope = {}) {
     const transfer = await source.transfers.findOne({ _id: id, ...scope });
     if (!transfer) throw notFound('The transfer');
@@ -87,9 +88,17 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
     });
   }
 
+  const atPlace = (id) => ({ $or: [{ 'to.id': id }, { 'from.id': id }] });
+
   return {
+    /** A store sees what comes and what goes. Each of the two sides has steps of its own. */
+    listFor(user, query) {
+      const own = ownBuilding(user);
+      return this.list(query, own ? { $and: [atPlace(own)] } : {});
+    },
+
     list({ warehouseId, status, kind, ...paging }, scope = {}) {
-      const place = warehouseId && { $or: [{ 'to.id': warehouseId }, { 'from.id': warehouseId }] };
+      const place = warehouseId && atPlace(warehouseId);
       const filter = { ...scope, ...place, ...(status && { status }), ...(kind && { 'from.kind': kind }) };
       return findPage(store.transfers, filter, { ...paging, sort: NEWEST_FIRST });
     },
@@ -103,7 +112,7 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
         throw invalidField('day', `Choose today or a day in the next ${MAX_DAYS_AHEAD} days`);
       }
       const warehouse = await warehouses.get(warehouseId);
-      if (!warehouse.active) throw conflict('This warehouse is closed. Choose another one.');
+      if (!warehouse.active) throw conflict('This store is closed. Choose another one.');
       const lines = await describe(items, { farmId: user._id });
       return store.transfers.insert(
         toRow({
@@ -117,11 +126,12 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
       );
     },
 
-    /** Staff move stock. It leaves the shelf now, so nobody sells it while the truck is loaded. */
-    async plan({ fromId, toId, items }) {
-      if (fromId === toId) throw invalidField('toId', 'Choose another warehouse');
+    /** A store sends stock to another one. It leaves the shelf now, so nobody sells it while the truck is loaded. */
+    async plan(user, { fromId, toId, items }) {
+      refuseForeign(user, fromId, 'The store');
+      if (fromId === toId) throw invalidField('toId', 'Choose another store');
       const [from, to] = [await warehouses.get(fromId), await warehouses.get(toId)];
-      if (!to.active) throw conflict('This warehouse is closed. Choose another one.');
+      if (!to.active) throw conflict('This store is closed. Choose another one.');
       const lines = await describe(items);
       const km = roadKm([from, to]);
       return store.transaction(async (tx) => {
@@ -153,12 +163,15 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
         }),
       ),
 
-    async send(id) {
-      return move(store, await get(store, id), 'planned', { status: 'on-the-way' });
+    async send(user, id) {
+      const transfer = await get(store, id);
+      refuseForeign(user, transfer.from.id, 'The transfer');
+      return move(store, transfer, 'planned', { status: 'on-the-way' });
     },
 
     async receive(user, id, { items }) {
       const known = await get(store, id);
+      refuseForeign(user, known.to.id, 'The transfer');
       const lines = counted(known, items);
       const ids = lines.map(({ productId }) => productId);
       await shelves.ensure(known.to.id, ids);
@@ -169,12 +182,14 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
           if (lines.some(({ quantity, received: count }) => count < quantity)) {
             throw conflict(`A customer waits for all of it. Cancel ${transfer.order.number} first.`);
           }
-          await tx.orders.update({ _id: transfer.order.id }, { $set: { arrived: true } });
+          const order = await tx.orders.update({ _id: transfer.order.id }, { $set: { arrived: true } });
+          if (order.status === 'processing') await notices.tellDrivers(tx, order);
           return received;
         }
         for (const line of lines) {
           if (line.received > 0) {
-            await shelves.put(tx, transfer.to.id, { ...line, quantity: line.received });
+            const shelf = await shelves.put(tx, transfer.to.id, { ...line, quantity: line.received });
+            await tx.shelves.update({ _id: shelf._id }, { $set: { askedAt: null } });
           }
           await writeLoss(tx, user, transfer, line);
         }
@@ -185,9 +200,10 @@ export function createTransferService({ store, shelves, warehouses, clock }) {
     cancelOwn: async (user, id) =>
       move(store, await get(store, id, { 'from.id': user._id }), 'on-the-way', { status: 'cancelled' }),
 
-    cancel: (id) =>
+    cancel: (user, id) =>
       store.transaction(async (tx) => {
         const transfer = await get(tx, id);
+        refuseForeign(user, transfer.from.id, 'The transfer');
         if (transfer.order)
           throw conflict(`A customer waits for it. Cancel ${transfer.order.number} instead.`);
         const cancelled = await move(tx, transfer, 'planned', { status: 'cancelled' });

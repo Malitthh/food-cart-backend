@@ -14,7 +14,7 @@ import {
   whole,
 } from './common.js';
 
-// What the office and the drivers send about runs and vehicles.
+// What the stores and the drivers send about runs and vehicles.
 
 export const newRun = z.strictObject({
   day,
@@ -31,6 +31,10 @@ export const runsQuery = z.strictObject({
 });
 /** Stop 0 is the warehouse, and after it comes at most one home for each place. */
 export const stopDone = z.strictObject({ stop: whole(0, MAX_PLACES) });
+/** What was on the screen when somebody opened the list. */
+const noticeIds = list(id, 1, 30).refine(areUnique, 'List each one once');
+export const noticesRead = z.strictObject({ ids: noticeIds });
+export const noticesClear = z.strictObject({ ids: noticeIds, older: z.boolean().default(false) });
 
 const vehicleFields = {
   warehouseId: id,

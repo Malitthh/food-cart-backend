@@ -1,16 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { addDays, dayOf, startOf } from '../rules/days.js';
+import { CATEGORIES } from '../rules/products.js';
 import { createServices } from '../services/index.js';
+import { askForMore } from './asking.js';
 import { createHistory } from './history.js';
+import { createJoining } from './joining.js';
+import { createNeighbours } from './neighbours.js';
 import { addOffers } from './offers.js';
+import { APPLICANTS, DRIVERS, FARMERS, STORES } from './partners.js';
 import { addPhotos, alreadyClean } from './photos.js';
-import { BUYERS, DEMO_PASSWORD, FARMERS, OPINIONS, VEHICLES, WAREHOUSES, WORKERS } from './people.js';
+import { ADMIN, AT_THE_DOOR, BUYERS, DEMO_PASSWORD, NEIGHBOUR, OPINIONS } from './people.js';
 
 export { DEMO_ACCOUNTS, DEMO_PASSWORD } from './people.js';
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY_OF_NEWS = 24 * HOUR;
 const LOW_STOCK_AT = 10;
 const HISTORY_DAYS = 28;
+const WEEK = 7;
 
 // One after the other, because the demo must come out the same way every time.
 async function inTurn(list, work) {
@@ -19,46 +27,53 @@ async function inTurn(list, work) {
   return results;
 }
 
-async function createPeople({ accounts, farms, warehouses, vehicles, memberships, savedMenus }) {
-  const join = (account, role) => accounts.createUser({ ...account, role, password: DEMO_PASSWORD });
-  const buildings = await inTurn(WAREHOUSES, (warehouse) => warehouses.create(warehouse));
-  const workers = await inTurn(WORKERS, async ({ role, at, ...account }) => ({
-    ...(await join(account, role)),
-    at,
-  }));
-  const farmers = await inTurn(FARMERS, async ({ key, account, farm, favourites }) => {
-    const user = await join(account, 'farmer');
+/** Everybody who is here already. The admin comes first, because the admin says yes to the others. */
+async function createPeople(services, { store, now }) {
+  const { accounts, farms, warehouses, vehicles, memberships, savedMenus } = services;
+  const joining = createJoining({ ...services, store, now });
+  const admin = await accounts.createUser({ ...ADMIN, password: DEMO_PASSWORD });
+  const stores = await inTurn(STORES, async ({ account, store: details, vehicles: own = [] }) => {
+    const everything = { ...details, sells: CATEGORIES, coldRoom: true };
+    const owner = await joining.welcome(admin, { as: 'store', account, details: everything });
+    const cars = await inTurn(own, (car) =>
+      vehicles.create(owner, { ...car, warehouseId: owner.warehouseId }),
+    );
+    return { ...(await warehouses.get(owner.warehouseId)), owner, vehicles: cars };
+  });
+  const drivers = await inTurn(DRIVERS, async ({ at, account, base, vehicle, valid }) => {
+    const user = await joining.welcome(admin, {
+      as: 'driver',
+      account,
+      details: { ...base, ...vehicle },
+      valid,
+    });
+    return { ...user, at, vehicle: (await store.vehicles.findOne({ driverId: user._id })) ?? user };
+  });
+  const farmers = await inTurn(FARMERS, async ({ key, sells, account, farm, favourites }) => {
+    const { name, story, town, postalCode } = farm;
+    const details = { name, story, town, postalCode, sells };
+    const user = await joining.welcome(admin, { as: 'farmer', account, details });
     await farms.save(user, farm);
     return { key, user, farm, favourites };
   });
-  const buyers = await inTurn(BUYERS, async ({ account, door, business, plus, menus = [] }) => {
-    const user = await join(account, business ? 'restaurant' : 'customer');
-    if (business) await accounts.saveBusiness(user, business);
+  async function addBuyer({ account, door, business, plus, menus = [] }) {
+    const { line1, city: town, postalCode } = door;
+    const details = { name: business, line1, town, postalCode };
+    const user = business
+      ? await joining.welcome(admin, { as: 'restaurant', account, details })
+      : await accounts.createUser({ ...account, role: 'customer', password: DEMO_PASSWORD });
     if (plus) await memberships.save(user, true);
     await inTurn(menus, (menu) => savedMenus.save(user, menu));
     const address = { name: user.name, phone: user.phone, ...door };
     const { warehouse } = await warehouses.nearest(door);
     return { ...(await accounts.updateProfile(user, { address })), at: warehouse.name };
-  });
-  const cars = await inTurn(VEHICLES, async ({ at, ...vehicle }) => {
-    const { _id } = buildings.find(({ name }) => name === at);
-    return { ...(await vehicles.create({ ...vehicle, warehouseId: _id })), at };
-  });
-  const having = (role) => workers.filter((worker) => worker.role === role);
-  const [admin] = having('admin');
-  const [employee] = having('employee');
-  return {
-    admin,
-    employee,
-    drivers: having('driver'),
-    farmers,
-    buyers,
-    vehicles: cars,
-    warehouses: buildings,
-  };
+  }
+  const buyers = await inTurn(BUYERS, addBuyer);
+  const neighbour = await addBuyer(NEIGHBOUR);
+  return { admin, stores, drivers, farmers, buyers, neighbour, joining };
 }
 
-/** `farmCents` is what the farmer gets, and `stock` what lies in each warehouse, in the order of WAREHOUSES. */
+/** `farmCents` is what the farmer gets, and `stock` what lies in each warehouse, in the order of STORES. */
 const PRODUCTS = JSON.parse(readFileSync(new URL('./products.json', import.meta.url), 'utf8'));
 
 function createProducts(products, farmers) {
@@ -84,13 +99,18 @@ const chooseFavourites = (farms, farmers, made) =>
 /** Old food leaves the shelves. What stays is what products.json says. */
 const countShelves = (store, shelves, cast, made) =>
   inTurn(made, ({ _id, wanted }) =>
-    inTurn(cast.warehouses, async ({ _id: warehouseId }, index) => {
+    inTurn(cast.stores, async ({ _id: warehouseId, owner }, index) => {
       const { quantity } = await store.shelves.findOne({ productId: _id, warehouseId });
       const change = wanted[index] - quantity;
       const reason = change < 0 ? 'Counted, and old food taken out' : 'Counted';
-      if (change !== 0) await shelves.correct(cast.employee, _id, { warehouseId, change, reason });
+      if (change !== 0) await shelves.correct(owner, _id, { warehouseId, change, reason });
     }),
   );
+
+/** Four weeks of messages would hide what happened today. */
+async function forgetOldNews(store, now) {
+  while (await store.notices.remove({ at: { $lt: new Date(now.getTime() - DAY_OF_NEWS) } }));
+}
 
 /** Every second product that a buyer got has an opinion. */
 async function writeReviews({ store, reviews, setClock, buyers }) {
@@ -108,11 +128,28 @@ async function writeReviews({ store, reviews, setClock, buyers }) {
   });
 }
 
+/** Most buyers say something about the store and the driver too. */
+async function writeRatings({ store, ratings, setClock, buyers }) {
+  const done = await store.orders.find(
+    { status: 'delivered', runId: { $ne: null } },
+    { sort: { createdAt: 1 } },
+  );
+  const rated = done.filter((_, index) => index % 4 !== 3);
+  await inTurn(rated, async (order, index) => {
+    const buyer = buyers.find(({ _id }) => String(_id) === String(order.customer.id));
+    setClock(new Date(order.history.at(-1).at.getTime() + HOUR));
+    for (const [about, [stars, text]] of Object.entries(AT_THE_DOOR[index % AT_THE_DOOR.length])) {
+      await ratings.write(buyer, String(order._id), { about, stars, text });
+    }
+  });
+}
+
 /**
  * Fills an empty store with people, farms, products and four weeks of business.
- * @param {{ store: import('../store/types.js').Store, passwords: { hash: Function }, now: Date }} parts
+ * @param {{ store: import('../store/types.js').Store, passwords: { hash: Function }, now: Date,
+ *   documentKey?: Buffer }} parts the key that the server opens the papers with
  */
-export async function seedDemo({ store, passwords, now }) {
+export async function seedDemo({ store, passwords, now, documentKey }) {
   let time = new Date(startOf(addDays(dayOf(now), -HISTORY_DAYS - 7)).getTime() + 9 * HOUR);
   const setClock = (moment) => {
     time = moment;
@@ -120,10 +157,10 @@ export async function seedDemo({ store, passwords, now }) {
   // Everybody has the same demo password, so the slow work is done once.
   const passwordHash = await passwords.hash(DEMO_PASSWORD);
   const samePassword = { ...passwords, hash: async () => passwordHash };
-  const parts = { store, clock: () => time, passwords: samePassword, pictures: alreadyClean };
+  const parts = { store, clock: () => time, passwords: samePassword, pictures: alreadyClean, documentKey };
   const services = createServices(parts);
 
-  const cast = await createPeople(services);
+  const cast = await createPeople(services, { store, now });
   const made = await createProducts(services.products, cast.farmers);
   await chooseFavourites(services.farms, cast.farmers, made);
   await addPhotos({ photos: services.photos, farmers: cast.farmers });
@@ -131,15 +168,30 @@ export async function seedDemo({ store, passwords, now }) {
 
   const history = createHistory({ services, setClock, cast, products: forSale });
   await history.fillShelves(addDays(dayOf(now), -HISTORY_DAYS - 7));
-  for (let back = HISTORY_DAYS; back >= 1; back -= 1) await history.pastDay(addDays(dayOf(now), -back));
+  const neighbours = createNeighbours({ services, setClock, cast, products: forSale });
+  for (let back = HISTORY_DAYS; back >= 1; back -= 1) {
+    const day = addDays(dayOf(now), -back);
+    await history.pastDay(day);
+    if (back % WEEK === 2) await neighbours.pastWeek(day);
+  }
   await history.fullEvening(now);
   await history.today(now);
   await history.comingDays(now);
+  await neighbours.today(now);
 
   await countShelves(store, services.shelves, cast, forSale);
   await history.goodsOnTheMove(now);
-  await writeReviews({ store, setClock, buyers: cast.buyers, ...services });
+  await askForMore(services, { cast, setClock, now });
+  const readers = { store, setClock, buyers: [...cast.buyers, cast.neighbour], ...services };
+  await writeReviews(readers);
+  await writeRatings(readers);
   await addOffers({ offers: services.offers, cast, setClock, now });
-  // One vehicle is in the workshop, so the office sees that state too.
-  await services.vehicles.edit(cast.vehicles.at(-1)._id, { status: 'off-road' });
+  for (const { ago, ...person } of APPLICANTS) {
+    setClock(new Date(now.getTime() - ago * MINUTE));
+    await cast.joining.begin(cast.admin, person);
+  }
+  // One vehicle is in the workshop, so its store sees that state too.
+  const [coast] = cast.stores.filter(({ vehicles: [car] }) => car?.type === 'bike');
+  await services.vehicles.edit(coast.owner, coast.vehicles[0]._id, { status: 'off-road' });
+  await forgetOldNews(store, now);
 }

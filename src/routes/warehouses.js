@@ -1,23 +1,22 @@
 import { PUBLIC } from '../access.js';
-import {
-  nearestView,
-  productInsideView,
-  shelfView,
-  transferView,
-  warehouseView,
-  warehouseWatchView,
-} from '../http/views.js';
-import { BONUS, DELIVERY, PLUS, TRANSFER } from '../rules/money.js';
+import { nearestView, shelfView, transferView, warehouseView, warehouseWatchView } from '../http/views.js';
+import { BONUS, DELIVERY, PLUS, STORE_PERCENT, TRANSFER } from '../rules/money.js';
 import { BULK_SHARE_PERCENT, SHARE_PERCENT } from '../rules/prices.js';
 import * as input from '../schemas/input.js';
 
 const prices = { ...DELIVERY, plus: PLUS, transfer: TRANSFER };
-const terms = { sharePercent: SHARE_PERCENT, bulkSharePercent: BULK_SHARE_PERCENT, bonus: BONUS };
+const terms = {
+  sharePercent: SHARE_PERCENT,
+  bulkSharePercent: BULK_SHARE_PERCENT,
+  storePercent: STORE_PERCENT.normal,
+  bulkStorePercent: STORE_PERCENT.bulk,
+  bonus: BONUS,
+};
 
 const forEverybody = ({ warehouses }) => [
   // The screens show these numbers, so they can never differ from what we charge.
   { method: 'get', path: '/prices', access: PUBLIC, handle: async () => prices },
-  // What stays with us is between us and the farmers.
+  // What stays with us is between us and our partners.
   { method: 'get', path: '/terms', access: 'terms:read', handle: async () => terms },
   {
     method: 'get',
@@ -71,13 +70,13 @@ const farmer = ({ shelves, transfers }) => [
   },
 ];
 
-const staff = ({ warehouses, shelves, transfers, products }) => [
+const staff = ({ warehouses, shelves, transfers }) => [
   {
     method: 'get',
     path: '/staff/warehouses',
     access: 'stock:manage',
     view: (found) => found.map(warehouseWatchView),
-    handle: () => warehouses.watchAll(),
+    handle: ({ user }) => warehouses.watchAll(user),
   },
   {
     method: 'get',
@@ -85,18 +84,23 @@ const staff = ({ warehouses, shelves, transfers, products }) => [
     access: 'stock:manage',
     query: input.stockQuery,
     pageOf: shelfView,
-    handle: ({ query }) => shelves.list(query),
+    handle: ({ user, query }) => shelves.listFor(user, query),
   },
   {
     method: 'post',
     path: '/staff/products/:id/stock',
     access: 'stock:manage',
     body: input.stockChange,
-    view: productInsideView,
-    async handle({ user, id, body }) {
-      await shelves.correct(user, id, body);
-      return products.getAny(id);
-    },
+    view: shelfView,
+    handle: ({ user, id, body }) => shelves.correct(user, id, body),
+  },
+  {
+    method: 'post',
+    path: '/staff/products/:id/ask',
+    access: 'stock:manage',
+    body: input.stockAsk,
+    view: shelfView,
+    handle: ({ user, id, body }) => shelves.ask(user, id, body),
   },
   {
     method: 'get',
@@ -104,7 +108,7 @@ const staff = ({ warehouses, shelves, transfers, products }) => [
     access: 'stock:manage',
     query: input.transfersQuery,
     pageOf: transferView,
-    handle: ({ query }) => transfers.list(query),
+    handle: ({ user, query }) => transfers.listFor(user, query),
   },
   {
     method: 'post',
@@ -113,14 +117,14 @@ const staff = ({ warehouses, shelves, transfers, products }) => [
     body: input.newTransfer,
     status: 201,
     view: transferView,
-    handle: ({ body }) => transfers.plan(body),
+    handle: ({ user, body }) => transfers.plan(user, body),
   },
   {
     method: 'post',
     path: '/staff/transfers/:id/send',
     access: 'stock:manage',
     view: transferView,
-    handle: ({ id }) => transfers.send(id),
+    handle: ({ user, id }) => transfers.send(user, id),
   },
   {
     method: 'post',
@@ -135,7 +139,7 @@ const staff = ({ warehouses, shelves, transfers, products }) => [
     path: '/staff/transfers/:id/cancel',
     access: 'stock:manage',
     view: transferView,
-    handle: ({ id }) => transfers.cancel(id),
+    handle: ({ user, id }) => transfers.cancel(user, id),
   },
 ];
 

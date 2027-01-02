@@ -7,7 +7,7 @@ const office = ({ runs }) => [
     path: '/staff/drivers',
     access: 'run:plan',
     view: (drivers) => drivers.map(driverView),
-    handle: () => runs.drivers(),
+    handle: ({ user }) => runs.drivers(user),
   },
   {
     method: 'get',
@@ -24,7 +24,7 @@ const office = ({ runs }) => [
     body: input.newRun,
     status: 201,
     view: runView,
-    handle: ({ body }) => runs.plan(body),
+    handle: ({ user, body }) => runs.plan(user, body),
   },
   {
     method: 'get',

@@ -21,10 +21,11 @@ describe('R7 the sales report', () => {
     await shop.advance(await buyOn(now, [[rice, 5]]), 'cancelled');
 
     const { topProducts, topFarms, byWarehouse, ...sums } = await report('2026-03-10', '2026-03-10');
-    const sold = { goodsCents: 1_620_00, revenueCents: 270_00, orders: 2 };
+    const sold = { goodsCents: 1_620_00, revenueCents: 98_20, orders: 2 };
     expect(sums).toEqual({
       ...sold,
-      ...{ farmersCents: 1_350_00, shareCents: 270_00, bonusCents: 0, keptCents: 270_00 },
+      ...{ farmersCents: 1_350_00, storesCents: 162_00, driversCents: 9_80, paidCents: 1_620_00 },
+      ...{ bonusCents: 0, keptCents: 98_20 },
       ...{ deliveryCents: 0, transferCents: 0, plusCents: 0, averageCents: 810_00 },
       byDay: [{ day: '2026-03-10', ...sold }],
       byCategory: [
@@ -47,8 +48,8 @@ describe('R7 the sales report', () => {
     await buyOn('2026-03-10T14:00:00Z', [[product, 2]]);
     expect((await report('2026-03-09', '2026-03-11')).byDay).toEqual([
       { day: '2026-03-09', goodsCents: 0, revenueCents: 0, orders: 0 },
-      { day: '2026-03-10', goodsCents: 120_00, revenueCents: 20_00, orders: 1 },
-      { day: '2026-03-11', goodsCents: 240_00, revenueCents: 40_00, orders: 1 },
+      { day: '2026-03-10', goodsCents: 120_00, revenueCents: 3_10, orders: 1 },
+      { day: '2026-03-11', goodsCents: 240_00, revenueCents: 11_10, orders: 1 },
     ]);
     expect((await report('2026-03-10', '2026-03-10')).orders).toBe(1);
   });
@@ -77,19 +78,23 @@ describe('R7 the staff summary', () => {
     await shop.advance(orders[0], 'processing');
     await shop.advance(orders[1], 'processing', 'shipped');
     await shop.advance(orders[2], 'cancelled');
-    expect(await reports().summary({})).toEqual({
+    expect(await reports().summary(await shop.as('admin'), {})).toEqual({
       ...{ pending: 1, processing: 1, waitingForGoods: 0, waitingForRun: 1, shipped: 1, driving: 1 },
-      ...{ coming: 0, lowStock: 0, waitingForApproval: 0 },
+      ...{ coming: 0, lowStock: 0 },
     });
   });
 
   it('can look at one warehouse', async () => {
     await buyOn('2026-03-10T06:00:00Z', [[await shop.sell({ stock: 3, lowStockAt: 5 }), 1]]);
     const coast = await shop.warehouse(COAST);
-    const waits = async (warehouse) => {
-      const { pending, lowStock } = await reports().summary({ warehouseId: idOf(warehouse) });
+    const admin = await shop.as('admin');
+    const waits = async (warehouse, person = admin) => {
+      const { pending, lowStock } = await reports().summary(person, { warehouseId: idOf(warehouse) });
       return [pending, lowStock];
     };
     expect([await waits(shop.home), await waits(coast)]).toEqual([[1, 1], [0, 0]]); // prettier-ignore
+    // A store that names another one still gets its own numbers.
+    const owner = await shop.as('store', { warehouseId: coast._id });
+    expect(await waits(shop.home, owner)).toEqual([0, 0]);
   });
 });

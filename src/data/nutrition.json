@@ -1007,6 +1007,78 @@
     "fibre": 0.2,
     "sodium": 4
   },
+  "maple-syrup": {
+    "source": "Syrups, maple",
+    "kj": 1088,
+    "kcal": 260,
+    "protein": 0.04,
+    "fat": 0.06,
+    "saturated": 0.007,
+    "carbs": 67.04,
+    "sugars": 60.46,
+    "fibre": 0,
+    "sodium": 12
+  },
+  "macadamias": {
+    "source": "Nuts, macadamia nuts, raw",
+    "kj": 3004,
+    "kcal": 718,
+    "protein": 7.91,
+    "fat": 75.77,
+    "saturated": 12.061,
+    "carbs": 13.82,
+    "sugars": 4.57,
+    "fibre": 8.6,
+    "sodium": 5
+  },
+  "almonds": {
+    "source": "Nuts, almonds",
+    "kj": 2423,
+    "kcal": 579,
+    "protein": 21.15,
+    "fat": 49.93,
+    "saturated": 3.802,
+    "carbs": 21.55,
+    "sugars": 4.35,
+    "fibre": 12.5,
+    "sodium": 1
+  },
+  "cashews": {
+    "source": "Nuts, cashew nuts, raw",
+    "kj": 2314,
+    "kcal": 553,
+    "protein": 18.22,
+    "fat": 43.85,
+    "saturated": 7.783,
+    "carbs": 30.19,
+    "sugars": 5.91,
+    "fibre": 3.3,
+    "sodium": 12
+  },
+  "walnuts": {
+    "source": "Nuts, walnuts, english",
+    "kj": 2738,
+    "kcal": 654,
+    "protein": 15.23,
+    "fat": 65.21,
+    "saturated": 6.126,
+    "carbs": 13.71,
+    "sugars": 2.61,
+    "fibre": 6.7,
+    "sodium": 2
+  },
+  "pistachios": {
+    "source": "Nuts, pistachio nuts, raw",
+    "kj": 2342,
+    "kcal": 560,
+    "protein": 20.16,
+    "fat": 45.32,
+    "saturated": 5.907,
+    "carbs": 27.17,
+    "sugars": 7.66,
+    "fibre": 10.6,
+    "sodium": 1
+  },
   "salt": {
     "source": "Salt, table",
     "kj": 0,

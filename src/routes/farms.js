@@ -47,8 +47,8 @@ const farmer = ({ farms, payouts }) => [
   },
   {
     method: 'get',
-    path: '/farm/earnings',
-    access: 'farm:own',
+    path: '/earnings',
+    access: 'earnings:own',
     view: earningsView,
     handle: ({ user }) => payouts.ownEarnings(user),
   },

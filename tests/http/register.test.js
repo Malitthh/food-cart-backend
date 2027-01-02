@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ACCESS, PUBLIC, ROLES } from '../../src/access.js';
+import { ACCESS, APPLICANTS, PUBLIC, ROLES } from '../../src/access.js';
 import { registerRoutes } from '../../src/http/register.js';
 import { UNKNOWN_ID } from '../support/data.js';
 import { readAccessTable } from '../support/docs.js';
@@ -20,25 +20,38 @@ const steps = new Map(routes.map((route) => [route, stepsOf(route)]));
 describe('R3 every role at every endpoint', () => {
   it.each(routes.map((route) => [nameOf(route), route]))('%s', (_name, route) => {
     const [first] = steps.get(route);
-    const answers = Object.fromEntries(ROLES.map((role) => [role, answerFor(first, { role })]));
+    const answers = Object.fromEntries(
+      ROLES.map((role) => [role, answerFor(first, { role, approved: true })]),
+    );
     const mayComeIn = (role) => route.access === PUBLIC || promised[route.access].includes(role);
     const expected = ROLES.map((role) => [role, mayComeIn(role) ? 'may come in' : 'FORBIDDEN']);
     expect(answers).toEqual(Object.fromEntries(expected));
     expect(answerFor(first, null)).toBe(route.access === PUBLIC ? 'may come in' : 'NOT_SIGNED_IN');
   });
 
-  it('keeps a product that is not in the shop for staff', () => {
+  it('keeps a product that is not in the shop for admins', () => {
     const [first] = stepsOf(byName['get /staff/products/{id}']);
-    const asked = [null, 'customer', 'restaurant', 'farmer', 'driver', 'employee', 'admin'];
-    const answers = asked.map((role) => answerFor(first, role && { role }));
-    const [refused, open] = [Array(4).fill('FORBIDDEN'), Array(2).fill('may come in')];
-    expect(answers).toEqual(['NOT_SIGNED_IN', ...refused, ...open]);
+    const asked = [null, 'customer', 'restaurant', 'farmer', 'driver', 'store', 'admin'];
+    const answers = asked.map((role) => answerFor(first, role && { role, approved: true }));
+    expect(answers).toEqual(['NOT_SIGNED_IN', ...Array(5).fill('FORBIDDEN'), 'may come in']);
   });
 
   it('gives a role that nobody knows nothing', () => {
     const [, [first]] = [...steps].find(([{ access }]) => access === 'profile:own');
     for (const role of ['owner', '', undefined, 'constructor']) {
-      expect(answerFor(first, { role })).toBe('FORBIDDEN');
+      expect(answerFor(first, { role, approved: true })).toBe('FORBIDDEN');
+    }
+  });
+
+  it.each(APPLICANTS)('gives a %s only the own application before an admin says yes', (role) => {
+    // Written out, so nobody opens one more door by changing the code alone.
+    const OPEN = ['profile:own', 'application:own', ...(role === 'restaurant' ? ['account:close'] : [])];
+    for (const route of routes.filter(({ access }) => access !== PUBLIC && promised[access].includes(role))) {
+      const expected = OPEN.includes(route.access) ? 'may come in' : 'NOT_APPROVED';
+      for (const approved of [false, undefined, 'true', 1]) {
+        const answer = answerFor(steps.get(route)[0], { role, approved });
+        expect([nameOf(route), answer]).toEqual([nameOf(route), expected]);
+      }
     }
   });
 });

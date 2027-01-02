@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Honeydew API, the back end of the Food Cart project
+  title: Freshbee API, the back end of the Food Cart project
   version: 2.0.0
   license:
     name: MIT
@@ -29,6 +29,7 @@ security:
 tags:
   - name: Health
   - name: Account
+  - name: Joining
   - name: Shop
   - name: Menus
   - name: Orders
@@ -92,6 +93,8 @@ paths:
                     - customer
                     - restaurant
                     - farmer
+                    - store
+                    - driver
               required:
                 - name
                 - email
@@ -587,15 +590,15 @@ paths:
       summary: Add a photo to my farm page
       description: >
         The body is the picture itself: JPEG, PNG or WebP, at most 8 MB and 50
-        million pixels, not animated. The API makes a new WebP picture from it, at
-        most 1600 pixels wide or high, without the place and the camera that a
-        phone writes into a photo. The original is not kept. The new photo comes
-        last, has no caption, and waits until an employee approves it.
+        million pixels, not animated. The API makes a new WebP picture from it,
+        at most 1600 pixels wide or high, without the place and the camera that
+        a phone writes into a photo. The original is not kept. The new photo
+        comes last, has no caption, and waits until an admin approves it.
 
 
         400 names the field `photo`. 409 means that the farm has 12 photos, or
-        is not saved yet. 429 means too many photos in one hour (60), or more than
-        3 on their way at once.
+        is not saved yet. 429 means too many photos in one hour (60), or more
+        than 3 on their way at once.
       tags:
         - Farmer
       x-permission: farm:own
@@ -728,7 +731,8 @@ paths:
       summary: Delete my photo
       description: >
         A photo of the farm page or of one of my products, which then shows the
-        picture from the list again. 409: the photo belongs to an offer of Honeydew.
+        picture from the list again. 409: the photo belongs to an offer of
+        Freshbee.
       tags:
         - Farmer
       x-permission: farm:own
@@ -752,9 +756,10 @@ paths:
       summary: The picture itself
       description: >
         Everybody gets an approved photo. A waiting or refused one is there only
-        for its farmer and for staff, and 404 for everybody else. The same is true
-        for every photo of a farmer whose account is switched off, and for the
-        photo of a product that is not approved. A browser may keep an approved photo for one hour.
+        for its farmer and for staff, and 404 for everybody else. The same is
+        true for every photo of a farmer whose account is switched off, and for
+        the photo of a product that is not approved. A browser may keep an
+        approved photo for one hour.
       tags:
         - Shop
       x-permission: public
@@ -766,7 +771,8 @@ paths:
           description: OK
           headers:
             Cache-Control:
-              description: private, max-age=3600 for an approved photo, and no-store for others
+              description: private, max-age=3600 for an approved photo, and no-store for
+                others
               schema:
                 type: string
           content:
@@ -775,12 +781,13 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/Internal'
-  /farm/earnings:
+  /earnings:
     get:
       summary: What I earned, and what was paid
+      description: A farm, a store and a driver each see only their own money
       tags:
-        - Farmer
-      x-permission: farm:own
+        - Account
+      x-permission: earnings:own
       responses:
         '200':
           description: OK
@@ -898,6 +905,7 @@ paths:
               - dairy-eggs
               - grains-flour
               - spices
+              - honey-nuts
         - name: farm
           in: query
           schema:
@@ -1074,6 +1082,7 @@ paths:
                     - dairy-eggs
                     - grains-flour
                     - spices
+                    - honey-nuts
                 unit:
                   type: string
                   minLength: 1
@@ -1113,6 +1122,13 @@ paths:
                     - type: string
                       enum:
                         - banana
+                        - honey
+                        - maple-syrup
+                        - macadamias
+                        - almonds
+                        - cashews
+                        - walnuts
+                        - pistachios
                         - apple
                         - mango
                         - pineapple
@@ -1294,6 +1310,7 @@ paths:
                     - dairy-eggs
                     - grains-flour
                     - spices
+                    - honey-nuts
                 unit:
                   type: string
                   minLength: 1
@@ -1330,6 +1347,13 @@ paths:
                     - type: string
                       enum:
                         - banana
+                        - honey
+                        - maple-syrup
+                        - macadamias
+                        - almonds
+                        - cashews
+                        - walnuts
+                        - pistachios
                         - apple
                         - mango
                         - pineapple
@@ -1469,21 +1493,22 @@ paths:
     post:
       summary: Give my product a photo of its own
       description: >
-        The body is the picture itself: JPEG, PNG or WebP, square, at least 600 x
-        600 pixels, at most 8 MB and 50 million pixels, not animated. It comes out
-        as a WebP picture of 1000 x 1000 without the place and the camera that a
-        phone writes into a photo.
+        The body is the picture itself: JPEG, PNG or WebP, square, at least 600
+        x 600 pixels, at most 8 MB and 50 million pixels, not animated. It comes
+        out as a WebP picture of 1000 x 1000 without the place and the camera
+        that a phone writes into a photo.
 
 
         The photo waits as `newPhoto` until staff approve it at
         /staff/photos/{id}/approve. Meanwhile the product stays in the shop with
-        the picture that it had. Another upload takes the place of the one that waits.
-        A refused product goes back to draft. To go back to the picture from the
-        list, use DELETE /farm/photos/{id} with `photoId` or `newPhoto.id`.
+        the picture that it had. Another upload takes the place of the one that
+        waits. A refused product goes back to draft. To go back to the picture
+        from the list, use DELETE /farm/photos/{id} with `photoId` or
+        `newPhoto.id`.
 
 
-        400 names the field `photo`. 409: the product is an offer. 429: more than
-        60 photos in one hour, or more than 3 on their way at once.
+        400 names the field `photo`. 409: the product is an offer. 429: more
+        than 60 photos in one hour, or more than 3 on their way at once.
       tags:
         - Farmer
       x-permission: product:own
@@ -1524,14 +1549,14 @@ paths:
           $ref: '#/components/responses/Internal'
   /farm/products/{id}/accept:
     post:
-      summary: Say yes to an offer of Honeydew
+      summary: Say yes to an offer of Freshbee
       description: >
-        The product goes into the shop at once. With another `farmCents` than in the
-        offer it becomes a draft instead, and staff look at it.
+        The product goes into the shop at once. With another `farmCents` than in
+        the offer it becomes a draft instead, and staff look at it.
 
 
-        `version` is `offer.version` of what the farmer saw. 409: Honeydew changed
-        the offer since then, or it is answered already.
+        `version` is `offer.version` of what the farmer saw. 409: Freshbee
+        changed the offer since then, or it is answered already.
       tags:
         - Farmer
       x-permission: product:own
@@ -1581,7 +1606,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /farm/products/{id}/decline:
     post:
-      summary: Say no to an offer of Honeydew
+      summary: Say no to an offer of Freshbee
       description: >
         Staff read the reason as `rejectionReason`. 409: as for accept.
       tags:
@@ -1734,9 +1759,10 @@ paths:
     post:
       summary: Offer a product to a farm
       description: >
-        The product is `offered`. Only staff and this farm can see it, and it comes
-        into the shop only when the farmer says yes. `farmCents` is what the farm
-        gets. 400 names `farmId` when there is no such farm or its account is off.
+        The product is `offered`. Only staff and this farm can see it, and it
+        comes into the shop only when the farmer says yes. `farmCents` is what
+        the farm gets. 400 names `farmId` when there is no such farm or its
+        account is off.
       tags:
         - Staff
       x-permission: product:offer
@@ -1769,6 +1795,7 @@ paths:
                     - dairy-eggs
                     - grains-flour
                     - spices
+                    - honey-nuts
                 unit:
                   type: string
                   minLength: 1
@@ -1808,6 +1835,13 @@ paths:
                     - type: string
                       enum:
                         - banana
+                        - honey
+                        - maple-syrup
+                        - macadamias
+                        - almonds
+                        - cashews
+                        - walnuts
+                        - pistachios
                         - apple
                         - mango
                         - pineapple
@@ -1960,7 +1994,8 @@ paths:
       summary: Change an offer
       description: >
         Every change makes a new `offer.version`. A declined offer is `offered`
-        again. 409: the farm has said yes, so only the farm can change the product.
+        again. 409: the farm has said yes, so only the farm can change the
+        product.
       tags:
         - Staff
       x-permission: product:offer
@@ -1992,6 +2027,7 @@ paths:
                     - dairy-eggs
                     - grains-flour
                     - spices
+                    - honey-nuts
                 unit:
                   type: string
                   minLength: 1
@@ -2028,6 +2064,13 @@ paths:
                     - type: string
                       enum:
                         - banana
+                        - honey
+                        - maple-syrup
+                        - macadamias
+                        - almonds
+                        - cashews
+                        - walnuts
+                        - pistachios
                         - apple
                         - mango
                         - pineapple
@@ -2167,9 +2210,10 @@ paths:
     post:
       summary: Give an offer a photo of its own
       description: >
-        The picture as in /farm/products/{id}/photo. It needs no review, because staff
-        chose it, and shows in the shop after the yes of the farm. It makes a new
-        `offer.version`. A declined offer stays declined until its fields change.
+        The picture as in /farm/products/{id}/photo. It needs no review, because
+        staff chose it, and shows in the shop after the yes of the farm. It
+        makes a new `offer.version`. A declined offer stays declined until its
+        fields change.
       tags:
         - Staff
       x-permission: product:offer
@@ -2359,7 +2403,53 @@ paths:
                   - data
                 properties:
                   data:
-                    $ref: '#/components/schemas/ProductInside'
+                    $ref: '#/components/schemas/Shelf'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /staff/products/{id}/ask:
+    post:
+      summary: Ask the farm to bring more of a product
+      description: The farm hears of it at once. Once a day for each product
+      tags:
+        - Staff
+      x-permission: stock:manage
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                warehouseId:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+              required:
+                - warehouseId
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Shelf'
         '400':
           $ref: '#/components/responses/Invalid'
         '401':
@@ -2377,8 +2467,8 @@ paths:
       summary: The photos of all farms, the oldest first
       description: >
         Ask for the status draft to see the ones that wait. Photos of a farmer
-        whose account is switched off do not wait. `product` names the product of
-        a product photo, and is null for a photo of the farm page.
+        whose account is switched off do not wait. `product` names the product
+        of a product photo, and is null for a photo of the farm page.
       tags:
         - Staff
       x-permission: product:review
@@ -2430,8 +2520,9 @@ paths:
       summary: Show a photo on the farm page or at its product
       description: >
         The photo of a product takes the place of the old one, which is deleted.
-        It is public when the product is approved too, so approve the photo first
-        and then a new product. 409: decided already, or it belongs to an offer.
+        It is public when the product is approved too, so approve the photo
+        first and then a new product. 409: decided already, or it belongs to an
+        offer.
       tags:
         - Staff
       x-permission: product:review
@@ -2879,7 +2970,8 @@ paths:
                         - fromId
                     - type: 'null'
                 expectedCents:
-                  description: The total that the customer saw. When it is not true any more, the answer is PRICE_CHANGED
+                  description: The total that the customer saw. When it is not true any more, the
+                    answer is PRICE_CHANGED
                   type: integer
                   minimum: 0
                   maximum: 1000000000
@@ -3910,8 +4002,8 @@ paths:
               - customer
               - restaurant
               - farmer
+              - store
               - driver
-              - employee
               - admin
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -3948,7 +4040,7 @@ paths:
         '500':
           $ref: '#/components/responses/Internal'
     post:
-      summary: Create an account with any role
+      summary: Create an account for a customer or an admin
       tags:
         - Admin
       x-permission: user:manage
@@ -3974,10 +4066,6 @@ paths:
                   type: string
                   enum:
                     - customer
-                    - restaurant
-                    - farmer
-                    - driver
-                    - employee
                     - admin
                 phone:
                   default: ''
@@ -4041,10 +4129,6 @@ paths:
                   type: string
                   enum:
                     - customer
-                    - restaurant
-                    - farmer
-                    - driver
-                    - employee
                     - admin
                 active:
                   type: boolean
@@ -4075,7 +4159,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /admin/payouts:
     get:
-      summary: Farms that wait for money
+      summary: Everybody who waits for money
       tags:
         - Admin
       x-permission: payout:manage
@@ -4093,7 +4177,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/UnpaidFarm'
+                      $ref: '#/components/schemas/Unpaid'
         '401':
           $ref: '#/components/responses/NotSignedIn'
         '403':
@@ -4102,7 +4186,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /admin/payouts/{id}:
     post:
-      summary: Write down that everything unpaid was paid to this farm
+      summary: Write down that everything unpaid was paid to this farm, store or driver
       tags:
         - Admin
       x-permission: payout:manage
@@ -4115,12 +4199,20 @@ paths:
             schema:
               type: object
               properties:
+                kind:
+                  type: string
+                  enum:
+                    - farm
+                    - store
+                    - driver
                 expectedCents:
                   type: integer
                   minimum: 1
                   maximum: 10000000000
-                  description: The payCents that the admin saw. When it is not true any more, the answer is PAYOUT_CHANGED
+                  description: The payCents that the admin saw. When it is not true any more, the
+                    answer is PAYOUT_CHANGED
               required:
+                - kind
                 - expectedCents
               additionalProperties: false
       responses:
@@ -4152,8 +4244,8 @@ paths:
     get:
       summary: Income, cost and best sellers of a period
       description: >
-        Shop days, from the first to the last, both included. Choose at most 366 days.
-        Without dates it is the last 30 days.
+        Shop days, from the first to the last, both included. Choose at most 366
+        days. Without dates it is the last 30 days.
       tags:
         - Admin
       x-permission: report:sales
@@ -4195,14 +4287,14 @@ paths:
     get:
       summary: What has a date, for the person who asks
       description: >
-        Shop days, from the first to the last, both included. Without dates it is
-        the current month, and with one of them the month of that day.
+        Shop days, from the first to the last, both included. Without dates it
+        is the current month, and with one of them the month of that day.
 
         The role decides what comes back. A driver gets the own runs. A customer
-        and a restaurant get the own orders. A farmer gets the own goods on their
-        way to a warehouse, and the own payouts. An employee gets the number of
-        orders per delivery time, all runs and all transfers. An admin gets the
-        same, and the payouts of all farms.
+        and a restaurant get the own orders. A farmer gets the own goods on
+        their way to a store, and the own payouts. A store gets the number of
+        orders per delivery time, its runs, its transfers and its payouts. An
+        admin gets all of them.
 
         No entry says who gets the food or where. Entries are in the order of
         their day and time.
@@ -4226,7 +4318,8 @@ paths:
             pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
         - name: warehouseId
           in: query
-          description: Only what belongs to this warehouse. Payouts belong to none, so they are left out
+          description: Only what belongs to this warehouse. Payouts belong to none, so
+            they are left out
           schema:
             type: string
             pattern: ^[0-9a-f]{24}$
@@ -4253,7 +4346,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /me/plus:
     put:
-      summary: Join or leave Honeydew Plus
+      summary: Join or leave Freshbee Plus
       tags:
         - Account
       x-permission: plus:own
@@ -4313,7 +4406,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /terms:
     get:
-      summary: What stays with Honeydew, and the bonus for farmers
+      summary: What stays with Freshbee, and the bonus for farmers
       tags:
         - Shop
       x-permission: terms:read
@@ -4338,7 +4431,7 @@ paths:
           $ref: '#/components/responses/Internal'
   /warehouses:
     get:
-      summary: The open warehouses
+      summary: The open stores
       tags:
         - Shop
       x-permission: public
@@ -4771,7 +4864,7 @@ paths:
         '500':
           $ref: '#/components/responses/Internal'
     post:
-      summary: Move stock from one warehouse to another
+      summary: Move stock from one store to another
       tags:
         - Staff
       x-permission: stock:manage
@@ -4955,80 +5048,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/Internal'
-  /admin/warehouses:
-    post:
-      summary: Open a warehouse in another city
-      tags:
-        - Admin
-      x-permission: warehouse:manage
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  minLength: 3
-                  maxLength: 60
-                line1:
-                  type: string
-                  minLength: 3
-                  maxLength: 100
-                phone:
-                  type: string
-                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
-                town:
-                  type: string
-                  minLength: 2
-                  maxLength: 60
-                postalCode:
-                  type: string
-                  pattern: ^\d{4}$
-                pin:
-                  type: object
-                  properties:
-                    lat:
-                      type: number
-                      minimum: -90
-                      maximum: 90
-                    lng:
-                      type: number
-                      minimum: -180
-                      maximum: 180
-                  required:
-                    - lat
-                    - lng
-              required:
-                - name
-                - line1
-                - phone
-                - town
-                - postalCode
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/WarehouseInside'
-        '400':
-          $ref: '#/components/responses/Invalid'
-        '401':
-          $ref: '#/components/responses/NotSignedIn'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
         '500':
@@ -5434,6 +5453,1269 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/Internal'
+  /application:
+    get:
+      summary: 'My application: what it asks for and what is missing'
+      tags:
+        - Joining
+      x-permission: application:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/restaurant:
+    put:
+      summary: The details of a restaurant
+      tags:
+        - Joining
+      x-permission: application:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                abn:
+                  type: string
+                  maxLength: 20
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                line1:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+              required:
+                - name
+                - abn
+                - phone
+                - line1
+                - town
+                - postalCode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/farmer:
+    put:
+      summary: The details of a farm
+      description: |
+        `sells` decides which documents are asked for.
+      tags:
+        - Joining
+      x-permission: application:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                abn:
+                  type: string
+                  maxLength: 20
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                story:
+                  type: string
+                  minLength: 20
+                  maxLength: 800
+                sells:
+                  type: array
+                  minItems: 1
+                  maxItems: 9
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                      - fruit
+                      - vegetables
+                      - berries
+                      - fish
+                      - meat
+                      - dairy-eggs
+                      - grains-flour
+                      - spices
+                      - honey-nuts
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+              required:
+                - name
+                - abn
+                - phone
+                - story
+                - sells
+                - town
+                - postalCode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/store:
+    put:
+      summary: The details of a store
+      description: >
+        `sells` decides which documents are asked for. Meat, fish, milk and eggs
+        need a cold room.
+      tags:
+        - Joining
+      x-permission: application:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 60
+                abn:
+                  type: string
+                  maxLength: 20
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                sells:
+                  type: array
+                  minItems: 1
+                  maxItems: 9
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                      - fruit
+                      - vegetables
+                      - berries
+                      - fish
+                      - meat
+                      - dairy-eggs
+                      - grains-flour
+                      - spices
+                      - honey-nuts
+                coldRoom:
+                  type: boolean
+                line1:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+              required:
+                - name
+                - abn
+                - phone
+                - sells
+                - coldRoom
+                - line1
+                - town
+                - postalCode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/driver:
+    put:
+      summary: The details of a driver
+      description: >
+        `plate`, `make` and `model` are needed with an engine, and refused on
+        foot or by bicycle.
+      tags:
+        - Joining
+      x-permission: application:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                abn:
+                  type: string
+                  maxLength: 20
+                phone:
+                  type: string
+                  pattern: ^\+?\d(?:[ -]?\d){8,14}$
+                town:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+                postalCode:
+                  type: string
+                  pattern: ^\d{4}$
+                pin:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    lng:
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                  required:
+                    - lat
+                    - lng
+                ride:
+                  type: string
+                  enum:
+                    - foot
+                    - bicycle
+                    - bike
+                    - van
+                    - lorry
+                plate:
+                  type: string
+                  minLength: 4
+                  maxLength: 12
+                make:
+                  type: string
+                  minLength: 2
+                  maxLength: 40
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+              required:
+                - abn
+                - phone
+                - town
+                - postalCode
+                - ride
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/documents:
+    post:
+      summary: Add a picture of a document
+      description: >
+        The body is the picture: JPEG, PNG or WebP, at most 8 MB. We make a new
+        picture from it and store it locked, with a key that is not in the
+        database. A second one of the same kind takes the place of the first.
+        After the approval, a newer document goes to an admin at once.
+      tags:
+        - Joining
+      x-permission: application:own
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - food-licence
+              - food-safety
+              - insurance
+              - store-photo
+              - photo-id
+              - licence-front
+              - licence-back
+              - registration
+              - vehicle-insurance
+        - name: expires
+          in: query
+          description: The last day on which it is valid
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+          image/webp: {}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/documents/{id}:
+    get:
+      summary: My document as a picture
+      tags:
+        - Joining
+      x-permission: application:own
+      parameters:
+        - &a14
+          $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            image/webp: {}
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    patch:
+      summary: Set until when a document is valid
+      tags:
+        - Joining
+      x-permission: application:own
+      parameters:
+        - *a14
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expires:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+              required:
+                - expires
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+    delete:
+      summary: Remove a document that is not sent yet
+      tags:
+        - Joining
+      x-permission: application:own
+      parameters:
+        - *a14
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/send:
+    post:
+      summary: Send the application to Freshbee
+      description: >
+        400 names each document that is missing or no longer valid, as
+        `documents.insurance`.
+      tags:
+        - Joining
+      x-permission: application:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /application/take-back:
+    post:
+      summary: Take the application back to change something
+      tags:
+        - Joining
+      x-permission: application:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/applications:
+    get:
+      summary: Everybody who wants to join, and everybody who did
+      tags:
+        - Admin
+      x-permission: application:review
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 0
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - sent
+              - returned
+              - approved
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum:
+              - restaurant
+              - farmer
+              - store
+              - driver
+        - name: expiring
+          in: query
+          description: Only accounts with a document that runs out in the next 30 days
+          schema:
+            type: string
+            const: 'true'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ApplicationInside'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/applications/{id}:
+    get:
+      summary: One application
+      tags:
+        - Admin
+      x-permission: application:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ApplicationInside'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/applications/{id}/approve:
+    post:
+      summary: Say yes, which opens the account
+      description: >
+        409 means that the application changed after it was read, or that a
+        document ran out.
+      tags:
+        - Admin
+      x-permission: application:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+              required:
+                - version
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ApplicationInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/applications/{id}/return:
+    post:
+      summary: Send it back, and say what is missing
+      tags:
+        - Admin
+      x-permission: application:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+              required:
+                - version
+                - reason
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ApplicationInside'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/documents/{id}:
+    get:
+      summary: A document of an application as a picture
+      tags:
+        - Admin
+      x-permission: application:review
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            image/webp: {}
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/overview:
+    get:
+      summary: What waits for us, who is here, and which orders are in trouble
+      tags:
+        - Admin
+      x-permission: overview:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Overview'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /orders/{id}/ratings:
+    get:
+      summary: May I rate the store and the driver, and what did I say?
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrderRatings'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/Internal'
+    post:
+      summary: Rate the store or the driver of a delivered order. Sending it again changes it
+      tags:
+        - Orders
+      x-permission: order:buy
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                about:
+                  type: string
+                  enum:
+                    - store
+                    - driver
+                stars:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                text:
+                  type: string
+                  minLength: 0
+                  maxLength: 500
+              required:
+                - about
+                - stars
+                - text
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Rating'
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Rating'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /ratings:
+    get:
+      summary: What buyers say, newest first
+      description: A store and a driver see only their own. An admin sees all of them.
+      tags:
+        - Staff
+      x-permission: rating:read
+      parameters:
+        - name: about
+          in: query
+          schema:
+            type: string
+            enum:
+              - store
+              - driver
+        - name: who
+          in: query
+          description: One store or one driver. Only an admin can choose
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{24}$
+        - name: low
+          in: query
+          schema:
+            type: string
+            const: 'true'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - page
+                  - pageSize
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Rating'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /ratings/summary:
+    get:
+      summary: The average, and how many people gave each number of stars
+      tags:
+        - Staff
+      x-permission: rating:read
+      parameters:
+        - name: about
+          in: query
+          schema:
+            type: string
+            enum:
+              - store
+              - driver
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RatingSummary'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /admin/ratings/people:
+    get:
+      summary: Every store and driver with their stars, the most unhappy buyers lately first
+      tags:
+        - Admin
+      x-permission: overview:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RatedPerson'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/jobs:
+    get:
+      summary: Orders near me that nobody brings yet, today first, then the nearest
+      description: >
+        On foot: at most 1.5 km and 12 packs. By bicycle: at most 5 km and 20
+        packs.
+      tags:
+        - Driver
+      x-permission: run:drive
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/jobs/{id}/take:
+    post:
+      summary: Take the job. The first one to say yes has it
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /driver/runs/{id}/give-back:
+    post:
+      summary: Give a run back before it starts
+      tags:
+        - Driver
+      x-permission: run:drive
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done, no content
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /notices:
+    get:
+      summary: The last 30 things that happened for me
+      tags:
+        - Account
+      x-permission: profile:own
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Notices'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /notices/read:
+    post:
+      summary: Mark what was on the screen as read
+      tags:
+        - Account
+      x-permission: profile:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 30
+                  uniqueItems: true
+                  items:
+                    type: string
+                    pattern: ^[0-9a-f]{24}$
+              required:
+                - ids
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /notices/clear:
+    post:
+      summary: Take away what I no longer need
+      tags:
+        - Account
+      x-permission: profile:own
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 30
+                  uniqueItems: true
+                  items:
+                    type: string
+                    pattern: ^[0-9a-f]{24}$
+                older:
+                  type: boolean
+                  default: false
+                  description: Also all that is older than these
+              required:
+                - ids
+      responses:
+        '204':
+          description: Done, no content
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Internal'
 components:
   securitySchemes:
     session:
@@ -5495,7 +6777,8 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Forbidden:
-      description: The role may not do this, or another website asks (FORBIDDEN)
+      description: The role may not do this, an admin has not approved the account
+        yet, or another website asks (FORBIDDEN, NOT_APPROVED)
       content:
         application/json:
           schema:
@@ -5569,6 +6852,7 @@ components:
         - active
         - createdAt
         - plus
+        - approved
       properties:
         id:
           type: string
@@ -5582,8 +6866,8 @@ components:
             - customer
             - restaurant
             - farmer
+            - store
             - driver
-            - employee
             - admin
         phone:
           type: string
@@ -5610,8 +6894,11 @@ components:
                 - type: string
                   format: date-time
                 - type: 'null'
-          description: Honeydew Plus. It counts while active, and until the paid days are
+          description: Freshbee Plus. It counts while active, and until the paid days are
             over
+        approved:
+          type: boolean
+          description: False until an admin has approved the application
     Product:
       type: object
       additionalProperties: false
@@ -5652,6 +6939,7 @@ components:
             - dairy-eggs
             - grains-flour
             - spices
+            - honey-nuts
         unit:
           type: string
         priceCents:
@@ -5670,8 +6958,8 @@ components:
           pattern: ^[0-9a-f]{24}$
           description: >
             The own photo of this product, for GET /photos/{id}. With null, show
-            the picture `image` from the list. `image` is always there, so it is also
-            what to show when the photo does not load
+            the picture `image` from the list. `image` is always there, so it is
+            also what to show when the photo does not load
         status:
           enum:
             - draft
@@ -5711,7 +6999,8 @@ components:
               type: string
             open:
               type: boolean
-              description: Whether GET /farms/{id} answers. Without it, show the name and no link
+              description: Whether GET /farms/{id} answers. Without it, show the name and no
+                link
         bulk:
           oneOf:
             - type: object
@@ -5733,7 +7022,8 @@ components:
             - integer
             - 'null'
           minimum: 0
-          description: What lies in the warehouse of ?at=, up to 10 like the stock. null without it
+          description: What lies in the warehouse of ?at=, up to 10 like the stock. null
+            without it
         food:
           type:
             - string
@@ -5759,6 +7049,7 @@ components:
                   - mollusc
                   - shellfish
                   - soy
+                  - tree-nuts
             - type: 'null'
         nutrition:
           oneOf:
@@ -5812,6 +7103,7 @@ components:
             - dairy-eggs
             - grains-flour
             - spices
+            - honey-nuts
         unit:
           type: string
         priceCents:
@@ -5829,8 +7121,8 @@ components:
           pattern: ^[0-9a-f]{24}$
           description: >
             The own photo of this product, for GET /photos/{id}. With null, show
-            the picture `image` from the list. `image` is always there, so it is also
-            what to show when the photo does not load
+            the picture `image` from the list. `image` is always there, so it is
+            also what to show when the photo does not load
         status:
           enum:
             - draft
@@ -5839,8 +7131,8 @@ components:
             - offered
             - declined
           description: >
-            offered: Honeydew proposed it and the farm has not answered. declined: the
-            farm said no. Both are never in the shop
+            offered: Freshbee proposed it and the farm has not answered.
+            declined: the farm said no. Both are never in the shop
         lowStockAt:
           type: integer
           minimum: 0
@@ -5850,7 +7142,8 @@ components:
           type: string
           description: Why staff said no, or why the farm declined the offer
         newPhoto:
-          description: An own photo that waits for staff, or that they refused. The old one still shows
+          description: An own photo that waits for staff, or that they refused. The old
+            one still shows
           oneOf:
             - type: object
               additionalProperties: false
@@ -5874,7 +7167,8 @@ components:
                   format: date-time
             - type: 'null'
         offer:
-          description: Set when Honeydew proposed this product, also after the yes. null when the farmer did
+          description: Set when Freshbee proposed this product, also after the yes. null
+            when the farmer did
           oneOf:
             - type: object
               additionalProperties: false
@@ -5884,7 +7178,8 @@ components:
                 - version
               properties:
                 by:
-                  description: The employee who wrote it. null when the farmer asks, for whom it is Honeydew
+                  description: The admin who wrote it. null when the farmer asks, for whom it is
+                    Freshbee
                   oneOf:
                     - type: object
                       additionalProperties: false
@@ -5940,7 +7235,8 @@ components:
               type: string
             open:
               type: boolean
-              description: Whether GET /farms/{id} answers. Without it, show the name and no link
+              description: Whether GET /farms/{id} answers. Without it, show the name and no
+                link
         bulk:
           oneOf:
             - type: object
@@ -5996,6 +7292,7 @@ components:
                   - mollusc
                   - shellfish
                   - soy
+                  - tree-nuts
             - type: 'null'
         nutrition:
           oneOf:
@@ -6033,9 +7330,9 @@ components:
             - 'null'
           pattern: ^[0-9a-f]{24}$
           description: >
-            The photo that this product shows in the shop today, for GET /photos/{id}, also
-            in an old order. Null when it has none or is no longer in the shop. Then show
-            `image`, which is always there
+            The photo that this product shows in the shop today, for GET
+            /photos/{id}, also in an old order. Null when it has none or is no
+            longer in the shop. Then show `image`, which is always there
         farm:
           type: object
           additionalProperties: false
@@ -6115,7 +7412,10 @@ components:
             name:
               type: string
             email:
-              type: string
+              type:
+                - string
+                - 'null'
+              description: Null when a store asks
         items:
           type: array
           minItems: 1
@@ -6171,14 +7471,14 @@ components:
                     type:
                       - string
                       - 'null'
-                    description: Null for our staff when the buyer asks
+                    description: Null for everybody else when the buyer asks
                   role:
                     enum:
                       - customer
                       - restaurant
                       - farmer
+                      - store
                       - driver
-                      - employee
                       - admin
         createdAt:
           type: string
@@ -6291,7 +7591,7 @@ components:
         plusCents:
           type: integer
           minimum: 0
-          description: The fee of Honeydew Plus, on the first order of 30 days
+          description: The fee of Freshbee Plus, on the first order of 30 days
         meals:
           type: array
           items:
@@ -6304,7 +7604,8 @@ components:
         - goodsCents
         - plusCents
         - freeFromCents
-        - freeKm
+        - nearKm
+        - farFromCents
         - warehouse
         - problem
         - missing
@@ -6345,9 +7646,10 @@ components:
                   - 'null'
                 pattern: ^[0-9a-f]{24}$
                 description: >
-                  The photo that this product shows in the shop today, for GET /photos/{id}, also
-                  in an old order. Null when it has none or is no longer in the shop. Then show
-                  `image`, which is always there
+                  The photo that this product shows in the shop today, for GET
+                  /photos/{id}, also in an old order. Null when it has none or
+                  is no longer in the shop. Then show `image`, which is always
+                  there
               farm:
                 type: object
                 additionalProperties: false
@@ -6402,9 +7704,14 @@ components:
         freeFromCents:
           type: integer
           minimum: 0
-        freeKm:
+        nearKm:
           type: integer
           minimum: 0
+          description: Homes get food only from a store that is this near
+        farFromCents:
+          type: integer
+          minimum: 0
+          description: From this amount a restaurant gets its order from further away
         warehouse:
           oneOf:
             - type: object
@@ -6430,6 +7737,7 @@ components:
         problem:
           enum:
             - TOO_FAR
+            - TOO_SMALL_FOR_FAR
             - null
         missing:
           type: array
@@ -6441,6 +7749,7 @@ components:
               - name
               - wanted
               - here
+              - similar
             properties:
               productId:
                 type: string
@@ -6453,6 +7762,11 @@ components:
               here:
                 type: integer
                 minimum: 0
+              similar:
+                type: array
+                maxItems: 3
+                items:
+                  $ref: '#/components/schemas/SimilarProduct'
           description: What the nearest warehouse does not have
         problems:
           type: array
@@ -6464,6 +7778,7 @@ components:
               - name
               - code
               - available
+              - similar
             properties:
               productId:
                 type: string
@@ -6477,6 +7792,11 @@ components:
               available:
                 type: integer
                 minimum: 0
+              similar:
+                type: array
+                maxItems: 3
+                items:
+                  $ref: '#/components/schemas/SimilarProduct'
           description: What nobody can bring
         ways:
           type: array
@@ -6484,6 +7804,41 @@ components:
             $ref: '#/components/schemas/Way'
           description: Empty while the address is not known, or when there are problems
       description: The same numbers as an order, without buying
+    SimilarProduct:
+      type: object
+      additionalProperties: false
+      required:
+        - productId
+        - name
+        - unit
+        - image
+        - photoId
+        - priceCents
+        - normalCents
+      properties:
+        productId:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+        unit:
+          type: string
+        image:
+          type: string
+        photoId:
+          type:
+            - string
+            - 'null'
+          pattern: ^[0-9a-f]{24}$
+        priceCents:
+          type: integer
+          minimum: 0
+          description: What this buyer pays for one
+        normalCents:
+          type: integer
+          minimum: 0
+          description: The price in the shop, without an offer for many
+      description: Of the same kind, and the nearest store has enough of it
     Vehicle:
       type: object
       additionalProperties: false
@@ -6496,6 +7851,7 @@ components:
         - status
         - places
         - warehouse
+        - driver
       properties:
         id:
           type: string
@@ -6523,24 +7879,43 @@ components:
             - 8
             - 16
         warehouse:
-          type: object
-          additionalProperties: false
-          required:
-            - id
-            - name
-          properties:
-            id:
-              type: string
-              pattern: ^[0-9a-f]{24}$
-            name:
-              type: string
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+            - type: 'null'
+        driver:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+              properties:
+                id:
+                  type: string
+                  pattern: ^[0-9a-f]{24}$
+                name:
+                  type: string
+            - type: 'null'
+      description: It belongs to a store or to a driver, and the other one is null
     SalesReport:
       type: object
       additionalProperties: false
       required:
         - goodsCents
         - farmersCents
-        - shareCents
+        - storesCents
+        - driversCents
+        - paidCents
         - deliveryCents
         - revenueCents
         - orders
@@ -6562,16 +7937,26 @@ components:
         farmersCents:
           type: integer
           minimum: 0
-        shareCents:
+        storesCents:
           type: integer
           minimum: 0
+          description: For packing, and for goods that a store sent to another one
+        driversCents:
+          type: integer
+          minimum: 0
+        paidCents:
+          type: integer
+          minimum: 0
+          description: All that buyers paid
         deliveryCents:
           type: integer
           minimum: 0
         revenueCents:
           type: integer
-          minimum: 0
-          description: 'What Honeydew keeps: its share and the delivery fees'
+          description: >
+            What is left for Freshbee when the farms, stores and drivers have
+            their part. Below zero when we pay more for free deliveries than we
+            earn
         orders:
           type: integer
           minimum: 0
@@ -6597,7 +7982,6 @@ components:
                 minimum: 0
               revenueCents:
                 type: integer
-                minimum: 0
               orders:
                 type: integer
                 minimum: 0
@@ -6642,6 +8026,7 @@ components:
                   - dairy-eggs
                   - grains-flour
                   - spices
+                  - honey-nuts
               goodsCents:
                 type: integer
                 minimum: 0
@@ -6722,7 +8107,6 @@ components:
         - shipped
         - driving
         - lowStock
-        - waitingForApproval
         - waitingForGoods
         - coming
       properties:
@@ -6742,9 +8126,6 @@ components:
           type: integer
           minimum: 0
         lowStock:
-          type: integer
-          minimum: 0
-        waitingForApproval:
           type: integer
           minimum: 0
         waitingForGoods:
@@ -6780,6 +8161,7 @@ components:
                 - NOT_SIGNED_IN
                 - WRONG_LOGIN
                 - FORBIDDEN
+                - NOT_APPROVED
                 - NOT_FOUND
                 - CONFLICT
                 - OUT_OF_STOCK
@@ -6855,6 +8237,174 @@ components:
         at:
           type: string
           format: date-time
+    Rating:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - about
+        - name
+        - orderId
+        - number
+        - stars
+        - text
+        - at
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        about:
+          enum:
+            - store
+            - driver
+        name:
+          type: string
+          description: The store or the driver. Who wrote it is never in the answer
+        orderId:
+          type:
+            - string
+            - 'null'
+          description: A driver gets null
+        number:
+          type:
+            - string
+            - 'null'
+          description: The order. A driver gets null
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+        at:
+          type: string
+          format: date-time
+    RatedPerson:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - about
+        - name
+        - average
+        - count
+        - low
+        - lowNow
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        about:
+          enum:
+            - store
+            - driver
+        name:
+          type: string
+        average:
+          type: number
+        count:
+          type: integer
+        low:
+          type: integer
+          description: How many gave one or two stars
+        lowNow:
+          type: integer
+          description: The same, only the last 30 days
+    OwnRating:
+      type: object
+      additionalProperties: false
+      required:
+        - stars
+        - text
+        - at
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+        at:
+          type: string
+          format: date-time
+    OrderRatings:
+      type: object
+      additionalProperties: false
+      required:
+        - allowed
+        - store
+        - driver
+      properties:
+        allowed:
+          type: boolean
+        store:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - own
+          properties:
+            name:
+              type: string
+            own:
+              oneOf:
+                - $ref: '#/components/schemas/OwnRating'
+                - type: 'null'
+        driver:
+          type:
+            - object
+            - 'null'
+          description: Null while nobody has the job
+          additionalProperties: false
+          required:
+            - name
+            - own
+          properties:
+            name:
+              type: string
+              description: The first name only
+            own:
+              oneOf:
+                - $ref: '#/components/schemas/OwnRating'
+                - type: 'null'
+    RatingSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - average
+        - count
+        - byStars
+      properties:
+        average:
+          type:
+            - number
+            - 'null'
+        count:
+          type: integer
+          minimum: 0
+        byStars:
+          type: array
+          description: How many gave 1, 2, 3, 4 and 5 stars
+          minItems: 5
+          maxItems: 5
+          items:
+            type: integer
+            minimum: 0
+    ShownRating:
+      type: object
+      description: The average is null until three people have rated
+      additionalProperties: false
+      required:
+        - average
+        - count
+      properties:
+        average:
+          type:
+            - number
+            - 'null'
+        count:
+          type: integer
+          minimum: 0
     DeliveryDay:
       type: object
       additionalProperties: false
@@ -6903,6 +8453,7 @@ components:
         - createdAt
         - plus
         - partner
+        - approved
       properties:
         id:
           type: string
@@ -6916,8 +8467,8 @@ components:
             - customer
             - restaurant
             - farmer
+            - store
             - driver
-            - employee
             - admin
         phone:
           type: string
@@ -6944,7 +8495,7 @@ components:
                 - type: string
                   format: date-time
                 - type: 'null'
-          description: Honeydew Plus. It counts while active, and until the paid days are
+          description: Freshbee Plus. It counts while active, and until the paid days are
             over
         partner:
           oneOf:
@@ -6956,8 +8507,11 @@ components:
                 name:
                   type: string
             - type: 'null'
-      description: 'For admins: `partner` is the farm of a farmer or the business of a
-        restaurant'
+        approved:
+          type: boolean
+          description: False until an admin has approved the application
+      description: 'For admins: `partner` is the farm, the store or the business
+        behind the account'
     Business:
       type: object
       additionalProperties: false
@@ -7157,7 +8711,7 @@ components:
           maximum: 1600
     OwnPhoto:
       type: object
-      description: The photo of a farmer. A new one is a draft until an employee looked at it
+      description: The photo of a farmer. A new one is a draft until an admin looked at it
       additionalProperties: false
       required:
         - id
@@ -7273,12 +8827,51 @@ components:
       required:
         - id
         - name
+        - phone
+        - town
+        - km
+        - ride
+        - rating
+        - vehicle
       properties:
-        id:
+        id: &a2
           type: string
           pattern: ^[0-9a-f]{24}$
-        name:
+        name: &a1
           type: string
+        phone: *a1
+        town: *a1
+        km:
+          type:
+            - number
+            - 'null'
+          description: From the store that asks. An admin has none
+        ride:
+          enum:
+            - foot
+            - bicycle
+            - bike
+            - van
+            - lorry
+        rating:
+          $ref: '#/components/schemas/ShownRating'
+        vehicle:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - plate
+            - status
+          properties:
+            id: *a2
+            plate: *a1
+            status:
+              enum:
+                - free
+                - on-delivery
+                - off-road
+      description: For planning. On foot or by bicycle the person is the vehicle, with
+        the same id
     Run:
       type: object
       additionalProperties: false
@@ -7291,6 +8884,7 @@ components:
         - vehicle
         - status
         - km
+        - payCents
         - stops
         - createdAt
         - warehouse
@@ -7335,8 +8929,11 @@ components:
               pattern: ^[0-9a-f]{24}$
             plate:
               type: string
+              description: Empty on foot or by bicycle
             type:
               enum:
+                - foot
+                - bicycle
                 - bike
                 - van
                 - lorry
@@ -7348,6 +8945,10 @@ components:
         km:
           type: integer
           minimum: 0
+        payCents:
+          type: integer
+          minimum: 0
+          description: What the driver gets for the whole run
         stops:
           type: array
           minItems: 2
@@ -7535,28 +9136,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Payout'
-    UnpaidFarm:
+    Payee:
       type: object
       additionalProperties: false
       required:
-        - farm
+        - kind
+        - id
+        - name
+      properties:
+        kind:
+          enum:
+            - farm
+            - store
+            - driver
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        name:
+          type: string
+    Unpaid:
+      type: object
+      additionalProperties: false
+      required:
+        - payee
         - unpaidCents
         - bonusCents
         - payCents
         - orders
       properties:
-        farm:
-          type: object
-          additionalProperties: false
-          required:
-            - id
-            - name
-          properties:
-            id:
-              type: string
-              pattern: ^[0-9a-f]{24}$
-            name:
-              type: string
+        payee:
+          $ref: '#/components/schemas/Payee'
         unpaidCents:
           type: integer
           minimum: 0
@@ -7655,6 +9264,7 @@ components:
         - postalCode
         - lat
         - lng
+        - rating
       properties:
         id:
           type: string
@@ -7669,6 +9279,8 @@ components:
           type: number
         lng:
           type: number
+        rating:
+          $ref: '#/components/schemas/ShownRating'
     WarehouseInside:
       type: object
       additionalProperties: false
@@ -7679,6 +9291,7 @@ components:
         - postalCode
         - lat
         - lng
+        - rating
         - line1
         - phone
         - active
@@ -7696,6 +9309,8 @@ components:
           type: number
         lng:
           type: number
+        rating:
+          $ref: '#/components/schemas/ShownRating'
         line1:
           type: string
         phone:
@@ -7712,6 +9327,7 @@ components:
         - postalCode
         - lat
         - lng
+        - rating
         - line1
         - phone
         - active
@@ -7736,6 +9352,8 @@ components:
           type: number
         lng:
           type: number
+        rating:
+          $ref: '#/components/schemas/ShownRating'
         line1:
           type: string
         phone:
@@ -7788,6 +9406,7 @@ components:
         - warehouse
         - quantity
         - lowStockAt
+        - askedAt
         - coming
       properties:
         product:
@@ -7819,6 +9438,7 @@ components:
                 - dairy-eggs
                 - grains-flour
                 - spices
+                - honey-nuts
         warehouse:
           type: object
           additionalProperties: false
@@ -7837,11 +9457,17 @@ components:
         lowStockAt:
           type: integer
           minimum: 0
+        askedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: When the store asked the farm for more. Null when goods came since
         coming:
           type: integer
           minimum: 0
           description: On its way to this shelf
-      description: One product in one warehouse
+      description: One product in one store
     Calendar:
       type: object
       additionalProperties: false
@@ -8121,7 +9747,7 @@ components:
         - id
         - number
         - status
-        - farm
+        - payee
         - cents
       properties:
         kind:
@@ -8138,18 +9764,8 @@ components:
           type: 'null'
         status:
           type: 'null'
-        farm:
-          type: object
-          additionalProperties: false
-          required:
-            - id
-            - name
-          properties:
-            id:
-              type: string
-              pattern: ^[0-9a-f]{24}$
-            name:
-              type: string
+        payee:
+          $ref: '#/components/schemas/Payee'
         cents:
           type: integer
           minimum: 0
@@ -8272,17 +9888,18 @@ components:
       additionalProperties: false
       required:
         - startCents
-        - startKm
+        - nearKm
         - kmCents
         - freeFromCents
-        - freeKm
+        - farFromCents
+        - farKm
         - plus
         - transfer
       properties:
         startCents:
           type: integer
           minimum: 0
-        startKm:
+        nearKm:
           type: integer
           minimum: 0
         kmCents:
@@ -8291,7 +9908,10 @@ components:
         freeFromCents:
           type: integer
           minimum: 0
-        freeKm:
+        farFromCents:
+          type: integer
+          minimum: 0
+        farKm:
           type: integer
           minimum: 0
         plus:
@@ -8331,12 +9951,20 @@ components:
       required:
         - sharePercent
         - bulkSharePercent
+        - storePercent
+        - bulkStorePercent
         - bonus
       properties:
         sharePercent:
           type: integer
           minimum: 0
         bulkSharePercent:
+          type: integer
+          minimum: 0
+        storePercent:
+          type: integer
+          minimum: 0
+        bulkStorePercent:
           type: integer
           minimum: 0
         bonus:
@@ -8352,7 +9980,7 @@ components:
             aboveCents:
               type: integer
               minimum: 0
-      description: Between Honeydew and its farmers, so not public
+      description: Between Freshbee and its partners, so not public
     Label:
       type: object
       additionalProperties: false
@@ -8484,6 +10112,7 @@ components:
               - mollusc
               - shellfish
               - soy
+              - tree-nuts
         nutrition:
           $ref: '#/components/schemas/Label'
     EatingOut:
@@ -8555,6 +10184,7 @@ components:
               - mollusc
               - shellfish
               - soy
+              - tree-nuts
         kcal:
           type: integer
           minimum: 0
@@ -8711,6 +10341,7 @@ components:
               - mollusc
               - shellfish
               - soy
+              - tree-nuts
         kcal:
           type: integer
           minimum: 0
@@ -8866,3 +10497,596 @@ components:
             - small
             - normal
             - large
+    Application:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+        - status
+        - details
+        - wanted
+        - problems
+        - documents
+        - message
+        - sentAt
+      properties:
+        role:
+          enum:
+            - restaurant
+            - farmer
+            - store
+            - driver
+        status:
+          enum:
+            - draft
+            - sent
+            - returned
+            - approved
+        details:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - name
+                - abn
+                - phone
+                - line1
+                - town
+                - postalCode
+                - lat
+                - lng
+                - story
+                - sells
+                - coldRoom
+                - ride
+                - plate
+                - make
+                - model
+              properties:
+                name: &a3
+                  type:
+                    - string
+                    - 'null'
+                abn: *a3
+                phone: *a3
+                line1: *a3
+                town: *a3
+                postalCode: *a3
+                lat:
+                  type:
+                    - number
+                    - 'null'
+                lng:
+                  type:
+                    - number
+                    - 'null'
+                story: *a3
+                sells:
+                  oneOf:
+                    - type: array
+                      items:
+                        enum:
+                          - fruit
+                          - vegetables
+                          - berries
+                          - fish
+                          - meat
+                          - dairy-eggs
+                          - grains-flour
+                          - spices
+                          - honey-nuts
+                    - type: 'null'
+                coldRoom:
+                  type:
+                    - boolean
+                    - 'null'
+                ride:
+                  oneOf:
+                    - enum:
+                        - foot
+                        - bicycle
+                        - bike
+                        - van
+                        - lorry
+                    - type: 'null'
+                plate: *a3
+                make: *a3
+                model: *a3
+              description: Every field of every form. Null is what this form does not ask
+            - type: 'null'
+        wanted:
+          type: array
+          description: The documents that we ask this person for
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - kind
+              - needed
+              - expires
+            properties:
+              kind:
+                enum: &a4
+                  - food-licence
+                  - food-safety
+                  - insurance
+                  - store-photo
+                  - photo-id
+                  - licence-front
+                  - licence-back
+                  - registration
+                  - vehicle-insurance
+              needed:
+                type: boolean
+              expires:
+                type: boolean
+                description: It needs the last day on which it is valid
+        problems:
+          type: object
+          description: What is wrong, by kind of document. Empty means that it can be sent
+          additionalProperties:
+            type: string
+        documents:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - kind
+              - expires
+              - addedAt
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              kind:
+                enum: *a4
+              expires:
+                oneOf:
+                  - type: string
+                    format: date
+                  - type: 'null'
+              addedAt: &a5
+                type: string
+                format: date-time
+        message:
+          type: string
+          description: What an admin asks for, when the application came back
+        sentAt:
+          oneOf:
+            - *a5
+            - type: 'null'
+    ApplicationInside:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+        - status
+        - details
+        - wanted
+        - problems
+        - documents
+        - message
+        - sentAt
+        - id
+        - version
+        - person
+        - decidedAt
+        - decidedBy
+      properties:
+        role:
+          enum:
+            - restaurant
+            - farmer
+            - store
+            - driver
+        status:
+          enum:
+            - draft
+            - sent
+            - returned
+            - approved
+        details:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - name
+                - abn
+                - phone
+                - line1
+                - town
+                - postalCode
+                - lat
+                - lng
+                - story
+                - sells
+                - coldRoom
+                - ride
+                - plate
+                - make
+                - model
+              properties:
+                name: &a6
+                  type:
+                    - string
+                    - 'null'
+                abn: *a6
+                phone: *a6
+                line1: *a6
+                town: *a6
+                postalCode: *a6
+                lat:
+                  type:
+                    - number
+                    - 'null'
+                lng:
+                  type:
+                    - number
+                    - 'null'
+                story: *a6
+                sells:
+                  oneOf:
+                    - type: array
+                      items:
+                        enum:
+                          - fruit
+                          - vegetables
+                          - berries
+                          - fish
+                          - meat
+                          - dairy-eggs
+                          - grains-flour
+                          - spices
+                          - honey-nuts
+                    - type: 'null'
+                coldRoom:
+                  type:
+                    - boolean
+                    - 'null'
+                ride:
+                  oneOf:
+                    - enum:
+                        - foot
+                        - bicycle
+                        - bike
+                        - van
+                        - lorry
+                    - type: 'null'
+                plate: *a6
+                make: *a6
+                model: *a6
+              description: Every field of every form. Null is what this form does not ask
+            - type: 'null'
+        wanted:
+          type: array
+          description: The documents that we ask this person for
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - kind
+              - needed
+              - expires
+            properties:
+              kind:
+                enum: &a7
+                  - food-licence
+                  - food-safety
+                  - insurance
+                  - store-photo
+                  - photo-id
+                  - licence-front
+                  - licence-back
+                  - registration
+                  - vehicle-insurance
+              needed: &a10
+                type: boolean
+              expires:
+                type: boolean
+                description: It needs the last day on which it is valid
+        problems:
+          type: object
+          description: What is wrong, by kind of document. Empty means that it can be sent
+          additionalProperties:
+            type: string
+        documents:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - kind
+              - expires
+              - addedAt
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              kind:
+                enum: *a7
+              expires:
+                oneOf:
+                  - type: string
+                    format: date
+                  - type: 'null'
+              addedAt: &a8
+                type: string
+                format: date-time
+        message:
+          type: string
+          description: What an admin asks for, when the application came back
+        sentAt:
+          oneOf:
+            - *a8
+            - type: 'null'
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        version:
+          type: integer
+          minimum: 0
+          description: Goes up each time it is sent. A decision names it
+        person:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - email
+            - active
+            - approved
+          properties:
+            name: &a9
+              type: string
+            email: *a9
+            active: *a10
+            approved: *a10
+        decidedAt:
+          oneOf:
+            - *a8
+            - type: 'null'
+        decidedBy:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name: *a9
+            - type: 'null'
+      description: For admins
+    Job:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - store
+        - suburb
+        - toStoreKm
+        - toDoorKm
+        - packs
+        - day
+        - window
+        - payCents
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9a-f]{24}$
+        store:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - town
+          properties:
+            name: &a11
+              type: string
+            town: *a11
+        suburb: *a11
+        toStoreKm:
+          type: number
+          minimum: 0
+        toDoorKm:
+          type: number
+          minimum: 0
+        packs:
+          type: integer
+          minimum: 1
+        day:
+          type: string
+          format: date
+        window:
+          enum:
+            - 08-11
+            - 11-14
+            - 14-17
+            - 17-20
+        payCents:
+          type: integer
+          minimum: 0
+          description: What the driver gets for it
+      description: An order that waits for a driver. Name and door come with the run,
+        after the yes
+    Notices:
+      type: object
+      additionalProperties: false
+      required:
+        - unread
+        - items
+      properties:
+        unread:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - kind
+              - about
+              - number
+              - at
+              - read
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              kind:
+                enum:
+                  - order-new
+                  - order-accepted
+                  - order-taken
+                  - order-shipped
+                  - order-delivered
+                  - order-cancelled
+                  - job-open
+                  - job-given-back
+                  - run-planned
+                  - run-removed
+                  - rating-new
+                  - rating-low
+                  - goods-asked
+                  - application-sent
+                  - application-approved
+                  - application-returned
+              about:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+                description: The order, the run or the application
+              number:
+                type:
+                  - string
+                  - 'null'
+              at:
+                type: string
+                format: date-time
+              read:
+                type: boolean
+    Overview:
+      type: object
+      additionalProperties: false
+      required:
+        - tasks
+        - people
+        - today
+        - ratings
+        - troubles
+      properties:
+        tasks:
+          type: object
+          additionalProperties: false
+          required:
+            - applications
+            - expiring
+            - products
+            - photos
+            - offers
+            - payouts
+            - payoutCents
+            - orders
+          properties:
+            applications: &a12
+              type: integer
+              minimum: 0
+            expiring:
+              type: integer
+              minimum: 0
+              description: Accounts with a document that runs out in the next 30 days
+            products: *a12
+            photos: *a12
+            offers: *a12
+            payouts: *a12
+            payoutCents: *a12
+            orders:
+              type: integer
+              minimum: 0
+              description: Orders in trouble
+        people:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - role
+              - approved
+              - waiting
+              - toRead
+            properties:
+              role:
+                enum:
+                  - customer
+                  - restaurant
+                  - farmer
+                  - store
+                  - driver
+                  - admin
+              approved: *a12
+              waiting: *a12
+              toRead: *a12
+        today:
+          type: object
+          additionalProperties: false
+          required:
+            - orders
+            - onTheRoad
+          properties:
+            orders: *a12
+            onTheRoad: *a12
+        ratings:
+          type: object
+          additionalProperties: false
+          required:
+            - stores
+            - drivers
+            - low
+          properties:
+            stores:
+              $ref: '#/components/schemas/RatingSummary'
+            drivers:
+              $ref: '#/components/schemas/RatingSummary'
+            low:
+              type: integer
+              minimum: 0
+              description: One or two stars in the last seven days
+        troubles:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - number
+              - store
+              - trouble
+              - day
+              - window
+              - createdAt
+            properties:
+              id:
+                type: string
+                pattern: ^[0-9a-f]{24}$
+              number: &a13
+                type: string
+              store: *a13
+              trouble:
+                enum:
+                  - not-accepted
+                  - no-driver
+              day:
+                type: string
+                format: date
+              window:
+                enum:
+                  - 08-11
+                  - 11-14
+                  - 14-17
+                  - 17-20
+              createdAt:
+                type: string
+                format: date-time

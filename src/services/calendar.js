@@ -2,6 +2,8 @@ import { mayUse } from '../access.js';
 import { invalidField } from '../errors.js';
 import { MAX_CALENDAR_DAYS, addDays, dayOf, daysBetween, monthOf, startOf } from '../rules/days.js';
 import { OPEN_STATES, ORDER_STATES } from '../rules/order-states.js';
+import { payeeOf } from './payouts.js';
+import { ownBuilding } from './reach.js';
 
 const NEWEST_LAST = Object.freeze({ sort: { at: 1 } });
 const NOTHING_YET = Object.freeze(Object.fromEntries(ORDER_STATES.map((status) => [status, 0])));
@@ -10,7 +12,7 @@ const textOf = ({ day, window, kind, number }) => `${day} ${window ?? ''} ${kind
 const inOrder = (a, b) => (textOf(a) < textOf(b) ? -1 : 1);
 
 /** What has a date. Everybody sees the own part of it, and who that is comes from src/access.js alone. */
-export function createCalendarService({ store, clock }) {
+export function createCalendarService({ store, payouts: money, clock }) {
   /** The days that were asked for. Without them it is the month of the one that is given, or of today. */
   function range({ from, to }) {
     const month = monthOf(from ?? to ?? dayOf(clock()));
@@ -63,15 +65,13 @@ export function createCalendarService({ store, clock }) {
     return found.map((transfer) => ({ ...transfer, kind: 'transfer' }));
   }
 
-  /** Money belongs to no warehouse, so it is left out when somebody looks at one. */
+  /** An admin who looks at one store sees its days, not the money of everybody. */
   async function payouts({ moments, warehouse }, own = {}) {
-    if (warehouse) return [];
+    if (warehouse && own.kind !== 'store') return [];
     const found = await store.payouts.find({ ...own, at: moments }, NEWEST_LAST);
-    const farms = await store.farms.find({ _id: { $in: found.map(({ farmId }) => farmId) } });
-    const byId = new Map(farms.map((farm) => [String(farm._id), farm]));
+    const nameOf = await money.namesOf(found);
     return found.map((payout) => {
-      const { _id: id, name } = byId.get(String(payout.farmId));
-      return { ...payout, kind: 'payout', day: dayOf(payout.at), farm: { id, name } };
+      return { ...payout, kind: 'payout', day: dayOf(payout.at), payee: nameOf(payout) };
     });
   }
 
@@ -79,7 +79,7 @@ export function createCalendarService({ store, clock }) {
     ['run:drive', (asked) => runs(asked, { 'driver.id': asked.user._id })],
     ['order:buy', ownOrders],
     ['farm:own', (asked) => transfers(asked, { 'from.id': asked.user._id })],
-    ['farm:own', (asked) => payouts(asked, { farmId: asked.user._id })],
+    ['earnings:own', (asked) => payouts(asked, payeeOf(asked.user))],
     ['order:manage', countOrders],
     ['run:plan', (asked) => runs(asked)],
     ['stock:manage', (asked) => transfers(asked)],
@@ -87,8 +87,9 @@ export function createCalendarService({ store, clock }) {
   ];
 
   return {
-    async read(user, { warehouseId, ...query }) {
+    async read(user, { warehouseId: asked, ...query }) {
       const { first, last } = range(query);
+      const warehouseId = user.role === 'store' ? ownBuilding(user) : asked;
       // Found first, because a count in the database compares ids, not the text of an address.
       const warehouse = warehouseId && (await store.warehouses.findOne({ _id: warehouseId }))?._id;
       if (warehouseId && !warehouse) return { from: first, to: last, entries: [] };

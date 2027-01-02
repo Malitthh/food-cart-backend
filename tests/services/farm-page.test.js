@@ -37,9 +37,9 @@ describe('R6 a photo is public only after somebody looked at it', () => {
     const { farmer, page } = await openFarm();
     const [photo] = await addPhotos(farmer, 1);
     const strangers = [null, await shop.farmer()];
-    for (const role of ['customer', 'restaurant', 'driver']) strangers.push(await shop.as(role));
+    for (const role of ['customer', 'restaurant', 'store', 'driver']) strangers.push(await shop.as(role));
     for (const person of strangers) expect(await look(photo, person)).toBe('no');
-    for (const person of [farmer, await shop.as('employee'), await shop.as('admin')]) {
+    for (const person of [farmer, await shop.as('admin')]) {
       expect(await look(photo, person)).toBe('only this one');
     }
     expect(await page()).toMatchObject({ photos: [], cover: null });
@@ -167,7 +167,7 @@ describe('R6 a farmer who is switched off', () => {
     const { farmer, product, page } = await openFarm();
     const [photo] = await addPhotos(farmer, 2);
     await photos().approve(idOf(photo));
-    const [admin, employee] = [await shop.as('admin'), await shop.as('employee')];
+    const admin = await shop.as('admin');
     const turn = (active) => shop.services.users.edit(admin, idOf(farmer), { active });
     const isLinked = async () => (await shop.services.products.getFromShop(idOf(product))).farm.open;
     const waiting = async () => (await photos().listAll({ ...PAGE, status: 'draft' })).total;
@@ -175,7 +175,7 @@ describe('R6 a farmer who is switched off', () => {
     expect([await isLinked(), await waiting()]).toEqual([true, 1]);
 
     await turn(false);
-    expect([await look(photo, null), await look(photo, employee)]).toEqual(['no', 'only this one']);
+    expect([await look(photo, null), await look(photo, admin)]).toEqual(['no', 'only this one']);
     expect(await refusal(page())).toEqual(['NOT_FOUND']);
     // The goods lie in our warehouses, so they stay for sale. Only the link to the page is gone.
     expect([await isLinked(), await waiting()]).toEqual([false, 0]);

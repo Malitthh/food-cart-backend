@@ -1002,5 +1002,92 @@
     "farmCents": 650,
     "status": "rejected",
     "rejectionReason": "Please name the seeds. Some people must not eat them."
+  },
+  {
+    "name": "Raw Honey",
+    "description": "From hives between the gum trees. It may turn solid in winter: stand the jar in warm water.",
+    "image": "honey",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "400 g",
+    "food": "honey",
+    "packAmount": 400,
+    "farmCents": 760,
+    "bulk": { "from": 12, "farmCents": 690 },
+    "stock": [84, 32, 24, 30]
+  },
+  {
+    "name": "Pure Maple Syrup",
+    "description": "Only the sap of maple trees from Canada, cooked down. We bring it in and fill it here.",
+    "image": "maple-syrup",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "250 ml",
+    "food": "maple-syrup",
+    "packAmount": 330,
+    "farmCents": 980,
+    "stock": [46, 18, 14, 16]
+  },
+  {
+    "name": "Queensland Macadamias",
+    "description": "Grown beside our hives and dried slowly. Crack them, or ask for a cracker at the store.",
+    "image": "macadamias",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "500 g, in the shell",
+    "food": "macadamias",
+    "packAmount": 500,
+    "farmCents": 820,
+    "stock": [60, 24, 18, 22]
+  },
+  {
+    "name": "Raw Almonds",
+    "description": "Whole, with the brown skin on. Not roasted and not salted.",
+    "image": "almonds",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "400 g",
+    "food": "almonds",
+    "packAmount": 400,
+    "farmCents": 720,
+    "bulk": { "from": 12, "farmCents": 650 },
+    "stock": [90, 34, 26, 32]
+  },
+  {
+    "name": "Raw Cashews",
+    "description": "Whole white cashews without salt. Good for curry and for snacks.",
+    "image": "cashews",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "400 g",
+    "food": "cashews",
+    "packAmount": 400,
+    "farmCents": 790,
+    "bulk": { "from": 12, "farmCents": 715 },
+    "stock": [76, 28, 22, 26]
+  },
+  {
+    "name": "Walnuts in the Shell",
+    "description": "This season, still in the shell, so they stay fresh for months.",
+    "image": "walnuts",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "500 g, in the shell",
+    "food": "walnuts",
+    "packAmount": 500,
+    "farmCents": 640,
+    "stock": [52, 20, 16, 18]
+  },
+  {
+    "name": "Pistachios",
+    "description": "Roasted in the shell without salt. They open by hand.",
+    "image": "pistachios",
+    "category": "honey-nuts",
+    "farm": "bees",
+    "unit": "300 g, in the shell",
+    "food": "pistachios",
+    "packAmount": 300,
+    "farmCents": 690,
+    "stock": [64, 24, 18, 24]
   }
 ]

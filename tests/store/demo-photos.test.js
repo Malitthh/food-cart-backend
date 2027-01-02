@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { FARMERS } from '../../src/demo-data/people.js';
+import { FARMERS } from '../../src/demo-data/partners.js';
 import { addPhotos, readPhotos } from '../../src/demo-data/photos.js';
 import { LONGEST_SIDE, MAX_BYTES, MAX_PHOTOS } from '../../src/rules/photos.js';
 import { createServices } from '../../src/services/index.js';
@@ -29,7 +29,7 @@ describe('R6 the photos of the demo farms', () => {
   let folder;
   beforeEach(async () => {
     store = await openStore();
-    folder = await mkdtemp(join(tmpdir(), 'honeydew-photos-'));
+    folder = await mkdtemp(join(tmpdir(), 'freshbee-photos-'));
   });
   afterEach(async () => {
     await store.close();

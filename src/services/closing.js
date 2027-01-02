@@ -10,7 +10,7 @@ const DONE = Object.freeze(['delivered', 'cancelled']);
  * The right to be forgotten. What was sold and for how much must stay, because the books need it.
  * Who bought it, and where that person lives, goes.
  */
-export function createClosingService({ store, passwords, photos }) {
+export function createClosingService({ store, passwords, photos, applications, notices }) {
   /** The suburb stays, with its middle instead of the door. */
   function withoutDoor({ city, postalCode }) {
     const { lat, lng } = findPlace(city, postalCode);
@@ -38,7 +38,7 @@ export function createClosingService({ store, passwords, photos }) {
         throw invalidField('password', 'This is not your password');
       }
       const passwordHash = await passwords.hash(randomBytes(32).toString('base64url'));
-      const email = `closed-${user._id}@honeydew.invalid`;
+      const email = `closed-${user._id}@freshbee.invalid`;
       await store.transaction(async (tx) => {
         const orders = await tx.orders.find({ 'customer.id': user._id });
         if (orders.some(({ status }) => !DONE.includes(status))) {
@@ -50,6 +50,8 @@ export function createClosingService({ store, passwords, photos }) {
         }
         // An admin can make a farmer a customer. The photos of that farm are still here then.
         await photos.removeAll(tx, user._id);
+        await applications.removeAll(tx, user._id);
+        await notices.removeAll(tx, user._id);
         const gone = {
           name: NOBODY,
           email,
@@ -60,6 +62,7 @@ export function createClosingService({ store, passwords, photos }) {
           favourites: [],
           menus: [],
           active: false,
+          base: null,
         };
         await tx.users.update({ _id: user._id }, { $set: gone, $inc: { sessionVersion: 1 } });
       });

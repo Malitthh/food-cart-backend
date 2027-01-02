@@ -1,8 +1,10 @@
 import { conflict, notFound } from '../errors.js';
+import { dayOf } from '../rules/days.js';
 import { ON_THE_MOVE } from '../rules/order-states.js';
 import { MAX_STOCK, isOffer } from '../rules/products.js';
 import { isDuplicate } from '../store/types.js';
 import { contains, findPage } from './lists.js';
+import { buildingFor, refuseForeign } from './reach.js';
 
 const LOW = Object.freeze({ $expr: { $lte: ['$quantity', '$lowStockAt'] } });
 const STATES = Object.freeze({ low: LOW, empty: { quantity: 0 } });
@@ -13,7 +15,7 @@ const COMING = Object.freeze({ status: { $in: ON_THE_MOVE }, order: null });
  * What lies in which warehouse. `take` and `put` are the only two ways to change it,
  * and both keep `stock` on the product equal to the sum of its shelves.
  */
-export function createShelfService({ store, clock }) {
+export function createShelfService({ store, notices, clock }) {
   /** Outside a transaction: makes the rows that people will compete for. */
   async function ensure(warehouseId, productIds) {
     for (const productId of productIds) {
@@ -82,24 +84,30 @@ export function createShelfService({ store, clock }) {
     }));
   }
 
+  /** The emptiest shelves first, because those need somebody. @param {object} scope such as one farm */
+  async function list({ q, warehouseId, state, ...paging }, scope = {}) {
+    const named = q && (await store.products.find({ ...scope, name: contains(q) }));
+    const filter = {
+      ...scope,
+      ...(named && { productId: { $in: named.map(({ _id }) => _id) } }),
+      ...(warehouseId && { warehouseId }),
+      ...STATES[state],
+    };
+    const found = await findPage(store.shelves, filter, { ...paging, sort: { quantity: 1 } });
+    return { ...found, rows: await describe(found.rows) };
+  }
+
   return {
     ensure,
     take,
     put,
     read,
 
-    /** The emptiest shelves first, because those need somebody. @param {object} scope such as one farm */
-    async list({ q, warehouseId, state, ...paging }, scope = {}) {
-      const named = q && (await store.products.find({ ...scope, name: contains(q) }));
-      const filter = {
-        ...scope,
-        ...(named && { productId: { $in: named.map(({ _id }) => _id) } }),
-        ...(warehouseId && { warehouseId }),
-        ...STATES[state],
-      };
-      const found = await findPage(store.shelves, filter, { ...paging, sort: { quantity: 1 } });
-      return { ...found, rows: await describe(found.rows) };
+    /** For stores and the admin. */
+    listFor(user, query) {
+      return list({ ...query, warehouseId: buildingFor(user, query.warehouseId) });
     },
+    list,
 
     /** Part of an edit: the shelves follow the number that the farmer chose. */
     async watchFrom(tx, productId, lowStockAt) {
@@ -110,11 +118,28 @@ export function createShelfService({ store, clock }) {
 
     countLow: (scope = {}) => store.shelves.count({ ...scope, ...LOW }),
 
+    /** A store asks the farm to bring more. Once a day is enough: the farm plans its own trips. */
+    async ask(user, productId, { warehouseId }) {
+      refuseForeign(user, warehouseId, 'The store');
+      if (!(await store.warehouses.findOne({ _id: warehouseId }))) throw notFound('The store');
+      await ensure(warehouseId, [productId]);
+      const asked = await store.transaction(async (tx) => {
+        const { _id, askedAt, farmId } = await tx.shelves.findOne({ productId, warehouseId });
+        if (askedAt && dayOf(askedAt) === dayOf(clock())) {
+          throw conflict('The farm was asked today. Give it a day to answer.');
+        }
+        await notices.tell(tx, [farmId], 'goods-asked', { _id: productId });
+        return tx.shelves.update({ _id }, { $set: { askedAt: clock() } });
+      });
+      return (await describe([asked]))[0];
+    },
+
     /** Somebody counted, or something broke. Every change by hand keeps who did it and why. */
     async correct(user, productId, { warehouseId, change, reason }) {
-      if (!(await store.warehouses.findOne({ _id: warehouseId }))) throw notFound('The warehouse');
+      refuseForeign(user, warehouseId, 'The store');
+      if (!(await store.warehouses.findOne({ _id: warehouseId }))) throw notFound('The store');
       await ensure(warehouseId, [productId]);
-      return store.transaction(async (tx) => {
+      const changed = await store.transaction(async (tx) => {
         const line = { productId, quantity: Math.abs(change) };
         const shelf = await (change < 0 ? take : put)(tx, warehouseId, line);
         if (!shelf || shelf.quantity > MAX_STOCK) {
@@ -129,7 +154,9 @@ export function createShelfService({ store, clock }) {
           by: user._id,
           at: clock(),
         });
+        return shelf;
       });
+      return (await describe([changed]))[0];
     },
   };
 }

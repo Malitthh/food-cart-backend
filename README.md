@@ -1,8 +1,8 @@
-# Honeydew API
+# Freshbee API
 
-Honeydew is a marketplace for fresh food around Brisbane, Australia. Farmers publish what they grow, homes and restaurants buy it, and Honeydew stores it in warehouses near the customers and brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
+Freshbee is a marketplace for fresh food around Brisbane, Australia. Farms, stores, restaurants and drivers join it, each with their papers, and Freshbee checks them. Freshbee owns no shop and no van: a farm grows the food, a store near the customer keeps and packs it, and a driver from the same area brings it to the door. This is the API behind it, written with Node.js, [Express 5](https://expressjs.com) and [MongoDB](https://www.mongodb.com/docs/).
 
-The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest warehouse has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and unit tests check the rules behind the answers.
+The hard part of a shop is not showing products. It is what happens when two people buy the last mango, when the nearest store has only half of the basket, when somebody changes a price in the browser, or when a customer opens another customer's order. This code answers those questions, and unit tests check the rules behind the answers.
 
 The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-frontend).
 
@@ -10,10 +10,14 @@ The screens are in [food-cart-frontend](https://github.com/Malitthh/food-cart-fr
 
 - **Shop.** Search, sort and review products, with nutrition values for each food
 - **Menus.** Pick from 24 dishes, and say who eats. The API finds the right packs, tells what to have at home, and compares the cost with a restaurant. Customers and restaurants save menus under a name, with the nutrition for each person. Prices are worked out again each time
-- **Warehouses.** The nearest one delivers. If it lacks something, the customer hears it before ordering and chooses: from the next one, or wait for a transfer. Time and price follow the distance
-- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products, and may give a product a photo of its own. Honeydew can also offer a product to a farm. Nothing is sold before both sides agree. **Restaurants** buy in bulk
-- **Drivers** get a run with the stops in a good order. **Employees** watch the shelves, approve products and photos, offer new products to farms, and plan runs
-- **The admin** pays the farmers, opens warehouses, reads the sales report and decides who has which role
+- **Joining.** A restaurant, farm, store or driver fills in a form, adds photos of the papers and sends it. An admin says yes, or sends it back with a reason. Until then the account can do nothing else. Only a customer at home starts at once
+- **Stores.** The nearest one delivers, to homes at most 20 km away. Restaurants further out get large orders. If the store lacks something, the customer hears it before ordering and chooses: something similar, without it, from the next store, or wait for the supply trip. A store can ask a farm to bring more
+- **Money.** Each order is split when it is at the door: the farm gets its full price, the store its share, the driver the delivery fee, and Freshbee what is left
+- **Farmers** publish products, bring stock, and see what they earned. They make their own farm page, with a headline, photos and favourite products, and may give a product a photo of its own. Freshbee can also offer a product to a farm. Nothing is sold before both sides agree. **Restaurants** buy in bulk
+- **Drivers** see the orders near them and take one. The first to say yes has it. A car is not needed: on foot or by bicycle somebody can bring food to a neighbour. A store can also plan a run with several stops
+- **News.** Everybody hears about the own part of an order: the store that it came in, the drivers that it is packed, the buyer each step, and the admin when nobody answers in time
+- **Stars.** After a delivery the buyer rates the store and the driver, each on its own. Products have their own reviews
+- **The admin** reads the applications, approves products and photos, offers new products to farms, pays farms, stores and drivers, and sees all numbers and open tasks on one page
 
 All products, prices, people and percentages here are made up. Only the nutrition values, suburbs and restaurant prices are real: [their sources](src/data/README.md).
 
@@ -36,7 +40,7 @@ npm run demo
 You should see this:
 
 ```
-Honeydew API demo: http://localhost:5000/api/v1/health
+Freshbee API demo: http://localhost:5000/api/v1/health
 Data: in-process store, new at every start.
 ```
 
@@ -48,7 +52,7 @@ Then run the tests in a second terminal:
 npm test
 ```
 
-About 1,600 tests pass in less than a minute. They are unit tests: they call our functions directly, without a server or a real MongoDB. What that leaves open is written in [the test strategy](docs/TEST-STRATEGY.md) under "What the tests do not prove".
+About 2,000 tests pass in less than a minute. They are unit tests: they call our functions directly, without a server or a real MongoDB. What that leaves open is written in [the test strategy](docs/TEST-STRATEGY.md) under "What the tests do not prove".
 
 ## Demo accounts
 
@@ -59,36 +63,43 @@ The password is `Practice-123` for all of them. They exist only in the demo, and
 | `customer@foodcart.example`   | customer   |
 | `restaurant@foodcart.example` | restaurant |
 | `farmer@foodcart.example`     | farmer     |
+| `store@foodcart.example`      | store      |
 | `driver@foodcart.example`     | driver     |
-| `employee@foodcart.example`   | employee   |
 | `admin@foodcart.example`      | admin      |
 
 ## Who may do what
 
 Everybody can browse the shop, price a basket, sign up and sign in. The rest needs a permission:
 
-| To do this                              | Permission         | customer | restaurant | farmer | driver | employee | admin |
-| --------------------------------------- | ------------------ | -------- | ---------- | ------ | ------ | -------- | ----- |
-| Own profile and password                | `profile:own`      | yes      | yes        | yes    | yes    | yes      | yes   |
-| Calendar with the own dates             | `calendar:own`     | yes      | yes        | yes    | yes    | yes      | yes   |
-| Close the own account                   | `account:close`    | yes      | yes        |        |        |          |       |
-| Buy, orders, favourites, menus, reviews | `order:buy`        | yes      | yes        |        |        |          |       |
-| Honeydew Plus                           | `plus:own`         | yes      |            |        |        |          |       |
-| Business details, for bulk prices       | `business:own`     |          | yes        |        |        |          |       |
-| Own farm page, photos and money earned  | `farm:own`         |          |            | yes    |        |          |       |
-| What stays with Honeydew, and the bonus | `terms:read`       |          |            | yes    |        | yes      | yes   |
-| Own products, stock and deliveries      | `product:own`      |          |            | yes    |        |          |       |
-| Drive the own runs                      | `run:drive`        |          |            |        | yes    |          |       |
-| Approve products and photos             | `product:review`   |          |            |        |        | yes      | yes   |
-| Offer a product to a farm               | `product:offer`    |          |            |        |        | yes      | yes   |
-| All orders and the summary              | `order:manage`     |          |            |        |        | yes      | yes   |
-| Plan runs                               | `run:plan`         |          |            |        |        | yes      | yes   |
-| Shelves and transfers                   | `stock:manage`     |          |            |        |        | yes      | yes   |
-| Vehicles                                | `vehicle:manage`   |          |            |        |        | yes      | yes   |
-| Sales report                            | `report:sales`     |          |            |        |        |          | yes   |
-| Pay farmers                             | `payout:manage`    |          |            |        |        |          | yes   |
-| Open and close warehouses               | `warehouse:manage` |          |            |        |        |          | yes   |
-| Users and roles                         | `user:manage`      |          |            |        |        |          | yes   |
+| To do this                              | Permission           | customer | restaurant | farmer | store | driver | admin |
+| --------------------------------------- | -------------------- | -------- | ---------- | ------ | ----- | ------ | ----- |
+| Own profile, password and news          | `profile:own`        | yes      | yes        | yes    | yes   | yes    | yes   |
+| Calendar with the own dates             | `calendar:own`       | yes      | yes        | yes    | yes   | yes    | yes   |
+| The own application and its papers      | `application:own`    |          | yes        | yes    | yes   | yes    |       |
+| Close the own account                   | `account:close`      | yes      | yes        |        |       |        |       |
+| Buy, orders, favourites, menus, reviews | `order:buy`          | yes      | yes        |        |       |        |       |
+| Freshbee Plus                           | `plus:own`           | yes      |            |        |       |        |       |
+| Business details, for bulk prices       | `business:own`       |          | yes        |        |       |        |       |
+| Own farm page and photos                | `farm:own`           |          |            | yes    |       |        |       |
+| Own money: coming, earned and paid      | `earnings:own`       |          |            | yes    | yes   | yes    |       |
+| What stays with Freshbee, and the bonus | `terms:read`         |          |            | yes    | yes   |        | yes   |
+| Own products, stock and deliveries      | `product:own`        |          |            | yes    |       |        |       |
+| Take jobs and drive the own runs        | `run:drive`          |          |            |        |       | yes    |       |
+| Read the stars from buyers              | `rating:read`        |          |            |        | yes   | yes    | yes   |
+| Orders and the summary                  | `order:manage`       |          |            |        | yes   |        | yes   |
+| Plan runs                               | `run:plan`           |          |            |        | yes   |        | yes   |
+| Shelves and transfers                   | `stock:manage`       |          |            |        | yes   |        | yes   |
+| Vehicles of a store                     | `vehicle:manage`     |          |            |        | yes   |        | yes   |
+| Read applications, and decide           | `application:review` |          |            |        |       |        | yes   |
+| Approve products and photos             | `product:review`     |          |            |        |       |        | yes   |
+| Offer a product to a farm               | `product:offer`      |          |            |        |       |        | yes   |
+| All numbers and open tasks              | `overview:read`      |          |            |        |       |        | yes   |
+| Sales report                            | `report:sales`       |          |            |        |       |        | yes   |
+| Pay farms, stores and drivers           | `payout:manage`      |          |            |        |       |        | yes   |
+| Rename and close stores                 | `warehouse:manage`   |          |            |        |       |        | yes   |
+| Accounts of customers and admins        | `user:manage`        |          |            |        |       |        | yes   |
+
+A store has the same lists as the admin, but sees only its own orders, shelves and runs. `src/services/reach.js` decides that. A restaurant, farm, store or driver can do nothing but fill in the application until an admin has approved it.
 
 The code has the same table in `src/access.js`. A test reads both and fails when they differ. Another test asks for every role and every protected endpoint whether the permission check lets it in.
 
@@ -108,7 +119,7 @@ Do this before you read code. The commands work in Git Bash, macOS and Linux whi
    curl "http://localhost:5000/api/v1/products?q=strawberry"
    ```
 
-3. Find the warehouse next to you, and copy its `id`:
+3. Find the store next to you, and copy its `id`:
 
    ```bash
    curl "http://localhost:5000/api/v1/warehouses/nearest?city=New%20Farm&postalCode=4005"
@@ -142,12 +153,12 @@ All endpoints are described in `docs/openapi.yaml`. Paste the file into the [Swa
 
 ```
 src/access.js        which role may do what
-src/rules/           the business rules: money, distance, warehouses, menus, order steps, shop days
+src/rules/           the business rules: money, distance, papers, menus, order steps, shop days
 src/data/            suburbs, nutrition values and recipes, with their sources
 src/schemas/         what input is allowed
 src/routes/          the endpoints: address, permission, input, answer
 src/http/            session cookie, limits, errors, what leaves the server
-src/services/        the work: checkout, shelves, transfers, runs, payouts, menus, reports
+src/services/        the work: applications, checkout, shelves, jobs, runs, payouts, menus, reports
 src/models/          how the data looks in MongoDB
 src/store/           two databases with one interface: MongoDB, and one in the program for the demo
 src/demo-data/       people, farms, products and four weeks of orders for the demo
@@ -194,9 +205,11 @@ Try it: change `MAX_DAYS_AHEAD` in `src/rules/days.js` from 60 to 61, run the co
 - **Views, not rows.** Each answer lists its fields. Strangers never see a person, exact stock or what a farmer gets.
 - **Passwords** are stored with scrypt, 12 characters or more, and guessing is limited.
 - **Sessions** are random keys in a cookie that scripts cannot read. Signing out ends them for real.
+- **Papers are locked away.** Each photo of a document is encrypted with AES-256-GCM before it is saved. Only its owner and the admin can open it, and the key (`DOCUMENT_KEY`) lies outside the database.
+- **A door stays closed until somebody has the job.** Before that a driver sees the suburb and the distance, not the name or the address. Ratings never say who wrote them.
 - **Closing an account** removes the name, address and phone also from old orders and runs. The amounts stay for the books, and so do the name and ABN of a business on its old invoices.
-- **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and staff look at it before anybody else can. A farmer can change a caption later, so an employee can also take an approved photo down again.
-- **Nobody sells in the name of a farm.** An offer of Honeydew reaches the shop only after the farmer says yes to exactly this version and price.
+- **Photos are made new.** A phone writes the place into every photo. We keep only the colours of the pixels in a picture of our own, never the sent file, and an admin looks at it before anybody else can. A farmer can change a caption later, so an admin can also take an approved photo down again.
+- **Nobody sells in the name of a farm.** An offer of Freshbee reaches the shop only after the farmer says yes to exactly this version and price.
 - **No card numbers.** Customers pay at the door.
 
 What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) under "Known limits". Found a hole? Please tell the owner in private, on the "Security" page of this repo, before you open an issue.
@@ -204,7 +217,7 @@ What is still open is written in [the test strategy](docs/TEST-STRATEGY.md) unde
 ## Run it on your own server
 
 1. Get a MongoDB that runs as a replica set. The free tier of [MongoDB Atlas](https://www.mongodb.com/docs/atlas/getting-started/) does. Checkout needs transactions, and a single MongoDB server has none.
-2. Copy `.env.example` to `.env` and fill in `DATABASE_URL`. The file explains each setting.
+2. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and `DOCUMENT_KEY`. The file explains each setting.
 3. Make the first admin. Add `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `.env`, run `npm run create-admin`, and remove the three lines again.
 4. Start with `npm start`.
 
@@ -234,15 +247,15 @@ Red, green, then the description. That is the whole way of working here.
 
 ## Learning path
 
-| Step | Task                                                                                                 | It is good when                                                                               |
-| ---- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1    | Do "Use it by hand first" and write down each answer you did not expect                              | You can explain every status code you saw                                                     |
-| 2    | In `src/services/shelves.js`, remove `quantity: { $gte: quantity }` from `take` and run the tests    | You can say which test caught it and what a customer would have suffered. Then put it back    |
-| 3    | Do "Your first change"                                                                               | `npm run check` is green                                                                      |
-| 4    | Add a role `packer` who sees accepted orders and nothing else                                        | You changed the two tables, and the access test covers your role without a new line           |
-| 5    | Add a smallest order value of $10                                                                    | You tested $9.99 and $10.00, in the quote and in the order                                    |
-| 6    | Let a customer move an order to another delivery time                                                | The old place is free again, a full time is refused, and two moves that overlap lose no place |
-| 7    | Staff can approve a price they have never seen, when the farmer edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                        |
+| Step | Task                                                                                               | It is good when                                                                               |
+| ---- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1    | Do "Use it by hand first" and write down each answer you did not expect                            | You can explain every status code you saw                                                     |
+| 2    | In `src/services/shelves.js`, remove `quantity: { $gte: quantity }` from `take` and run the tests  | You can say which test caught it and what a customer would have suffered. Then put it back    |
+| 3    | Do "Your first change"                                                                             | `npm run check` is green                                                                      |
+| 4    | Add a role `packer` who sees accepted orders and nothing else                                      | You changed the two tables, and the access test covers your role without a new line           |
+| 5    | Add a smallest order value of $10                                                                  | You tested $9.99 and $10.00, in the quote and in the order                                    |
+| 6    | Let a customer move an order to another delivery time                                              | The old place is free again, a full time is refused, and two moves that overlap lose no place |
+| 7    | An admin can approve a price nobody has seen, when the farmer edits at that moment. Close this gap | A test with both requests fails before your change and passes after it                        |
 
 ## Problems
 

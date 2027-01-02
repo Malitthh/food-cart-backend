@@ -3,15 +3,6 @@ import * as input from '../schemas/input.js';
 
 export const adminRoutes = ({ users, payouts, reports, warehouses }) => [
   {
-    method: 'post',
-    path: '/admin/warehouses',
-    access: 'warehouse:manage',
-    body: input.newWarehouse,
-    status: 201,
-    view: warehouseInsideView,
-    handle: ({ body }) => warehouses.create(body),
-  },
-  {
     method: 'patch',
     path: '/admin/warehouses/:id',
     access: 'warehouse:manage',
@@ -52,7 +43,7 @@ export const adminRoutes = ({ users, payouts, reports, warehouses }) => [
     status: 201,
     body: input.payout,
     view: payoutView,
-    handle: ({ user, id, body }) => payouts.record(user, id, body.expectedCents),
+    handle: ({ user, id, body }) => payouts.record(user, id, body),
   },
   {
     method: 'get',

@@ -40,7 +40,7 @@ export async function addOffers({ offers, cast, setClock, now }) {
   for (const [index, { farm, product, declined }] of OFFERS.entries()) {
     const { user } = cast.farmers.find(({ key }) => key === farm);
     setClock(new Date(now.getTime() - (20 + index * 24) * HOUR));
-    const { _id, offer } = await offers.create(cast.employee, { farmId: user._id, ...product });
+    const { _id, offer } = await offers.create(cast.admin, { farmId: user._id, ...product });
     if (!declined) continue;
     setClock(new Date(now.getTime() - (16 + index * 24) * HOUR));
     await offers.decline(user, _id, { version: offer.version, reason: declined });

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { ROLES } from '../access.js';
+import { RIDES } from '../rules/space.js';
 import { Id, Schema, address, amount, business, degree, options, plain, text, textOrEmpty } from './parts.js';
 
 // Dishes only by their id: what they need and cost is worked out when somebody looks.
@@ -15,10 +16,21 @@ const user = new Schema(
     passwordHash: text,
     role: { ...text, enum: ROLES },
     phone: textOrEmpty,
+    // Everybody but a home joins with an application. Until an admin says yes, the account can do nothing else.
+    approved: { type: Boolean, required: true },
+    // The building of a store. It decides which stock, orders and runs this person sees.
+    warehouseId: { type: Id, default: null },
+    // How a driver brings things. Somebody on foot or on a bicycle has no row in `vehicles`.
+    ride: { type: String, enum: RIDES },
+    // Where a driver starts from. Only the stores around it can plan a run for them.
+    base: {
+      type: new Schema({ town: text, postalCode: text, lat: degree, lng: degree }, plain),
+      default: null,
+    },
     address: { type: address, default: null },
     // Only a restaurant has one. It opens the bulk prices.
     business: { type: business, default: null },
-    // Honeydew Plus. After leaving, it still counts until the paid days are over.
+    // Freshbee Plus. After leaving, it still counts until the paid days are over.
     plus: new Schema(
       { active: { type: Boolean, required: true }, until: { type: Date, default: null } },
       plain,
@@ -28,6 +40,9 @@ const user = new Schema(
     menus: [menu],
     // Part of every session. Raising it ends all sessions of this account.
     sessionVersion: amount,
+    // Of a driver: the stars from the door, and how many people gave some.
+    ratingSum: { ...amount, default: 0 },
+    ratingCount: { ...amount, default: 0 },
     // Raised by steps that must not happen twice at once for one person. Two of them write it, so they clash.
     turns: { ...amount, default: 0 },
     createdAt: { type: Date, required: true },

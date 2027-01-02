@@ -35,6 +35,39 @@ describe('R7 the demo data tells a true story', () => {
     }
   });
 
+  it('lets everybody in the same way: with an application, and a yes from the admin', async () => {
+    for (const { _id, role, approved } of await store.users.find()) {
+      const application = await store.applications.findOne({ _id });
+      if (['admin', 'customer'].includes(role)) expect([application, approved]).toEqual([null, true]);
+      else expect({ role, ok: application.status === 'approved' }).toEqual({ role, ok: approved });
+    }
+    const states = (await store.applications.find({ status: { $ne: 'approved' } })).map(
+      ({ status }) => status,
+    );
+    expect(states.sort()).toEqual(['draft', 'returned', 'sent', 'sent']);
+  });
+
+  it('shows somebody on foot who brings food to a neighbour, and a job that is still open', async () => {
+    const walker = await store.users.findOne({ ride: 'foot', approved: true });
+    const runs = await store.runs.find({ 'driver.id': walker._id });
+    expect(runs.length).toBeGreaterThan(2);
+    for (const { status, km, vehicle } of runs) {
+      expect([status, vehicle]).toMatchObject(['done', { plate: '', type: 'foot' }]);
+      expect(km).toBeLessThanOrEqual(4);
+    }
+    const { jobs } = createServices({ store, clock: () => now, passwords: cheapPasswords });
+    expect(await jobs.list(walker)).not.toEqual([]);
+  });
+
+  it('gives the admin one paper that runs out and orders in trouble, and everybody only fresh news', async () => {
+    const { overview } = createServices({ store, clock: () => now, passwords: cheapPasswords });
+    const { tasks } = await overview.read();
+    expect(tasks).toMatchObject({ applications: 2, expiring: 1, products: 1, offers: 1, orders: 1 });
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    expect(await store.notices.count({ at: { $lt: yesterday } })).toBe(0);
+    expect(await store.notices.count()).toBeGreaterThan(10);
+  });
+
   it('has orders that add up, all from the past', async () => {
     const byId = (rows, key) => new Map(rows.map((row) => [String(key(row)), row]));
     const moved = byId(await store.transfers.find({ order: { $ne: null } }), ({ order }) => order.id);
@@ -142,6 +175,22 @@ describe('R7 the demo data tells a true story', () => {
     const coming = await store.transfers.find({ 'from.kind': 'farm', status: 'on-the-way' });
     expect(coming.length).toBeGreaterThan(1);
     expect(coming.filter(({ day }) => day <= '2026-05-20')).toEqual([]);
+  });
+
+  it('shows a farm that a store asks for more, and money for everybody, with something left for us', async () => {
+    const farmer = await store.users.findOne({ email: DEMO_ACCOUNTS.farmer });
+    const asked = { userId: farmer._id, kind: 'goods-asked' };
+    expect(await store.notices.count(asked)).toBe(2);
+    expect(await store.shelves.count({ farmId: farmer._id, askedAt: { $ne: null } })).toBe(2);
+    const { payouts, reports } = createServices({ store, clock: () => now, passwords: cheapPasswords });
+    expect(new Set((await payouts.list()).map(({ payee }) => payee.kind)).size).toBe(3);
+    for (const role of ['farmer', 'store', 'driver']) {
+      const user = await store.users.findOne({ email: DEMO_ACCOUNTS[role] });
+      const { comingCents, unpaidCents, paidCents } = await payouts.ownEarnings(user);
+      expect([comingCents, unpaidCents, paidCents].filter((cents) => cents <= 0)).toEqual([]);
+    }
+    const { keptCents, paidCents } = await reports.sales({});
+    expect(keptCents / paidCents).toBeGreaterThan(0.01);
   });
 
   it('fills the calendar of every demo account, before and after today', async () => {

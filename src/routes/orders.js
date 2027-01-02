@@ -1,6 +1,6 @@
 import { PUBLIC } from '../access.js';
 import { invalidField } from '../errors.js';
-import { orderView, ownOrderView, quoteView } from '../http/views.js';
+import { ownOrderView, quoteView, storeOrderView } from '../http/views.js';
 import * as input from '../schemas/input.js';
 
 const KEY_HEADER = 'Idempotency-Key';
@@ -74,22 +74,22 @@ const staff = ({ orders, reports }) => [
     path: '/staff/orders',
     access: 'order:manage',
     query: input.staffOrdersQuery,
-    pageOf: orderView,
-    handle: ({ query }) => orders.listAll(query),
+    pageOf: storeOrderView,
+    handle: ({ user, query }) => orders.listAll(user, query),
   },
   {
     method: 'get',
     path: '/staff/orders/:id',
     access: 'order:manage',
-    view: orderView,
-    handle: ({ id }) => orders.getAny(id),
+    view: storeOrderView,
+    handle: ({ user, id }) => orders.getAny(user, id),
   },
   {
     method: 'post',
     path: '/staff/orders/:id/status',
     access: 'order:manage',
     body: input.orderStep,
-    view: orderView,
+    view: storeOrderView,
     handle: ({ user, id, body }) => orders.changeStatus(user, id, body),
   },
   {
@@ -97,7 +97,7 @@ const staff = ({ orders, reports }) => [
     path: '/staff/summary',
     access: 'order:manage',
     query: input.summaryQuery,
-    handle: ({ query }) => reports.summary(query),
+    handle: ({ user, query }) => reports.summary(user, query),
   },
 ];
 

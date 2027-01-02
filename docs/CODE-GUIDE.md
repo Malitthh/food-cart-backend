@@ -21,7 +21,11 @@ How this code is written, and why. The weak examples come from the first version
 
 ```js
 // weak: send "role": "admin" and you are the boss
-User.create({ name: req.body.name, password: req.body.password, role: req.body.role });
+User.create({
+  name: req.body.name,
+  password: req.body.password,
+  role: req.body.role,
+});
 ```
 
 ```js
@@ -43,7 +47,9 @@ req.body.orderItems.forEach(async (item) => {
 ```js
 // better: the database lowers the stock only if there is enough
 const enough = { productId, warehouseId, quantity: { $gte: quantity } };
-const shelf = await tx.shelves.update(enough, { $inc: { quantity: -quantity } });
+const shelf = await tx.shelves.update(enough, {
+  $inc: { quantity: -quantity },
+});
 ```
 
 The weak one has a second fault. `forEach` does not wait for `async` work, so the customer hears "success" before anything happened, and also when it fails.
@@ -102,7 +108,12 @@ console.log(candidate_Password);
 
 ```js
 // better: only a surprise is logged, and never the input
-log.error({ message: 'Request failed', method: req.method, path: req.path, stack: error.stack });
+log.error({
+  message: 'Request failed',
+  method: req.method,
+  path: req.path,
+  stack: error.stack,
+});
 ```
 
 ### 7. Choose what leaves the server

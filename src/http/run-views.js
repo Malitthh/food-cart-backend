@@ -1,6 +1,19 @@
+import { shownRating } from '../rules/ratings.js';
 import { idAndName, placeView } from './views.js';
 
-export const driverView = (user) => ({ id: String(user._id), name: user.name });
+/** For planning. Somebody without a vehicle stands for themselves: src/services/runs.js knows that id. */
+export const driverView = (user) => ({
+  id: String(user._id),
+  name: user.name,
+  phone: user.phone,
+  town: user.base.town,
+  km: user.km ?? null,
+  ride: user.ride,
+  rating: shownRating(user),
+  vehicle: user.vehicle
+    ? { id: String(user.vehicle._id), plate: user.vehicle.plate, status: user.vehicle.status }
+    : { id: String(user._id), plate: '', status: 'free' },
+});
 
 const stopView = (stop) => ({
   kind: stop.kind,
@@ -32,6 +45,7 @@ export const runView = (run) => ({
   vehicle: { id: String(run.vehicle.id), plate: run.vehicle.plate, type: run.vehicle.type },
   status: run.status,
   km: run.km,
+  payCents: run.payCents,
   stops: run.stops.map(stopView),
   createdAt: run.createdAt.toISOString(),
 });

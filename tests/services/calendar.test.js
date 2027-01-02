@@ -43,8 +43,8 @@ async function bringAndPay({ driver, run }) {
   await shop.services.runs.start(driver, idOf(run));
   for (const stop of run.stops.keys()) await shop.services.runs.finishStop(driver, idOf(run), { stop });
   const { payouts } = shop.services;
-  const { farm, payCents } = (await payouts.list()).find((row) => row.payCents > 0);
-  return payouts.record(await shop.as('admin'), String(farm.id), payCents);
+  const [{ payee, payCents }] = (await payouts.list()).filter(({ payee: { kind } }) => kind === 'farm');
+  return payouts.record(await shop.as('admin'), payee.id, { kind: 'farm', expectedCents: payCents });
 }
 
 describe('R3 the calendar shows only what is yours', () => {
@@ -101,13 +101,13 @@ describe('R3 the calendar shows only what is yours', () => {
     expect(await idsOf(farmer, { warehouseId: UNKNOWN_ID })).toEqual([]);
   });
 
-  it('gives an employee everything but the payouts, and an admin those too', async () => {
+  it('gives a store everything but the payouts of others, and an admin those too', async () => {
     const { planned, otherPlanned, transfer, otherTransfer, order } = await busyShop();
     const payout = await bringAndPay(planned);
     const office = [planned.run, otherPlanned.run, transfer, otherTransfer];
     const byStatus = { pending: 0, processing: 1, shipped: 0, delivered: 1, cancelled: 0 };
     for (const [role, more] of [
-      ['employee', []],
+      ['store', []],
       ['admin', [payout]],
     ]) {
       const entries = await entriesOf(await shop.as(role));
@@ -123,11 +123,23 @@ describe('R3 the calendar shows only what is yours', () => {
     const [far, admin] = [await shop.warehouse(COAST), await shop.as('admin')];
     expect(await idsOf(admin, { warehouseId: idOf(far) })).toEqual([]);
     const items = shop.linesOf([[product, 1]]);
-    const moved = await shop.services.transfers.plan({ fromId: idOf(shop.home), toId: idOf(far), items });
+    const moved = await shop.services.transfers.plan(admin, {
+      fromId: idOf(shop.home),
+      toId: idOf(far),
+      items,
+    });
     expect(await idsOf(admin, { warehouseId: idOf(far) })).toEqual(ids(moved));
     const here = await entriesOf(admin, { warehouseId: idOf(shop.home) });
     const kinds = ['transfer', 'run', 'orders'].map((kind) => ofKind(here, kind).length);
     expect(kinds).toEqual([3, 2, 1]);
+  });
+
+  it('gives a store its own building, also when it names another one', async () => {
+    await busyShop();
+    const far = await shop.warehouse(COAST);
+    const owner = await shop.as('store', { warehouseId: far._id });
+    expect(await idsOf(owner)).toEqual([]);
+    expect(await idsOf(owner, { warehouseId: idOf(shop.home) })).toEqual([]);
   });
 });
 
@@ -135,7 +147,7 @@ describe('R11 the calendar', () => {
   it('names no customer, door, phone or email to anybody', async () => {
     const { planned, farmer, customer, order } = await busyShop();
     const { line1, phone, name } = addressInput();
-    for (const person of [planned.driver, farmer, await shop.as('employee'), await shop.as('admin')]) {
+    for (const person of [planned.driver, farmer, await shop.as('store'), await shop.as('admin')]) {
       const text = JSON.stringify(await read(person));
       for (const secret of [line1, phone, name, customer.name, customer.email, order.number]) {
         expect(text).not.toContain(secret);
@@ -153,7 +165,7 @@ describe('R7 the days of the calendar', () => {
     await shop.advance(await buy(tomorrow), 'processing');
     await shop.advance(await buy(tomorrow), 'cancelled');
     await buy({ day: TODAY, window: '14-17' });
-    const entries = await entriesOf(await shop.as('employee'));
+    const entries = await entriesOf(await shop.as('store'));
     expect(entries.map(({ day, window, withoutRun }) => [day, window, withoutRun])).toEqual([
       [TODAY, '14-17', 1],
       ['2026-05-02', '08-11', 2],
@@ -190,7 +202,7 @@ describe('R7 the days of the calendar', () => {
     [{ to: '2026-02-10' }, '2026-02-01', '2026-02-10'],
     [{ from: '2026-04-27', to: '2026-06-07' }, '2026-04-27', '2026-06-07'],
   ])('of %j are %s to %s', async (query, from, to) => {
-    expect(await read(await shop.as('employee'), query)).toEqual({ from, to, entries: [] });
+    expect(await read(await shop.as('store'), query)).toEqual({ from, to, entries: [] });
   });
 
   it('start a month in Brisbane, where it is already the first', async () => {

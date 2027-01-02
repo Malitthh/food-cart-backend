@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { warehouseInput } from '../support/data.js';
+import { addressInput } from '../support/data.js';
 import { COAST, idOf, refusal, together, useShop } from '../support/shop.js';
 
 const shop = useShop();
@@ -7,9 +7,10 @@ const warehouses = () => shop.services.warehouses;
 const HOME = { city: 'New Farm', postalCode: '4005' };
 const LAST_TIME = { day: '2026-05-05', window: '14-17' };
 
-/** Customers live next to Brisbane. The Gold Coast warehouse is the next one. */
-async function twoCities({ here, there }) {
-  const coast = await shop.warehouse(COAST);
+const SUBURB = { name: 'North Side', town: 'Chermside', postalCode: '4032' };
+/** Customers live next to Brisbane. The other store is on the Gold Coast, which is too far for a home. */
+async function twoCities({ here, there, other = COAST }) {
+  const coast = await shop.warehouse(other);
   const product = await shop.sell({ stock: here });
   if (there > 0) await shop.count(product, there, coast);
   const customer = await shop.as('customer');
@@ -48,13 +49,12 @@ describe('R12 which warehouse brings the food', () => {
   });
 
   it('may be the next one, or a transfer, each with its own price and first day', async () => {
-    const { product, customer } = await twoCities({ here: 2, there: 10 });
+    const { product, customer } = await twoCities({ here: 2, there: 10, other: SUBURB });
     const { ways, missing, goodsCents, plusCents } = await quote(customer, product, 5);
     const [next, transfer] = ways;
     expect(missing).toMatchObject([{ wanted: 5, here: 2 }]);
     expect([next.kind, transfer.kind]).toEqual(['next', 'transfer']);
     expect(next.km).toBeGreaterThan(transfer.km);
-    expect(next.deliveryCents).toBeGreaterThan(transfer.deliveryCents);
     expect([next.transferCents, transfer.transferCents > 0]).toEqual([0, true]);
     for (const way of ways) {
       expect(way.totalCents).toBe(goodsCents + way.deliveryCents + way.transferCents + plusCents);
@@ -67,12 +67,12 @@ describe('R12 which warehouse brings the food', () => {
     ['next', 0],
     ['transfer', 1],
   ])('costs in the order what the quote said, for the way %s', async (kind, index) => {
-    const { way, order } = await buyBy(index, await twoCities({ here: 2, there: 10 }));
+    const { way, order } = await buyBy(index, await twoCities({ here: 2, there: 10, other: SUBURB }));
     expect([way.kind, order.totalCents]).toEqual([kind, way.totalCents]);
   });
 
   it('is asked again when the stock changed after the customer chose', async () => {
-    const { coast, product, customer } = await twoCities({ here: 2, there: 10 });
+    const { coast, product, customer } = await twoCities({ here: 2, there: 10, other: SUBURB });
     const [next] = (await quote(customer, product, 5)).ways;
     await shop.count(product, -8, coast);
     await shop.count(product, 3);
@@ -81,10 +81,47 @@ describe('R12 which warehouse brings the food', () => {
   });
 });
 
+describe('R12 how far a store comes', () => {
+  const FAR = { city: 'Ipswich', postalCode: '4305' };
+  const ask = (buyer, product, quantity) =>
+    shop.services.orders.quote(buyer, { items: shop.linesOf([[product, quantity]]), to: FAR });
+
+  it('is near for a home, and further for a large order of a restaurant, which pays each km', async () => {
+    const product = await shop.sell({ farmCents: 25_00, stock: 50 });
+    const [customer, restaurant] = [await shop.as('customer'), await shop.restaurant()];
+    expect(await ask(customer, product, 20)).toMatchObject({ problem: 'TOO_FAR', ways: [] });
+    expect(await ask(restaurant, product, 9)).toMatchObject({ problem: 'TOO_SMALL_FOR_FAR', ways: [] });
+    const { problem, ways } = await ask(restaurant, product, 10);
+    expect([problem, ways.length]).toEqual([null, 1]);
+    expect(ways[0].deliveryCents).toBe((ways[0].km - 20) * 1_00);
+    const address = addressInput(FAR);
+    expect(await refusal(shop.buy(customer, [[product, 20]], { address }))).toEqual(['NO_DELIVERY']);
+    expect(await refusal(shop.buy(restaurant, [[product, 9]], { address }))).toEqual(['NO_DELIVERY']);
+    expect((await shop.buy(restaurant, [[product, 10]], { address })).km).toBe(ways[0].km);
+  });
+});
+
+describe('R12 food that is missing', () => {
+  it('comes with others of its kind that are here, the same food first and then the nearest price', async () => {
+    const { product, customer } = await twoCities({ here: 1, there: 10 });
+    const more = (name, changes) => shop.sell({ name, stock: 9, ...changes });
+    await more('Red Apple', { farmCents: 9_00 });
+    await more('Green Pear', { farmCents: 5_00 });
+    await more('Few Plums', { stock: 2 });
+    await more('White Rice', { category: 'grains-flour' });
+    const { missing } = await quote(customer, product, 5);
+    expect(missing).toHaveLength(1);
+    expect(missing[0].similar.map(({ name, priceCents }) => [name, priceCents])).toEqual([
+      ['Green Pear', 6_00],
+      ['Red Apple', 10_80],
+    ]);
+  });
+});
+
 describe('R12 goods on the way for an order', () => {
   async function ordered() {
     const cities = await twoCities({ here: 2, there: 10 });
-    const { order } = await buyBy(1, cities);
+    const { order } = await buyBy(0, cities);
     const [transfer] = await shop.store.transfers.find();
     return { ...cities, order, transfer };
   }
@@ -97,15 +134,30 @@ describe('R12 goods on the way for an order', () => {
     await shop.advance(order, 'processing');
     expect(await refusal(shop.planRun([order]))).toEqual(['CONFLICT']);
     const { transfers } = shop.services;
-    await transfers.send(idOf(transfer));
+    const admin = await shop.as('admin');
+    await transfers.send(admin, idOf(transfer));
     const items = shop.linesOf([[product, 3]]);
-    await transfers.receive(await shop.as('employee'), idOf(transfer), { items });
+    await transfers.receive(admin, idOf(transfer), { items });
     expect((await shop.planRun([order])).run.status).toBe('planned');
+  });
+
+  it('pay the store that sends them, next to the one that packs', async () => {
+    const { product, coast, order, transfer } = await ordered();
+    const admin = await shop.as('admin');
+    const { transfers, payouts } = shop.services;
+    await transfers.send(admin, idOf(transfer));
+    await transfers.receive(admin, idOf(transfer), { items: shop.linesOf([[product, 3]]) });
+    shop.time.now = new Date('2026-05-05T10:00:00+10:00');
+    await shop.advance(order, 'processing', 'shipped', 'delivered');
+    const stores = (await payouts.list()).filter(({ payee }) => payee.kind === 'store');
+    const paid = Object.fromEntries(stores.map(({ payee, payCents }) => [payee.id, payCents]));
+    expect(paid).toEqual({ [idOf(shop.home)]: order.storeCents, [idOf(coast)]: order.transferCents });
   });
 
   it('cannot be cancelled by staff while a customer waits for them', async () => {
     const { transfer, order } = await ordered();
-    await expect(shop.services.transfers.cancel(idOf(transfer))).rejects.toThrow(order.number);
+    const work = shop.services.transfers.cancel(await shop.as('admin'), idOf(transfer));
+    await expect(work).rejects.toThrow(order.number);
   });
 
   it('go back to where they lie when the customer cancels', async () => {
@@ -134,9 +186,9 @@ describe('R12 opening and closing a warehouse', () => {
   it('can be renamed, and each has its own name', async () => {
     await warehouses().edit(idOf(shop.home), { name: 'Brisbane North' });
     expect((await warehouses().listOpen()).map(({ name }) => name)).toEqual(['Brisbane North']);
-    expect(await refusal(warehouses().create(warehouseInput({ name: 'Brisbane North' })))).toEqual([
-      'CONFLICT',
-    ]);
+    const coast = await shop.warehouse(COAST);
+    const same = warehouses().edit(idOf(coast), { name: 'Brisbane North' });
+    expect(await refusal(same)).toEqual(['CONFLICT']);
   });
 
   it('keeps the last one open, also when two close in overlapping calls', async () => {

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { WINDOWS } from '../rules/delivery.js';
+import { PAYEES } from '../rules/money.js';
 import { ORDER_STATES, RUN_STATES } from '../rules/order-states.js';
 import { VEHICLE_TYPES } from '../rules/space.js';
 import {
@@ -19,7 +20,9 @@ import {
 
 const vehicle = new Schema(
   {
-    warehouseId: { type: Id, required: true, index: true },
+    // It belongs to a store or to a driver: one of the two is set.
+    warehouseId: { type: Id, default: null, index: true },
+    driverId: { type: Id, default: null, index: true },
     plate: { ...text, unique: true },
     make: text,
     model: text,
@@ -67,7 +70,10 @@ const order = new Schema(
     arrived: { type: Boolean, required: true },
     places: { ...amount, min: 1 },
     goodsCents: amount,
+    // Who gets what of the money. A buyer never sees these three.
     farmersCents: amount,
+    storeCents: amount,
+    driverCents: amount,
     deliveryCents: amount,
     transferCents: amount,
     plusCents: amount,
@@ -138,11 +144,13 @@ const run = new Schema(
     warehouse: { type: place, required: true },
     driver: { type: person, required: true },
     vehicle: {
-      type: new Schema({ id: { type: Id, required: true }, plate: text, type: text }, plain),
+      type: new Schema({ id: { type: Id, required: true }, plate: textOrEmpty, type: text }, plain),
       required: true,
     },
     status: { ...text, enum: RUN_STATES },
     km: amount,
+    // What the driver gets for all of it.
+    payCents: amount,
     stops: [stop],
     createdAt: { type: Date, required: true },
   },
@@ -153,10 +161,13 @@ run.index({ day: 1, window: 1, 'driver.id': 1 }, { unique: true });
 run.index({ day: 1, window: 1, 'vehicle.id': 1 }, { unique: true });
 run.index({ 'driver.id': 1, day: 1 });
 
-// What a farm earned with one delivered order. It waits here for a payout.
+/** Who is paid: a farm, a store or a driver. A store is its building, the others are their account. */
+const payee = { kind: { ...text, enum: PAYEES }, payeeId: { type: Id, required: true } };
+
+// What somebody earned with one delivered order. It waits here for a payout.
 const earning = new Schema(
   {
-    farmId: { type: Id, required: true },
+    ...payee,
     orderId: { type: Id, required: true },
     orderNumber: text,
     cents: amount,
@@ -165,11 +176,11 @@ const earning = new Schema(
   },
   options,
 );
-earning.index({ farmId: 1, orderId: 1 }, { unique: true });
+earning.index({ kind: 1, payeeId: 1, orderId: 1 }, { unique: true });
 
 const payout = new Schema(
   {
-    farmId: { type: Id, required: true },
+    ...payee,
     // The bonus is a part of `cents`.
     cents: amount,
     bonusCents: amount,
@@ -180,7 +191,7 @@ const payout = new Schema(
   options,
 );
 
-payout.index({ farmId: 1, at: 1 });
+payout.index({ kind: 1, payeeId: 1, at: 1 });
 payout.index({ at: 1 });
 
 // The id is the warehouse, the day and the window.

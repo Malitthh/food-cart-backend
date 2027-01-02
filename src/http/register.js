@@ -1,4 +1,4 @@
-import { ACCESS, PUBLIC, mayUse } from '../access.js';
+import { ACCESS, PUBLIC, mayUse, mayUseNow } from '../access.js';
 import { AppError, notFound } from '../errors.js';
 import { id as idSchema } from '../schemas/input.js';
 import { validationError } from './errors.js';
@@ -32,9 +32,11 @@ function checkAccess(access) {
   return (req, _res, next) => {
     if (access === PUBLIC) return next();
     if (!req.user) return next(new AppError('NOT_SIGNED_IN', 'Please sign in first.'));
-    if (!mayUse(req.user.role, access))
-      return next(new AppError('FORBIDDEN', 'Your account may not do this.'));
-    return next();
+    if (mayUseNow(req.user, access)) return next();
+    if (mayUse(req.user.role, access)) {
+      return next(new AppError('NOT_APPROVED', 'We have to approve your account first.'));
+    }
+    return next(new AppError('FORBIDDEN', 'Your account may not do this.'));
   };
 }
 
