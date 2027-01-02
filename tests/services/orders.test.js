@@ -41,7 +41,7 @@ describe('R5 the life of an order', () => {
     // The buyer learns what happened, and not who of our people did it.
     expect(history.map(({ status, by }) => [status, by.role, by.name])).toEqual([
       ['pending', 'customer', customer.name],
-      ['processing', 'employee', null],
+      ['processing', 'admin', null],
       ['shipped', 'driver', null],
       ['delivered', 'driver', null],
     ]);
@@ -113,7 +113,8 @@ describe('R5 staff find an order', () => {
     shop.time.now = new Date(shop.time.now.getTime() + 60_000);
     const { order: other } = await orderOf();
     await shop.advance(other, 'processing');
-    const find = async (query) => (await orders().listAll({ ...PAGE, ...query })).rows.map(idOf);
+    const admin = await shop.as('admin');
+    const find = async (query) => (await orders().listAll(admin, { ...PAGE, ...query })).rows.map(idOf);
 
     expect(await find({ q: order.number })).toEqual([idOf(order)]);
     expect(await find({ q: customer.email.toUpperCase() })).toEqual([idOf(order)]);

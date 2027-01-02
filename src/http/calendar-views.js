@@ -26,7 +26,7 @@ const VIEWS = Object.freeze({
     warehouse: placeView(to),
     products: items.length,
   }),
-  payout: ({ farm, cents }) => ({ farm: idAndName(farm), cents }),
+  payout: ({ payee, cents }) => ({ payee, cents }),
 });
 
 export const calendarView = ({ from, to, entries }) => ({

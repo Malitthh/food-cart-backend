@@ -1,27 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayOf, daysBetween, startOf } from '../../src/rules/days.js';
 import { hoursBefore } from '../../src/rules/delivery.js';
-import { bonusFor, deliveryFor, goodsOf, totalsFor, transferFor } from '../../src/rules/money.js';
+import {
+  bonusFor,
+  deliveryFor,
+  driverFor,
+  goodsOf,
+  reachFor,
+  totalsFor,
+  transferFor,
+} from '../../src/rules/money.js';
 import { ORDER_STATES, canMove } from '../../src/rules/order-states.js';
 import { bulkOffer, shopPrice } from '../../src/rules/prices.js';
 import { statusAfterEdit } from '../../src/rules/products.js';
 import { planHomes } from '../../src/rules/route.js';
-import { findWays, nightsFor } from '../../src/rules/ways.js';
+import { findWays, nightsFor, supplyDay } from '../../src/rules/ways.js';
 
 describe('R2 money', () => {
   it.each([
     ['nothing to deliver', 0, { km: 40 }, 0],
     ['a home next door', 1, { km: 0 }, 4_90],
-    ['the last km of the start price', 20_00, { km: 10 }, 4_90],
-    ['one km more', 20_00, { km: 11 }, 4_98],
-    ['one cent below the limit', 79_99, { km: 50 }, 8_10],
-    ['exactly the limit', 80_00, { km: 50 }, 0],
-    ['a large order far away: only the km after 50', 80_00, { km: 51 }, 8],
-    ['the farthest home', 20_00, { km: 150 }, 16_10],
+    ['the last km of the start price', 20_00, { km: 20 }, 4_90],
+    ['one km more', 20_00, { km: 21 }, 5_90],
+    ['one cent below the limit', 79_99, { km: 20 }, 4_90],
+    ['exactly the limit', 80_00, { km: 20 }, 0],
+    ['a large order far away: only the km after 20', 300_00, { km: 21 }, 1_00],
+    ['the farthest restaurant', 300_00, { km: 150 }, 130_00],
     ['a Plus member one cent below their limit', 39_99, { km: 0, plus: true }, 4_90],
     ['a Plus member at their limit', 40_00, { km: 0, plus: true }, 0],
   ])('charges the right delivery for %s', (_name, goodsCents, way, fee) => {
     expect(deliveryFor(goodsCents, way)).toBe(fee);
+  });
+
+  it.each([
+    [0, 4_90],
+    [20, 4_90],
+    [21, 5_90],
+  ])('gives the driver the whole fee for %i km, also when the buyer pays nothing', (km, fee) => {
+    expect(driverFor(km)).toBe(fee);
+  });
+
+  it.each([
+    ['a guest', null, 500_00, 20],
+    ['a home', { role: 'customer' }, 500_00, 20],
+    ['a restaurant one cent below the limit', { role: 'restaurant' }, 299_99, 20],
+    ['a restaurant at the limit', { role: 'restaurant' }, 300_00, 150],
+  ])('comes as far as it pays off for %s', (_name, buyer, goodsCents, km) => {
+    expect(reachFor(buyer, goodsCents)).toBe(km);
+  });
+
+  it.each([
+    ['a basket of $50', { priceCents: 50_00, farmCents: 41_67 }, [41_67, 5_00, 3_33]],
+    ['a basket of $80', { priceCents: 80_00, farmCents: 66_67 }, [66_67, 8_00, 5_33]],
+    ['a bulk order of $110', { priceCents: 110_00, farmCents: 100_00, bulk: true }, [100_00, 5_50, 4_50]],
+  ])('splits %s between the farm, the store and us', (_name, line, [farm, store, rest]) => {
+    const { goodsCents, farmersCents, storeCents } = goodsOf([{ ...line, quantity: 1 }]);
+    expect([farmersCents, storeCents, goodsCents - farmersCents - storeCents]).toEqual([farm, store, rest]);
   });
 
   it.each([
@@ -38,19 +72,19 @@ describe('R2 money', () => {
       { priceCents: 20, farmCents: 15, quantity: 1 },
       { priceCents: 1_99, farmCents: 1_60, quantity: 3 },
     ];
-    expect(goodsOf(lines)).toEqual({ goodsCents: 6_27, farmersCents: 5_03 });
+    expect(goodsOf(lines)).toEqual({ goodsCents: 6_27, farmersCents: 5_03, storeCents: 63 });
     expect(totalsFor(6_27, { km: 21, transferKm: 84, plusCents: 9_90 })).toEqual({
-      deliveryCents: 5_78,
+      deliveryCents: 5_90,
       transferCents: 3_68,
       plusCents: 9_90,
-      totalCents: 25_63,
+      totalCents: 25_75,
     });
   });
 
   it.each([
     [1_000_00, 0],
-    [1_000_10, 1],
-    [3_000_00, 100_00],
+    [1_000_50, 1],
+    [3_000_00, 40_00],
   ])('gives a farm that earned %i cents a bonus of %i', (earned, bonus) => {
     expect(bonusFor(earned)).toBe(bonus);
   });
@@ -77,8 +111,9 @@ describe('R9 the way of the food', () => {
     { productId: 'milk', quantity: 2 },
     { productId: 'eggs', quantity: 1 },
   ];
-  const ways = (stock, warehouses = [far, next, near]) => {
-    const found = findWays(basket, warehouses, home, (id, product) => stock[id]?.[product] ?? 0);
+  const ways = (stock, warehouses = [far, next, near], reachKm = 150) => {
+    const stockOf = (id, product) => stock[id]?.[product] ?? 0;
+    const found = findWays(basket, warehouses, home, stockOf, reachKm);
     return {
       ...found,
       ways: found.ways.map(({ kind, warehouse, from }) => [kind, warehouse.id, from?.id ?? null]),
@@ -104,8 +139,20 @@ describe('R9 the way of the food', () => {
     expect(ways({ next: { milk: 2 }, far: { eggs: 1 } }).ways).toEqual([]);
   });
 
-  it('ends at 150 km', () => {
+  it('ends where the reach of this basket ends', () => {
     expect(ways({ far: full }, [far])).toEqual({ nearest: null, missing: [], ways: [] });
+    expect(ways({ near: { milk: 2 }, next: full }, [next, near], 20).ways).toEqual([
+      ['transfer', 'near', 'next'],
+    ]);
+  });
+
+  it.each([
+    ['Friday', '2026-05-01', 84, '2026-05-04'],
+    ['Sunday', '2026-05-03', 84, '2026-05-04'],
+    ['Monday', '2026-05-04', 84, '2026-05-06'],
+    ['Tuesday, from far away', '2026-05-05', 190, '2026-05-08'],
+  ])('brings goods from another store with the next shared truck: asked on a %s', (_name, today, km, day) => {
+    expect(supplyDay(today, km)).toBe(day);
   });
 
   it.each([

@@ -1,4 +1,22 @@
 {
+  "bees/01.webp": {
+    "caption": "A row of hives in front of the trees",
+    "author": "@micheile",
+    "source": "https://unsplash.com/photos/a-row-of-beehives-in-a-field-with-trees-in-the-background-IeRTGrMPS6g",
+    "licence": "Unsplash License"
+  },
+  "bees/02.webp": {
+    "caption": "Bees coming home in the afternoon",
+    "author": "@tup_s",
+    "source": "https://unsplash.com/photos/green-grass-field-with-white-flowers-Q5rMCWwspxc",
+    "licence": "Unsplash License"
+  },
+  "bees/03.webp": {
+    "caption": "An open hive with its frames of honey",
+    "author": "Annie Spratt",
+    "source": "https://unsplash.com/photos/person-removing-a-brown-woooden-artificial-bee-hive-from-a-box-XlTEP0u29L4",
+    "licence": "Unsplash License"
+  },
   "dairy/01.webp": {
     "caption": "Black and white cows on the green hills",
     "author": "Rafael Peier",

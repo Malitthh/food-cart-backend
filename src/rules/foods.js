@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 
-/** Shellfish means prawns, crabs and their family. Mussels and squid are molluscs, which is another allergy. */
-export const ALLERGENS = Object.freeze(['egg', 'fish', 'gluten', 'milk', 'mollusc', 'shellfish', 'soy']);
+/**
+ * Shellfish means prawns, crabs and their family. Mussels and squid are molluscs, which is another allergy.
+ * Tree nuts are all nuts but the peanut, and somebody can be allergic to one and not to the other.
+ */
+export const ALLERGENS = Object.freeze([
+  ...['egg', 'fish', 'gluten', 'milk', 'mollusc', 'shellfish', 'soy', 'tree-nuts'],
+]);
 
 /**
  * What a food is, whoever sells it. `edible` is our own round guess of what is left after peeling:
@@ -14,8 +19,11 @@ const teaspoon = (grams) => piece('teaspoon', grams);
 const drink = (density) => ({ unit: 'ml', density });
 /** Fish and meat, so a dish knows whether it is vegetarian. */
 const animal = Object.freeze({ animal: true });
-/** Things most kitchens have. A recipe needs them, but Honeydew does not sell them. */
+/** Things most kitchens have, so a menu does not put a whole jar in the cart for two teaspoons. */
 const atHome = Object.freeze({ atHome: true });
+/** At home, and on sale too. */
+const onSaleToo = Object.freeze({ sold: true });
+const nut = Object.freeze({ contains: ['tree-nuts'] });
 
 export const FOODS = Object.freeze({
   banana: food('Banana', 173944, { edible: 0.65, ...piece('banana', 118) }),
@@ -104,13 +112,22 @@ export const FOODS = Object.freeze({
   'coriander-seeds': food('Coriander seeds', 170922, teaspoon(1.8)),
   cardamom: food('Cardamom', 170919, teaspoon(2)),
   'olive-oil': food('Olive oil', 171413, { ...atHome, ...teaspoon(4.5) }),
-  honey: food('Honey', 169640, { ...atHome, ...teaspoon(7) }),
+  honey: food('Honey', 169640, { ...atHome, ...onSaleToo, ...teaspoon(7) }),
+  'maple-syrup': food('Maple syrup', 169661, teaspoon(6.7)),
+  macadamias: food('Macadamias', 170178, nut),
+  almonds: food('Almonds', 170567, nut),
+  cashews: food('Cashews', 170162, nut),
+  // Sold in the shell, so about half of the pack is left. The label is for the nut itself.
+  walnuts: food('Walnuts', 170187, { ...nut, edible: 0.45 }),
+  pistachios: food('Pistachios', 170184, { ...nut, edible: 0.5 }),
   salt: food('Salt', 173468, { ...atHome, ...teaspoon(6) }),
   'baking-powder': food('Baking powder', 172803, { ...atHome, ...teaspoon(4.6) }),
   'soy-sauce': food('Soy sauce', 174277, { ...atHome, ...teaspoon(5.3), contains: ['gluten', 'soy'] }),
   'coconut-milk': food('Coconut milk, from a can', 170173, atHome),
 });
-export const SOLD_FOODS = Object.freeze(Object.keys(FOODS).filter((key) => !FOODS[key].atHome));
+export const SOLD_FOODS = Object.freeze(
+  Object.keys(FOODS).filter((key) => !FOODS[key].atHome || FOODS[key].sold),
+);
 
 export const NUTRIENTS = Object.freeze([
   'kj',

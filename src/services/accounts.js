@@ -1,3 +1,4 @@
+import { APPLICANTS } from '../access.js';
 import { AppError, conflict, invalidField } from '../errors.js';
 import { whyWeak } from '../rules/passwords.js';
 import { isDuplicate } from '../store/types.js';
@@ -11,25 +12,32 @@ function refuseWeak(field, password, owner) {
 const wrongLogin = () => new AppError('WRONG_LOGIN', 'The email or the password is not right.');
 
 /** Sign-up, login and a person's own profile. */
-export function createAccountService({ store, passwords, clock }) {
-  /** Shared with the admin service. Callers choose the role; people never do. */
-  async function createUser({ name, email, password, role, phone = '' }) {
+export function createAccountService({ store, passwords, clock, applications }) {
+  /** Shared with the admin service. A role that needs papers starts closed, whoever calls. */
+  async function createUser({ name, email, password, role, phone = '', ...more }, begin = async () => {}) {
     refuseWeak('password', password, { name, email });
     try {
-      return await store.users.insert({
-        name,
-        email,
-        passwordHash: await passwords.hash(password),
-        role,
-        phone,
-        address: null,
-        business: null,
-        plus: { active: false, until: null },
-        favourites: [],
-        menus: [],
-        active: true,
-        sessionVersion: 1,
-        createdAt: clock(),
+      const passwordHash = await passwords.hash(password);
+      return await store.transaction(async (tx) => {
+        const user = await tx.users.insert({
+          name,
+          email,
+          passwordHash,
+          role,
+          phone,
+          approved: !APPLICANTS.includes(role),
+          address: null,
+          business: null,
+          plus: { active: false, until: null },
+          favourites: [],
+          menus: [],
+          active: true,
+          sessionVersion: 1,
+          createdAt: clock(),
+          ...more,
+        });
+        await begin(tx, user);
+        return user;
       });
     } catch (error) {
       if (isDuplicate(error)) throw conflict('There is already an account with this email.');
@@ -40,7 +48,11 @@ export function createAccountService({ store, passwords, clock }) {
   return {
     createUser,
 
-    signup: ({ as, ...input }) => createUser({ ...input, role: as }),
+    /** People choose how they come in, and everybody but a customer begins with an empty application. */
+    signup: ({ as, ...input }) =>
+      createUser({ ...input, role: as }, async (tx, user) => {
+        if (!user.approved) await applications.start(tx, user);
+      }),
 
     async login({ email, password }) {
       const user = await store.users.findOne({ email });

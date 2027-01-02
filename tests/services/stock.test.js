@@ -12,12 +12,14 @@ describe('R12 staff move stock', () => {
   async function prepared() {
     const product = await shop.sell({ stock: 10 });
     const to = await shop.warehouse(COAST);
-    const employee = await shop.as('employee');
+    const [owner, there] = [await shop.as('store'), await shop.as('store', { warehouseId: to._id })];
     const plan = (quantity = 6) =>
-      transfers().plan({ fromId: idOf(shop.home), toId: idOf(to), items: one(product, quantity) });
-    const receive = (transfer, items) => transfers().receive(employee, idOf(transfer), { items });
+      transfers().plan(owner, { fromId: idOf(shop.home), toId: idOf(to), items: one(product, quantity) });
+    const send = (transfer) => transfers().send(owner, idOf(transfer));
+    const cancel = (transfer) => transfers().cancel(owner, idOf(transfer));
+    const receive = (transfer, items) => transfers().receive(there, idOf(transfer), { items });
     const lying = async () => [await shop.shelfOf(product), await shop.shelfOf(product, to)];
-    return { product, plan, receive, lying };
+    return { product, owner, there, plan, send, cancel, receive, lying };
   }
 
   it('takes it from the shelf at once, so nobody sells it while the truck is loaded', async () => {
@@ -27,27 +29,27 @@ describe('R12 staff move stock', () => {
   });
 
   it('puts it back when the transfer is cancelled, but not once the truck has left', async () => {
-    const { plan, lying } = await prepared();
-    await transfers().cancel(idOf(await plan()));
+    const { plan, send, cancel, lying } = await prepared();
+    await cancel(await plan());
     expect(await lying()).toEqual([10, 0]);
     const second = await plan();
-    await transfers().send(idOf(second));
-    expect(await refusal(transfers().cancel(idOf(second)))).toEqual(['CONFLICT']);
+    await send(second);
+    expect(await refusal(cancel(second))).toEqual(['CONFLICT']);
   });
 
   it('writes down what got lost on the way', async () => {
-    const { product, plan, receive, lying } = await prepared();
+    const { product, plan, send, receive, lying } = await prepared();
     const transfer = await plan();
-    await transfers().send(idOf(transfer));
+    await send(transfer);
     const { status, items } = await receive(transfer, one(product, 5));
     expect([status, items[0].quantity, items[0].received, await lying()]).toEqual(['received', 6, 5, [4, 5]]);
   });
 
   it('wants every product counted, also the one that did not arrive', async () => {
-    const { product, plan, receive, lying } = await prepared();
+    const { product, plan, send, receive, lying } = await prepared();
     const other = await shop.sell({ name: 'Other' });
     const transfer = await plan();
-    await transfers().send(idOf(transfer));
+    await send(transfer);
     for (const wrong of [one(other, 6), [...one(product, 6), ...one(other, 1)], one(product, 7)]) {
       expect(await refusal(receive(transfer, wrong))).toEqual(['VALIDATION', 'items']);
     }
@@ -56,10 +58,10 @@ describe('R12 staff move stock', () => {
   });
 
   it('refuses more than there is, and a trip to the same building', async () => {
-    const { product, plan, lying } = await prepared();
+    const { product, owner, plan, lying } = await prepared();
     expect(await refusal(plan(11))).toEqual(['CONFLICT']);
     const id = idOf(shop.home);
-    const same = transfers().plan({ fromId: id, toId: id, items: one(product, 1) });
+    const same = transfers().plan(owner, { fromId: id, toId: id, items: one(product, 1) });
     expect(await refusal(same)).toEqual(['VALIDATION', 'toId']);
     expect(await lying()).toEqual([10, 0]);
   });
@@ -75,9 +77,9 @@ describe('R12 a farmer brings stock', () => {
 
   it('and it counts only when staff have counted it, once', async () => {
     const { product, delivery } = await announced();
-    const employee = await shop.as('employee');
+    const owner = await shop.as('store');
     expect(await shop.stockOf(product)).toBe(0);
-    const receive = () => transfers().receive(employee, idOf(delivery), { items: one(product, 28) });
+    const receive = () => transfers().receive(owner, idOf(delivery), { items: one(product, 28) });
     expect(await together(receive(), receive())).toEqual(['CONFLICT', 'ok']);
     expect(await shop.stockOf(product)).toBe(28);
   });
@@ -112,8 +114,9 @@ describe('R12 watching the shelves', () => {
     await shop.count(empty, -1);
     const delivery = { warehouseId: idOf(shop.home), day: TOMORROW, items: one(empty, 20) };
     await transfers().announce(farmer, delivery);
+    const admin = await shop.as('admin');
     const find = async (query) =>
-      (await shop.services.shelves.list({ ...PAGE, ...query })).rows.map(({ product, coming }) => [
+      (await shop.services.shelves.listFor(admin, { ...PAGE, ...query })).rows.map(({ product, coming }) => [
         product.name,
         coming,
       ]);
@@ -124,7 +127,7 @@ describe('R12 watching the shelves', () => {
     ]);
     expect(await find({ state: 'empty' })).toEqual([['Empty', 20]]);
     expect(await find({ q: 'low' })).toEqual([['Low', 0]]);
-    const [watched] = await shop.services.warehouses.watchAll();
+    const [watched] = await shop.services.warehouses.watchAll(await shop.as('admin'));
     expect(watched).toMatchObject({ products: 3, units: 53, low: 2, empty: 1, coming: 1 });
   });
 
@@ -132,9 +135,42 @@ describe('R12 watching the shelves', () => {
     const farmer = await shop.farmer();
     await shop.sell({ name: 'At the limit', stock: 5, lowStockAt: 5 }, farmer);
     const other = await shop.sell({ name: 'Above the limit', stock: 6, lowStockAt: 5 }, farmer);
-    const low = async () => (await shop.services.shelves.list({ ...PAGE, state: 'low' })).total;
+    const admin = await shop.as('admin');
+    const low = async () => (await shop.services.shelves.listFor(admin, { ...PAGE, state: 'low' })).total;
     expect(await low()).toBe(1);
     await shop.services.products.edit(farmer, idOf(other), { lowStockAt: 6 });
     expect(await low()).toBe(2);
+  });
+});
+
+describe('R12 a store asks the farm for more', () => {
+  it('tells the farm once a day, until goods arrive', async () => {
+    const farmer = await shop.farmer();
+    const product = await shop.sell({ stock: 3 }, farmer);
+    const [owner, admin] = [await shop.as('store'), await shop.as('admin')];
+    const warehouseId = idOf(shop.home);
+    const ask = (person = owner) => shop.services.shelves.ask(person, idOf(product), { warehouseId });
+    const isAsked = async () =>
+      (await shop.store.shelves.findOne({ productId: product._id })).askedAt !== null;
+
+    expect((await ask()).askedAt).toEqual(shop.time.now);
+    expect(await refusal(ask())).toEqual(['CONFLICT']);
+    const { rows } = await shop.services.notices.list(farmer);
+    expect(rows.filter(({ kind }) => kind === 'goods-asked')).toMatchObject([{ about: product._id }]);
+
+    shop.time.now = new Date('2026-05-02T09:30:00+10:00');
+    await ask();
+    const sent = await transfers().announce(farmer, { warehouseId, day: TOMORROW, items: one(product, 20) });
+    expect(await isAsked()).toBe(true);
+    await transfers().receive(admin, idOf(sent), { items: one(product, 20) });
+    expect(await isAsked()).toBe(false);
+  });
+
+  it('asks only for its own shelves', async () => {
+    const product = await shop.sell();
+    const coast = await shop.warehouse(COAST);
+    const owner = await shop.as('store', { warehouseId: coast._id });
+    const work = shop.services.shelves.ask(owner, idOf(product), { warehouseId: idOf(shop.home) });
+    expect(await refusal(work)).toEqual(['NOT_FOUND']);
   });
 });

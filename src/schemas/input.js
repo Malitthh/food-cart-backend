@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLES } from '../access.js';
+import { APPLICANTS, ROLES } from '../access.js';
 import { isAbn } from '../rules/business.js';
 import { WINDOWS } from '../rules/delivery.js';
 import { SOLD_FOODS } from '../rules/foods.js';
@@ -15,7 +15,7 @@ import {
   REVIEW_STATES,
   hasFoodAndPack,
 } from '../rules/products.js';
-import { MAX_ORDER_CENTS, MAX_PAYOUT_CENTS } from '../rules/money.js';
+import { MAX_ORDER_CENTS, MAX_PAYOUT_CENTS, PAYEES } from '../rules/money.js';
 import { MAX_ITEMS, MAX_PER_DELIVERY } from '../rules/space.js';
 import { WAY_KINDS } from '../rules/ways.js';
 import {
@@ -42,7 +42,7 @@ export { id };
 
 // Strict objects refuse unknown fields. That stops `role` at sign-up, prices in a basket and `{ "$gt": "" }` alike.
 
-const name = text(3, 60);
+export const name = text(3, 60);
 const email = z
   .string()
   .trim()
@@ -50,7 +50,7 @@ const email = z
   .max(254, 'Use at most 254 characters')
   .pipe(z.email('Enter a valid email address'));
 const PHONE_HELP = 'Enter a phone number with 9 to 15 digits';
-const phone = z
+export const phone = z
   .string()
   .trim()
   .regex(/^\+?\d(?:[ -]?\d){8,14}$/, PHONE_HELP);
@@ -64,8 +64,8 @@ const newPassword = rawText(PASSWORD_LENGTH.min, PASSWORD_LENGTH.max, PASSWORD_H
 // Longer than a new one may be, so an old rule never locks somebody out.
 const oldPassword = rawText(1, 200);
 
-const postalCode = z.string().regex(/^\d{4}$/, 'Enter the 4 digits of the postcode');
-const pin = z.strictObject({ lat: decimal(-90, 90), lng: decimal(-180, 180) }).optional();
+export const postalCode = z.string().regex(/^\d{4}$/, 'Enter the 4 digits of the postcode');
+export const pin = z.strictObject({ lat: decimal(-90, 90), lng: decimal(-180, 180) }).optional();
 const suburb = { city: text(2, 60), postalCode, pin };
 
 const address = z.strictObject({
@@ -76,12 +76,12 @@ const address = z.strictObject({
   ...suburb,
 });
 
-// `as` offers only the doors that are open to everybody. Workers get their role from an admin.
+// `as` offers the doors that are open to everybody. All but a customer then fill in an application.
 export const signup = z.strictObject({
   name,
   email,
   password: newPassword,
-  as: z.enum(['customer', 'restaurant', 'farmer']).default('customer'),
+  as: z.enum(['customer', ...APPLICANTS]).default('customer'),
 });
 export const login = z.strictObject({ email, password: oldPassword });
 export const profile = z
@@ -109,20 +109,17 @@ export const photoOrder = z.strictObject({
   ids: list(id, 1, MAX_PHOTOS).refine(areUnique, listOnce),
 });
 const ABN_HELP = 'This is not an ABN. Check the 11 digits';
-export const business = z.strictObject({
-  name,
-  abn: z
-    .string()
-    // 11 digits, and room for spaces between them.
-    .max(20, ABN_HELP)
-    .transform((value) => value.replaceAll(' ', ''))
-    .refine(isAbn, ABN_HELP),
-});
+export const abn = z
+  .string()
+  // 11 digits, and room for spaces between them.
+  .max(20, ABN_HELP)
+  .transform((value) => value.replaceAll(' ', ''))
+  .refine(isAbn, ABN_HELP);
+export const business = z.strictObject({ name, abn });
 export const placesQuery = z.strictObject({ q: text(2, 60) });
 export const plus = z.strictObject({ active: z.boolean() });
 
 const buildingFields = { name, line1: text(3, 100), phone };
-export const newWarehouse = z.strictObject({ ...buildingFields, town: text(2, 60), postalCode, pin });
 export const warehouseChange = z
   .strictObject({ ...buildingFields, active: z.boolean() })
   .partial()
@@ -172,6 +169,7 @@ export const stockChange = z.strictObject({
   ),
   reason,
 });
+export const stockAsk = z.strictObject({ warehouseId: id });
 export const stockQuery = z.strictObject({
   q: search,
   warehouseId: id.optional(),
@@ -235,7 +233,7 @@ export const newOrder = z.strictObject({
   // The total that the customer saw. A price that changed meanwhile is asked again, never just charged.
   expectedCents: cents(0, MAX_ORDER_CENTS).optional(),
 });
-export const payout = z.strictObject({ expectedCents: cents(1, MAX_PAYOUT_CENTS) });
+export const payout = z.strictObject({ kind: z.enum(PAYEES), expectedCents: cents(1, MAX_PAYOUT_CENTS) });
 export const idempotencyKey = z.string().regex(/^[\w-]{8,100}$/);
 export const pageQuery = z.strictObject(paging());
 export const staffOrdersQuery = z.strictObject({
@@ -250,15 +248,17 @@ export const summaryQuery = z.strictObject({ warehouseId: id.optional() });
 export const orderStep = z.strictObject({ status: z.enum(STAFF_STEPS) });
 
 const role = z.enum(ROLES);
+// Who works with us needs papers, and those come only with an application.
+const withoutPapers = z.enum(['customer', 'admin']);
 export const newUser = z.strictObject({
   name,
   email,
   password: newPassword,
-  role,
+  role: withoutPapers,
   phone: phoneOrEmpty.default(''),
 });
 export const userChange = z
-  .strictObject({ name, phone: phoneOrEmpty, role, active: z.boolean() })
+  .strictObject({ name, phone: phoneOrEmpty, role: withoutPapers, active: z.boolean() })
   .partial()
   .refine(atLeastOneField, NOTHING_TO_CHANGE);
 export const usersQuery = z.strictObject({ q: search, role: role.optional(), ...paging() });

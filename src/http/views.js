@@ -1,5 +1,6 @@
 import { mayUse } from '../access.js';
 import { FOODS, labelOf } from '../rules/foods.js';
+import { shownRating } from '../rules/ratings.js';
 import { PLACES_IN, SHOWN_STOCK } from '../rules/space.js';
 
 // What leaves the server. Fields are listed one by one, so a new secret field stays inside by default.
@@ -12,6 +13,7 @@ export const userView = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  approved: user.approved,
   phone: user.phone,
   address: user.address,
   plus: { active: user.plus.active, until: user.plus.until && user.plus.until.toISOString() },
@@ -58,7 +60,7 @@ const newPhotoView = (photo) =>
     createdAt: photo.createdAt.toISOString(),
   };
 
-/** A farm deals with Honeydew. Which of our people wrote the offer is between us. */
+/** A farm deals with Freshbee. Which of our people wrote the offer is between us. */
 const proposalView = (offer, reader) =>
   offer && {
     by: mayUse(reader?.role, 'product:offer') ? { name: offer.by.name } : null,
@@ -130,6 +132,12 @@ export const orderView = (order) => ({
   createdAt: order.createdAt.toISOString(),
 });
 
+/** For a store: who gets it and where, because it packs the box. The email is between the customer and us. */
+export const storeOrderView = (order, reader) => {
+  const view = orderView(order);
+  return reader.role === 'admin' ? view : { ...view, customer: { ...view.customer, email: null } };
+};
+
 /** For the buyer. Who of our people did a step is between us; what they did is not. */
 export const ownOrderView = (order) => {
   const view = orderView(order);
@@ -151,17 +159,27 @@ export const reviewView = (review) => ({
 
 export const ownReviewView = ({ allowed, review }) => ({ allowed, review: review && reviewView(review) });
 
-/** The parts of the price that only Honeydew and the farmers know stay inside. */
+const withSimilarView = ({ similar, ...line }) => ({
+  ...line,
+  similar: similar.map(({ productId, name, unit, image, photoId, priceCents, normalCents }) => ({
+    productId: String(productId),
+    ...{ name, unit, image, priceCents, normalCents },
+    photoId: photoId ? String(photoId) : null,
+  })),
+});
+
+/** The parts of the price that only Freshbee and its partners know stay inside. */
 export const quoteView = (quote) => ({
   items: quote.items.map((line) => ({ ...lineView(line), offer: offerView(line.offer) })),
   goodsCents: quote.goodsCents,
   plusCents: quote.plusCents,
   freeFromCents: quote.freeFromCents,
-  freeKm: quote.freeKm,
+  nearKm: quote.nearKm,
+  farFromCents: quote.farFromCents,
   warehouse: quote.warehouse && { ...placeView(quote.warehouse), km: quote.warehouse.km },
   problem: quote.problem,
-  missing: quote.missing,
-  problems: quote.problems,
+  missing: quote.missing.map(withSimilarView),
+  problems: quote.problems.map(withSimilarView),
   ways: quote.ways.map((way) => ({
     kind: way.kind,
     warehouse: placeView(way.warehouse),
@@ -196,7 +214,8 @@ export const earningsView = ({ sales, payouts, ...sums }) => ({
 
 export const vehicleView = (vehicle) => ({
   id: String(vehicle._id),
-  warehouse: { id: String(vehicle.warehouse._id), name: vehicle.warehouse.name },
+  warehouse: vehicle.warehouse && { id: String(vehicle.warehouse._id), name: vehicle.warehouse.name },
+  driver: vehicle.driver && { id: String(vehicle.driver._id), name: vehicle.driver.name },
   plate: vehicle.plate,
   make: vehicle.make,
   model: vehicle.model,
@@ -212,6 +231,7 @@ export const warehouseView = (warehouse) => ({
   postalCode: warehouse.postalCode,
   lat: warehouse.lat,
   lng: warehouse.lng,
+  rating: shownRating(warehouse),
 });
 
 export const nearestView = ({ warehouse, km, delivers }) => ({
@@ -238,7 +258,7 @@ export const warehouseWatchView = (warehouse) => ({
   leaving: warehouse.leaving,
 });
 
-export const shelfView = ({ product, warehouse, quantity, lowStockAt, coming }) => ({
+export const shelfView = ({ product, warehouse, quantity, lowStockAt, askedAt, coming }) => ({
   product: {
     id: String(product._id),
     name: product.name,
@@ -249,6 +269,7 @@ export const shelfView = ({ product, warehouse, quantity, lowStockAt, coming }) 
   warehouse: { id: String(warehouse._id), name: warehouse.name },
   quantity,
   lowStockAt,
+  askedAt: askedAt ? askedAt.toISOString() : null,
   coming,
 });
 

@@ -56,11 +56,11 @@ describe('R5 a run', () => {
 
   it('can be taken back before it starts, and not after', async () => {
     const { order } = await accepted();
-    const employee = await shop.as('employee');
-    await runs().remove(employee, idOf((await shop.planRun([order])).run));
+    const owner = await shop.as('store');
+    await runs().remove(owner, idOf((await shop.planRun([order])).run));
     const second = await shop.planRun([order]);
     await start(second);
-    expect(await refusal(runs().remove(employee, idOf(second.run)))).toEqual(['CONFLICT']);
+    expect(await refusal(runs().remove(owner, idOf(second.run)))).toEqual(['CONFLICT']);
     expect(await refusal(start(second))).toEqual(['CONFLICT']);
   });
 
@@ -68,12 +68,13 @@ describe('R5 a run', () => {
     const { order } = await accepted(50);
     const coast = await shop.warehouse(COAST);
     const broken = await shop.addVehicle({ type: 'lorry' });
-    await shop.services.vehicles.edit(idOf(broken), { status: 'off-road' });
+    const admin = await shop.as('admin');
+    await shop.services.vehicles.edit(admin, idOf(broken), { status: 'off-road' });
     const away = await shop.addVehicle({ type: 'lorry', warehouseId: idOf(coast) });
     for (const vehicle of [broken, away]) {
       expect(await refusal(shop.planRun([order], { vehicle }))).toEqual(['CONFLICT']);
     }
-    expect(await runs().drivers()).toHaveLength(2);
+    expect(await runs().drivers(admin)).toHaveLength(2);
   });
 
   it('counts a stop once when the driver taps twice', async () => {
@@ -122,37 +123,48 @@ describe('R3 a run belongs to its driver', () => {
 });
 
 describe('R5 vehicles', () => {
-  const vehicles = () => shop.services.vehicles;
+  /** Done by the store that the vehicle belongs to. */
+  async function work() {
+    const owner = await shop.as('store');
+    const { vehicles } = shop.services;
+    return {
+      edit: (id, changes) => vehicles.edit(owner, id, changes),
+      remove: (id) => vehicles.remove(owner, id),
+    };
+  }
 
   it('can be added, changed and removed', async () => {
-    const vehicle = await shop.addVehicle({ plate: '582 van' });
+    const [vehicle, { edit, remove }] = [await shop.addVehicle({ plate: '582 van' }), await work()];
     expect([vehicle.plate, vehicle.status]).toEqual(['582 VAN', 'free']);
-    expect((await vehicles().edit(idOf(vehicle), { status: 'off-road' })).status).toBe('off-road');
-    await vehicles().remove(idOf(vehicle));
-    expect(await refusal(vehicles().remove(idOf(vehicle)))).toEqual(['NOT_FOUND']);
-    expect(await refusal(vehicles().edit(UNKNOWN_ID, { model: 'Carry' }))).toEqual(['NOT_FOUND']);
+    expect((await edit(idOf(vehicle), { status: 'off-road' })).status).toBe('off-road');
+    await remove(idOf(vehicle));
+    expect(await refusal(remove(idOf(vehicle)))).toEqual(['NOT_FOUND']);
+    expect(await refusal(edit(UNKNOWN_ID, { model: 'Carry' }))).toEqual(['NOT_FOUND']);
   });
 
   it('have a plate of their own', async () => {
     const [first, second] = [await shop.addVehicle(), await shop.addVehicle()];
     const { plate } = first;
     expect(await refusal(shop.addVehicle({ plate: plate.toLowerCase() }))).toEqual(['CONFLICT']);
-    expect(await refusal(vehicles().edit(idOf(second), { plate }))).toEqual(['CONFLICT']);
+    expect(await refusal((await work()).edit(idOf(second), { plate }))).toEqual(['CONFLICT']);
     expect(vehicleInput().plate).not.toBe(plate);
   });
 
   it('cannot disappear or move to another city while they are on a run', async () => {
-    const vehicle = await shop.addVehicle();
+    const [vehicle, { edit, remove }] = [await shop.addVehicle(), await work()];
     const planned = await shop.planRun([(await accepted()).order], { vehicle });
     const move = { warehouseId: idOf(await shop.warehouse(COAST)) };
     const id = idOf(vehicle);
-    expect(await refusal(vehicles().remove(id))).toEqual(['CONFLICT']);
-    expect(await refusal(vehicles().edit(id, move))).toEqual(['CONFLICT']);
+    expect(await refusal(remove(id))).toEqual(['CONFLICT']);
+    const byAdmin = shop.services.vehicles.edit(await shop.as('admin'), id, move);
+    expect(await refusal(byAdmin)).toEqual(['CONFLICT']);
+    // A store cannot give its van to another one, on a run or not.
+    expect(await refusal(edit(id, move))).toEqual(['NOT_FOUND']);
 
     await start(planned);
-    expect(await refusal(vehicles().remove(id))).toEqual(['CONFLICT']);
-    expect(await refusal(vehicles().edit(id, { status: 'free' }))).toEqual(['CONFLICT']);
-    const changed = await vehicles().edit(id, { model: 'Carry' });
+    expect(await refusal(remove(id))).toEqual(['CONFLICT']);
+    expect(await refusal(edit(id, { status: 'free' }))).toEqual(['CONFLICT']);
+    const changed = await edit(id, { model: 'Carry' });
     expect(changed).toMatchObject({ model: 'Carry', status: 'on-delivery' });
   });
 });

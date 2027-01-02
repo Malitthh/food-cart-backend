@@ -159,13 +159,13 @@ describe('R6 the photo of a product hides and goes with it', () => {
 
 describe('R16 the photo of an offer', () => {
   async function propose() {
-    const [farmer, employee] = [await shop.farmer(), await shop.as('employee')];
+    const [farmer, admin] = [await shop.farmer(), await shop.as('admin')];
     const sent = input.newOffer.parse({ farmId: idOf(farmer), ...productInput() });
     const { offers } = shop.services;
-    const id = idOf(await offers.create(employee, sent));
+    const id = idOf(await offers.create(admin, sent));
     const accept = (version) => offers.accept(farmer, id, { version });
-    const add = async () => own().addToOffer(employee, id, await square());
-    const takeOff = () => own().removeFromOffer(employee, id);
+    const add = async () => own().addToOffer(admin, id, await square());
+    const takeOff = () => own().removeFromOffer(admin, id);
     return { farmer, id, offers, accept, add, takeOff };
   }
 

@@ -10,28 +10,28 @@ const products = () => shop.services.products;
 const offerTo = (staff, farmId, changes) =>
   offers().create(staff, input.newOffer.parse({ farmId, ...productInput(changes) }));
 
-/** An employee, a farmer, and an offer from one to the other. */
+/** An admin, a farmer, and an offer from one to the other. */
 async function propose(changes) {
-  const [employee, farmer] = [await shop.as('employee'), await shop.farmer()];
-  const offer = await offerTo(employee, idOf(farmer), changes);
+  const [admin, farmer] = [await shop.as('admin'), await shop.farmer()];
+  const offer = await offerTo(admin, idOf(farmer), changes);
   const id = idOf(offer);
   const answer = {
     accept: (more, who = farmer) => offers().accept(who, id, { version: 1, ...more }),
     decline: (more, who = farmer) => offers().decline(who, id, { version: 1, reason: REASON, ...more }),
   };
-  const change = (more) => offers().change(employee, id, input.productChange.parse(more));
+  const change = (more) => offers().change(admin, id, input.productChange.parse(more));
   const inShop = () =>
     products()
       .getFromShop(id)
       .then(Boolean, () => false);
-  return { employee, farmer, offer, id, change, inShop, ...answer };
+  return { admin, farmer, offer, id, change, inShop, ...answer };
 }
 
-describe('R16 an offer of Honeydew', () => {
+describe('R16 an offer of Freshbee', () => {
   it('is in the shop only after the yes of the farm, and the record of it stays', async () => {
-    const { employee, offer, accept, inShop } = await propose();
+    const { admin, offer, accept, inShop } = await propose();
     expect(offer).toMatchObject({ status: 'offered', farmCents: 3_00, priceCents: 3_60 });
-    expect(offer.offer).toMatchObject({ by: { name: employee.name }, at: shop.time.now, version: 1 });
+    expect(offer.offer).toMatchObject({ by: { name: admin.name }, at: shop.time.now, version: 1 });
     expect(await inShop()).toBe(false);
     const accepted = await accept();
     expect(accepted).toMatchObject({ status: 'approved', farmCents: 3_00, offer: offer.offer });

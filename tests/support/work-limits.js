@@ -1,10 +1,8 @@
-import { UNKNOWN_ID, uniqueEmail, vehicleInput, warehouseInput } from './data.js';
+import { UNKNOWN_ID, uniqueEmail, vehicleInput } from './data.js';
 import * as is from './kinds.js';
 import {
   idOf,
-  place,
   TODAY,
-  PIN,
   PRODUCT,
   VEHICLE,
   BUILDING,
@@ -24,20 +22,20 @@ import {
 
 /** What our own people send. See limits.js for how to read it. */
 export const WORK_LIMITS = {
-  'get /staff/products': { as: 'employee', fields: { ...SEARCH, '?status': PRODUCT_STATUS } },
+  'get /staff/products': { as: 'admin', fields: { ...SEARCH, '?status': PRODUCT_STATUS } },
   'post /staff/products': {
-    as: 'employee',
+    as: 'admin',
     body: () => ({ farmId: UNKNOWN_ID, ...product() }),
     fields: { farmId: is.id, ...PRODUCT },
   },
-  'patch /staff/products/{id}': { as: 'employee', body: product, fields: PRODUCT },
+  'patch /staff/products/{id}': { as: 'admin', body: product, fields: PRODUCT },
   'post /staff/products/{id}/reject': {
-    as: 'employee',
+    as: 'admin',
     body: () => ({ reason: 'Too dark' }),
     fields: { reason: REASON },
   },
   'post /staff/products/{id}/stock': {
-    as: 'employee',
+    as: 'store',
     body: () => ({ warehouseId: UNKNOWN_ID, change: 1, reason: 'Counted' }),
     fields: {
       warehouseId: is.id,
@@ -49,29 +47,34 @@ export const WORK_LIMITS = {
       reason: REASON,
     },
   },
+  'post /staff/products/{id}/ask': {
+    as: 'store',
+    body: () => ({ warehouseId: UNKNOWN_ID }),
+    fields: { warehouseId: is.id },
+  },
   'get /staff/photos': {
-    as: 'employee',
+    as: 'admin',
     fields: { ...PAGES, '?status': is.choice('draft', 'approved', 'rejected') },
   },
   'post /staff/photos/{id}/reject': {
-    as: 'employee',
+    as: 'admin',
     body: () => ({ reason: 'Too dark' }),
     fields: { reason: REASON },
   },
-  'get /staff/stock': { as: 'employee', fields: STOCK },
-  'get /staff/transfers': { as: 'employee', fields: TRANSFERS },
+  'get /staff/stock': { as: 'store', fields: STOCK },
+  'get /staff/transfers': { as: 'store', fields: TRANSFERS },
   'post /staff/transfers': {
-    as: 'employee',
+    as: 'store',
     body: () => ({ fromId: idOf(0), toId: idOf(1), items }),
     fields: { fromId: is.id, toId: is.id, ...ON_THE_ROAD },
   },
   'post /staff/transfers/{id}/receive': {
-    as: 'employee',
+    as: 'store',
     body: () => ({ items }),
     fields: { ...LINES, 'items[].quantity': is.whole(0, 100_000) },
   },
   'get /staff/orders': {
-    as: 'employee',
+    as: 'store',
     fields: {
       ...SEARCH,
       '?status': is.choice('pending', 'processing', 'shipped', 'delivered', 'cancelled'),
@@ -81,14 +84,14 @@ export const WORK_LIMITS = {
     },
   },
   'post /staff/orders/{id}/status': {
-    as: 'employee',
+    as: 'store',
     body: () => ({ status: 'processing' }),
     fields: { status: is.choice('processing', 'cancelled') },
   },
-  'get /staff/summary': { as: 'employee', fields: { '?warehouseId': is.id } },
-  'get /staff/runs': { as: 'employee', fields: RUNS },
+  'get /staff/summary': { as: 'store', fields: { '?warehouseId': is.id } },
+  'get /staff/runs': { as: 'store', fields: RUNS },
   'post /staff/runs': {
-    as: 'employee',
+    as: 'store',
     body: () => ({
       day: TODAY,
       window: '14-17',
@@ -112,16 +115,16 @@ export const WORK_LIMITS = {
     fields: { stop: is.whole(0, 16) },
   },
   'get /staff/vehicles': {
-    as: 'employee',
+    as: 'store',
     fields: { ...PAGES, '?status': is.choice('free', 'on-delivery', 'off-road'), '?warehouseId': is.id },
   },
   'post /staff/vehicles': {
-    as: 'employee',
+    as: 'store',
     body: () => vehicleInput({ warehouseId: UNKNOWN_ID }),
     fields: VEHICLE,
   },
   'patch /staff/vehicles/{id}': {
-    as: 'employee',
+    as: 'store',
     body: vehicleInput,
     fields: { ...VEHICLE, status: is.choice('free', 'off-road') },
   },
@@ -132,25 +135,25 @@ export const WORK_LIMITS = {
       name: 'Emma Clarke',
       email: uniqueEmail(),
       password: 'four quiet green owls',
-      role: 'driver',
+      role: 'customer',
     }),
     fields: {
       name: is.text(3, 60),
       email: is.email,
       password: is.newPassword,
-      role: ROLE,
+      role: is.choice('customer', 'admin'),
       phone: is.phoneOrEmpty,
     },
   },
   'patch /admin/users/{id}': {
     as: 'admin',
     body: () => ({ name: 'Emma Clarke' }),
-    fields: { name: is.text(3, 60), phone: is.phoneOrEmpty, role: ROLE, active: is.yesOrNo },
-  },
-  'post /admin/warehouses': {
-    as: 'admin',
-    body: () => warehouseInput(place),
-    fields: { ...BUILDING, town: is.text(2, 60), postalCode: is.postcode, ...PIN },
+    fields: {
+      name: is.text(3, 60),
+      phone: is.phoneOrEmpty,
+      role: is.choice('customer', 'admin'),
+      active: is.yesOrNo,
+    },
   },
   'patch /admin/warehouses/{id}': {
     as: 'admin',
@@ -159,9 +162,9 @@ export const WORK_LIMITS = {
   },
   'post /admin/payouts/{id}': {
     as: 'admin',
-    body: () => ({ expectedCents: 100 }),
-    fields: { expectedCents: is.money(1, 10_000_000_000) },
+    body: () => ({ kind: 'farm', expectedCents: 100 }),
+    fields: { kind: is.choice('farm', 'store', 'driver'), expectedCents: is.money(1, 10_000_000_000) },
   },
   'get /admin/reports/sales': { as: 'admin', fields: { '?from': is.day, '?to': is.day } },
-  'get /calendar': { as: 'employee', fields: { '?from': is.day, '?to': is.day, '?warehouseId': is.id } },
+  'get /calendar': { as: 'store', fields: { '?from': is.day, '?to': is.day, '?warehouseId': is.id } },
 };

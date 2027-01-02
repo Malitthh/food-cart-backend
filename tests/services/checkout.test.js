@@ -143,11 +143,10 @@ describe('R2 what the customer pays', () => {
     expect((await send(totalCents)).totalCents).toBe(totalCents);
   });
 
-  it('costs more the further away the home is', async () => {
+  it('costs the same for every home that a store can reach', async () => {
     const product = await shop.sell();
     const cost = async (to) => (await quote(null, [[product, 1]], to)).ways[0].deliveryCents;
-    const far = await cost({ city: 'Southport', postalCode: '4215' });
-    expect([await cost(HOME), far > 4_90]).toEqual([4_90, true]);
+    expect([await cost(HOME), await cost({ city: 'Chermside', postalCode: '4032' })]).toEqual([4_90, 4_90]);
   });
 
   it.each([
@@ -179,7 +178,7 @@ describe('R2 bulk prices for restaurants', () => {
   });
 });
 
-describe('R2 Honeydew Plus', () => {
+describe('R2 Freshbee Plus', () => {
   const DAY = 24 * 60 * 60 * 1000;
   async function member() {
     const product = await shop.sell({ farmCents: 3600, stock: 50 });

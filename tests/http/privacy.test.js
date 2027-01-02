@@ -97,15 +97,15 @@ describe('R11 the names of our people', () => {
   /** Everything where one of our people did something for a farm or a buyer. */
   async function busyDay() {
     const { farmer, product, customer, order } = await sale();
-    const [employee, admin] = [await shop.as('employee'), await shop.as('admin')];
+    const admin = await shop.as('admin');
     const { photos, offers, transfers, payouts } = shop.services;
     await photos.reject(idOf(await photos.add(farmer, await jpeg())), 'Too dark');
     const offered = { farmId: idOf(farmer), ...productInput({ name: 'Offered' }) };
-    await offers.create(employee, input.newOffer.parse(offered));
+    await offers.create(admin, input.newOffer.parse(offered));
     const items = shop.linesOf([[product, 5]]);
     await transfers.announce(farmer, { warehouseId: idOf(shop.home), day: '2026-05-02', items });
-    const [{ payCents }] = await payouts.list();
-    await payouts.record(admin, idOf(farmer), payCents);
+    const { payCents } = (await payouts.list()).find(({ payee }) => payee.kind === 'farm');
+    await payouts.record(admin, idOf(farmer), { kind: 'farm', expectedCents: payCents });
     const restaurant = await shop.restaurant();
     const lunch = await shop.buy(restaurant, [[product, 20]]);
     await shop.advance(lunch, 'processing', 'shipped');
@@ -124,35 +124,35 @@ describe('R11 the names of our people', () => {
       const idFor = (path) => idOf(path.startsWith('/orders') ? own : product);
       const { count, text } = await readAll(isTheirs, await shop.fresh(user), idFor, queries);
       expect(count).toBeGreaterThan(user.role === 'farmer' ? 8 : 4);
-      expect(text).not.toMatch(/Test (employee|admin|driver)/);
+      expect(text).not.toMatch(/Test (store|admin|driver)/);
     }
   });
 });
 
-describe('R11 one product for staff', () => {
+describe('R11 one product for an admin', () => {
   it('shows exactly what its row in the list of all products shows', async () => {
     const { farmer, product } = await sale();
-    const employee = await shop.as('employee');
+    const admin = await shop.as('admin');
     await shop.draft(farmer, { name: 'Waiting' });
     const refused = await shop.sell({ name: 'Refused' }, farmer);
     await shop.services.products.reject(idOf(refused), 'Out of season');
     const offer = { farmId: idOf(farmer), ...productInput({ name: 'Offered' }) };
-    await shop.services.offers.create(employee, input.newOffer.parse(offer));
+    await shop.services.offers.create(admin, input.newOffer.parse(offer));
     await shop.services.productPhotos.addOwn(farmer, idOf(product), await jpeg(600, 600));
 
     const { ask } = createAsk(shop);
-    const rows = (await ask('get /staff/products', employee)).body.data;
+    const rows = (await ask('get /staff/products', admin)).body.data;
     expect(rows.map(({ status }) => status).sort()).toEqual(['approved', 'draft', 'offered', 'rejected']);
     for (const row of rows) {
-      expect((await ask('get /staff/products/{id}', employee, { id: row.id })).body.data).toEqual(row);
+      expect((await ask('get /staff/products/{id}', admin, { id: row.id })).body.data).toEqual(row);
     }
   });
 
   it('is not found when nobody has this id', async () => {
     const { ask } = createAsk(shop);
-    const employee = await shop.as('employee');
+    const admin = await shop.as('admin');
     for (const id of [UNKNOWN_ID, 'not-an-id']) {
-      expect(await refusal(ask('get /staff/products/{id}', employee, { id }))).toEqual(['NOT_FOUND']);
+      expect(await refusal(ask('get /staff/products/{id}', admin, { id }))).toEqual(['NOT_FOUND']);
     }
   });
 });
@@ -204,10 +204,10 @@ describe('R11 closing an account', () => {
     expect((await shop.fresh(customer)).active).toBe(true);
   });
 
-  it('deletes the photos of a farmer who became a customer', async () => {
+  it('deletes the photos of a farmer whom an older version made a customer', async () => {
     const farmer = await shop.farmer();
     await shop.services.photos.add(farmer, await jpeg());
-    await shop.services.users.edit(await shop.as('admin'), idOf(farmer), { role: 'customer' });
+    await shop.store.users.update({ _id: farmer._id }, { $set: { role: 'customer' } });
     await close(farmer);
     expect([await shop.store.photos.count(), await shop.store.photoFiles.count()]).toEqual([0, 0]);
   });

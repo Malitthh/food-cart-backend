@@ -15,6 +15,9 @@ export function straightKm(from, to) {
   return 2 * EARTH_KM * Math.asin(Math.sqrt(part));
 }
 
+/** Between two places, not rounded: on foot every hundred metres count. @param {Point} from @param {Point} to */
+export const wayKm = (from, to) => straightKm(from, to) * ROAD_FACTOR;
+
 /** Whole kilometres on the road through these points, in this order. @param {Point[]} points */
 export function roadKm(points) {
   const legs = points.slice(1).map((point, index) => straightKm(points[index], point));

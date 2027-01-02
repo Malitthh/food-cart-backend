@@ -111,7 +111,10 @@ describe('R9 no more orders than we can bring', () => {
     const product = await shop.sell();
     const { orders } = await fill(product, saturday, 1);
     await fill(product, { day: '2026-05-03', window: '08-11' }, 1);
-    const { rows } = await shop.services.orders.listAll({ ...PAGE, day: '2026-05-02' });
+    const { rows } = await shop.services.orders.listAll(await shop.as('admin'), {
+      ...PAGE,
+      day: '2026-05-02',
+    });
     expect(rows.map(idOf)).toEqual(orders.map(idOf));
   });
 });

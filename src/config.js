@@ -13,6 +13,7 @@ const envSchema = z.object({
     z.string().regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
   ),
   WEB_ORIGINS: z.preprocess(blankIsMissing, z.string().default('http://localhost:3000')),
+  DOCUMENT_KEY: optional(z.string().regex(/^[0-9a-f]{64}$/i, 'must have 64 characters: 0 to 9 and a to f')),
   TRUST_PROXY: z.preprocess(blankIsMissing, z.coerce.number().int().min(0).max(5).default(0)),
 });
 
@@ -34,6 +35,7 @@ export function loadConfig(env) {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
     webOrigins: values.WEB_ORIGINS.split(',').map((origin) => origin.trim()),
+    documentKey: values.DOCUMENT_KEY && Buffer.from(values.DOCUMENT_KEY, 'hex'),
     trustProxy: values.TRUST_PROXY,
     signupsPerHour: 20,
     photosPerHour: 60,

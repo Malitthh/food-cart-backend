@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROLES } from '../../src/access.js';
+import { APPLICANTS, ROLES } from '../../src/access.js';
 import { memberView, userView } from '../../src/http/views.js';
 import * as input from '../../src/schemas/input.js';
 import { PASSWORD, addressInput, uniqueEmail } from '../support/data.js';
@@ -25,10 +25,10 @@ describe('R4 sign-up', () => {
     expect(user).toMatchObject({ email: 'grace@foodcart.example', role: 'customer', active: true });
   });
 
-  it.each(ROLES)('is open for a %s only when an admin need not decide', async (as) => {
-    const isOpen = ['customer', 'restaurant', 'farmer'].includes(as);
+  it.each(ROLES)('lets a %s in at once only when an admin need not decide', async (as) => {
+    const isOpen = as !== 'admin';
     expect(problems(input.signup, signupInput({ as }))).toEqual(isOpen ? [] : ['as']);
-    if (isOpen) expect((await signup({ as })).role).toBe(as);
+    if (isOpen) expect(await signup({ as })).toMatchObject({ role: as, approved: as === 'customer' });
   });
 
   it.each(['role', 'active', 'sessionVersion', 'passwordHash'])('never takes the field %s', (field) => {
@@ -104,7 +104,7 @@ describe('R4 an open session', () => {
   });
 
   it('ends when the account is switched off, and stays dead when it comes back', async () => {
-    const [admin, user] = [await shop.as('admin'), await shop.as('employee')];
+    const [admin, user] = [await shop.as('admin'), await shop.as('driver')];
     await users().edit(admin, idOf(user), { active: false });
     expect(await find(user)).toBeNull();
     await users().edit(admin, idOf(user), { active: true });
@@ -135,7 +135,7 @@ describe('R3 the last admin', () => {
 
   it('is still there after two admins demote each other in overlapping calls', async () => {
     const [first, second] = [await shop.as('admin'), await shop.as('admin')];
-    const demote = (by, who) => users().edit(by, idOf(who), { role: 'employee' });
+    const demote = (by, who) => users().edit(by, idOf(who), { role: 'customer' });
     expect(await together(demote(first, second), demote(second, first))).toEqual(['CONFLICT', 'ok']);
     expect(await shop.store.users.count({ role: 'admin', active: true })).toBe(1);
   });
@@ -147,13 +147,15 @@ describe('R3 roles are given by an admin', () => {
     expect(await refusal(users().edit(admin, idOf(admin), { role: 'customer' }))).toEqual(['FORBIDDEN']);
   });
 
-  it.each(ROLES)('who can create a %s that can sign in', async (role) => {
+  it.each(['customer', 'admin'])('who can create a %s that can sign in', async (role) => {
     const email = uniqueEmail();
     const sent = { name: 'Liam Walker', email, password: PASSWORD, role };
     const user = await users().create(input.newUser.parse(sent));
     expect([user.role, idOf(await login(email))]).toEqual([role, idOf(user)]);
     expect(await refusal(users().create(input.newUser.parse(sent)))).toEqual(['CONFLICT']);
-    expect(problems(input.newUser, { ...sent, role: 'owner' })).toEqual(['role']);
+    for (const wrong of ['owner', ...APPLICANTS]) {
+      expect(problems(input.newUser, { ...sent, role: wrong })).toEqual(['role']);
+    }
     expect(problems(input.newUser, { ...sent, password: 'short' })).toEqual(['password']);
   });
 

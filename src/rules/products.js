@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 /** What staff look at: products of farmers, and all photos. */
 export const REVIEW_STATES = Object.freeze(['draft', 'approved', 'rejected']);
-/** What Honeydew proposed to a farm: it waits for the farmer, or the farmer said no. */
+/** What Freshbee proposed to a farm: it waits for the farmer, or the farmer said no. */
 export const OFFER_STATES = Object.freeze(['offered', 'declined']);
 export const PRODUCT_STATES = Object.freeze([...REVIEW_STATES, ...OFFER_STATES]);
 export const CATEGORIES = Object.freeze([
@@ -14,6 +14,7 @@ export const CATEGORIES = Object.freeze([
   'dairy-eggs',
   'grains-flour',
   'spices',
+  'honey-nuts',
 ]);
 /** What fits on one shelf. */
 export const MAX_STOCK = 100_000;

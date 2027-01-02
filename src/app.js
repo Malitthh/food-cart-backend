@@ -21,7 +21,7 @@ const LARGEST_BODY = '20kb';
 export function createApp({ store, config, clock = () => new Date(), log = console, passwords }) {
   const limits = createLimits(config);
   const sessions = createSessions({ store, config, clock });
-  const services = createServices({ store, clock, passwords });
+  const services = createServices({ store, clock, passwords, documentKey: config.documentKey });
   const routes = createRoutes({ store, services, sessions, limits });
 
   const api = express.Router();

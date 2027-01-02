@@ -1,4 +1,5 @@
 import { invalidField } from '../errors.js';
+import { buildingFor } from './reach.js';
 import {
   DEFAULT_REPORT_DAYS,
   MAX_REPORT_DAYS,
@@ -13,24 +14,33 @@ const TOP = 10;
 const GOODS = Object.freeze({ goodsCents: { $sum: '$items.lineCents' } });
 const LARGEST_FIRST = Object.freeze({ $sort: { goodsCents: -1, _id: 1 } });
 
-const STREAMS = Object.freeze(['goodsCents', 'farmersCents', 'deliveryCents', 'transferCents', 'plusCents']);
+const STREAMS = Object.freeze([
+  ...['goodsCents', 'deliveryCents', 'transferCents', 'plusCents'],
+  ...['farmersCents', 'storeCents', 'driverCents'],
+]);
 const ADD_STREAMS = Object.freeze(Object.fromEntries(STREAMS.map((key) => [key, { $sum: `$${key}` }])));
 
 function totalOf(rows) {
   const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
   const totals = Object.fromEntries(STREAMS.map((key) => [key, sum(key)]));
   const orders = sum('orders');
-  const shareCents = totals.goodsCents - totals.farmersCents;
+  const { storeCents, driverCents, transferCents, ...others } = totals;
+  const paidCents = others.goodsCents + others.deliveryCents + transferCents + others.plusCents;
+  // The fee for bringing goods over goes to the store that sends them, so it counts as money of the stores.
+  const storesCents = storeCents + transferCents;
   return {
-    ...totals,
-    shareCents,
-    revenueCents: shareCents + totals.deliveryCents + totals.transferCents + totals.plusCents,
+    ...others,
+    transferCents,
+    storesCents,
+    driversCents: driverCents,
+    paidCents,
+    revenueCents: paidCents - others.farmersCents - storesCents - driverCents,
     orders,
     averageCents: orders === 0 ? 0 : Math.round(totals.goodsCents / orders),
   };
 }
 
-/** Numbers for the people who run Honeydew. */
+/** Numbers for the people who run Freshbee. */
 export function createReportService({ store, shelves, clock }) {
   function range({ from, to }) {
     const last = to ?? dayOf(clock());
@@ -130,8 +140,9 @@ export function createReportService({ store, shelves, clock }) {
       };
     },
 
-    /** What waits for somebody, everywhere or in one warehouse. */
-    async summary({ warehouseId }) {
+    /** What waits for somebody in one store, or in all of them for the admin. */
+    async summary(user, { warehouseId: asked }) {
+      const warehouseId = buildingFor(user, asked);
       const here = warehouseId ? { 'warehouse.id': warehouseId } : {};
       const accepted = { ...here, status: 'processing' };
       const open = { status: { $in: ['pending', 'processing'] } };
@@ -145,7 +156,6 @@ export function createReportService({ store, shelves, clock }) {
         driving: store.runs.count({ ...here, status: 'driving' }),
         coming: store.transfers.count(coming),
         lowStock: shelves.countLow(warehouseId && { warehouseId }),
-        waitingForApproval: store.products.count({ status: 'draft' }),
       };
       const values = await Promise.all(Object.values(counts));
       return Object.fromEntries(Object.keys(counts).map((key, index) => [key, values[index]]));

@@ -139,7 +139,11 @@ describe('R3 a product that somebody still needs', () => {
   it('stays while a truck carries it', async () => {
     const { product, farmer, toDraft } = await draftOf(7);
     const [fromId, toId] = [idOf(shop.home), idOf(await shop.warehouse(COAST))];
-    await shop.services.transfers.plan({ fromId, toId, items: shop.linesOf([[product, 7]]) });
+    await shop.services.transfers.plan(await shop.as('admin'), {
+      fromId,
+      toId,
+      items: shop.linesOf([[product, 7]]),
+    });
     await toDraft();
     expect(await refusal(remove(farmer, product))).toEqual(['CONFLICT']);
   });
@@ -163,14 +167,14 @@ describe('R1 stock changes by hand', () => {
 
   it('keep who did it, where and why', async () => {
     const product = await shop.sell({ stock: 2 });
-    const employee = await shop.as('employee');
+    const owner = await shop.as('store');
     const change = { warehouseId: idOf(shop.home), change: 8, reason: 'Found behind the door' };
-    await shop.services.shelves.correct(employee, idOf(product), change);
+    await shop.services.shelves.correct(owner, idOf(product), change);
     const [entry] = await shop.store.stockChanges.find({ change: 8 });
     expect(entry).toMatchObject({ reason: 'Found behind the door', stockAfter: 10 });
     const ids = [entry.productId, entry.warehouseId, entry.by].map(String);
-    expect(ids).toEqual([product, shop.home, employee].map(idOf));
-    const nowhere = shop.services.shelves.correct(employee, idOf(product), {
+    expect(ids).toEqual([product, shop.home, owner].map(idOf));
+    const nowhere = shop.services.shelves.correct(owner, idOf(product), {
       ...change,
       warehouseId: UNKNOWN_ID,
     });

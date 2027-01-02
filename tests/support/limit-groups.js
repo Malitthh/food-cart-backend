@@ -26,7 +26,7 @@ export const ADDRESS = {
   ...SUBURB,
 };
 export const CATEGORY = is.choice(
-  ...['fruit', 'vegetables', 'berries', 'fish', 'meat', 'dairy-eggs', 'grains-flour', 'spices'],
+  ...['fruit', 'vegetables', 'berries', 'fish', 'meat', 'dairy-eggs', 'grains-flour', 'spices', 'honey-nuts'],
 );
 export const PRODUCT = {
   name: is.text(3, 60),

@@ -31,7 +31,7 @@ The order matters. A person without the right gets 403 before we look at the inp
 ## Checkout, step by step
 
 1. Look for an earlier order with the same `Idempotency-Key`. If there is one, answer with it.
-2. Find the point on the map for the address, and the warehouse that is nearest.
+2. Find the point on the map for the address, and the store that is nearest.
 3. Work out the ways to bring the basket: `near`, or `next` and `transfer` when something is missing there. Take the one the customer chose.
 4. Check that the delivery time is still open for that way, and start a transaction.
 5. For each line, take the stock with one command: _find this shelf if it has enough, and lower it_. The database does this as one step, so two buyers cannot both get the last item.
@@ -41,6 +41,35 @@ The order matters. A person without the right gets 403 before we look at the inp
 
 The browser sends ids, quantities, an address, a delivery time and the chosen way. Prices, distances and totals never come from it. It may send the total that the customer saw (`expectedCents`): if that is no longer right, the API asks again instead of charging more. Step 1 is first on purpose: a repeated order gets its answer, even when its delivery time has closed since.
 
+## From the order to the door
+
+```mermaid
+flowchart LR
+  O[Order placed] --> S[Nearest store<br/>hears it]
+  S -->|accepts and packs| J[Drivers nearby<br/>hear it]
+  J -->|first yes has the job| D[Picks up, delivers]
+  D --> R[Buyer rates the store<br/>and the driver]
+  S -->|no answer in time| A[Admin sees it]
+  J -->|nobody takes it| A
+```
+
+A message is saved in the same transaction as the step it tells about, so there is no step without its message and no message without its step. `src/rules/waiting.js` says how long is too long. Nothing runs in the background for that: the page of the admin asks the rule each time it opens, so a late order cannot be missed because a timer stopped.
+
+Who can bring an order is a question of distance and weight: `src/rules/carry.js`. Somebody on foot gets small orders around the corner, a van gets all of them. Two drivers who say yes at the same moment both try to put the order on a run of their own, and only one of them can.
+
+## Somebody wants to join
+
+| State      | Who acts      | What is possible                                                         |
+| ---------- | ------------- | ------------------------------------------------------------------------ |
+| `draft`    | the applicant | fill in the form, add and remove papers, send it when nothing is missing |
+| `sent`     | the admin     | open the papers, say yes, or send it back with a reason                  |
+| `returned` | the applicant | the same as in a draft, with the reason on top                           |
+| `approved` | both          | the account works. New papers before the old ones run out                |
+
+`src/rules/applications.js` says which papers each role needs. A yes names the version that the admin has read, so a form that changed meanwhile is not approved unseen. A store gets its building and a driver the vehicle in the same transaction.
+
+The papers go the way of a photo, described below, with two differences: they are encrypted before they are saved, and no address gives them to anybody but the owner and the admin.
+
 ## A photo, step by step
 
 1. The guards look at the session and the role. Only then the body is read, at most 8 MB, and only at this one address. Everywhere else 20 kB stay the limit.
@@ -48,9 +77,9 @@ The browser sends ids, quantities, an address, a delivery time and the chosen wa
 3. The head of the file says what it is. Its name and type are not believed. JPEG, PNG and WebP go on. SVG, GIF, moving pictures and more than 50 million pixels do not.
 4. [sharp](https://sharp.pixelplumbing.com) turns the picture upright, makes it at most 1600 pixels long, and gives back the plain colours. The place, the camera and everything else in the file end here.
 5. From these colours we write a new WebP, with less quality until it fits into 400 kB. The sent file is never saved.
-6. The photo waits as a `draft`, like a product. An employee says yes, or no with a reason.
+6. The photo waits as a `draft`, like a product. An admin says yes, or no with a reason.
 
-`GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for staff. Everybody else gets the same 404 as for an id that never existed. When an admin switches a farmer off, the farm and all its photos hide in the same way. Nothing is deleted, because an admin also switches people on again.
+`GET /photos/{id}` gives an approved photo to everybody. A waiting or refused one exists only for its farmer and for the admin. Everybody else gets the same 404 as for an id that never existed. When an admin switches a farmer off, the farm and all its photos hide in the same way. Nothing is deleted, because an admin also switches people on again.
 
 ## The photo of a product
 
@@ -62,15 +91,15 @@ A line of an order shows the photo that its product has in the shop today, not t
 
 ## A product needs two yeses
 
-| Who starts | First step                                   | Second step                                                     |
-| ---------- | -------------------------------------------- | --------------------------------------------------------------- |
-| Farmer     | creates a product: `draft`                   | staff say yes: `approved`, or no: `rejected`                    |
-| Honeydew   | creates it for one farm: `offered`           | the farmer says yes: `approved`, or no: `declined`              |
-| Honeydew   | the same, but the farmer wants another price | it becomes a `draft` with the new price, and staff decide again |
+| Who starts | First step                                   | Second step                                                         |
+| ---------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| Farmer     | creates a product: `draft`                   | an admin says yes: `approved`, or no: `rejected`                    |
+| Freshbee   | creates it for one farm: `offered`           | the farmer says yes: `approved`, or no: `declined`                  |
+| Freshbee   | the same, but the farmer wants another price | it becomes a `draft` with the new price, and an admin decides again |
 
 An offer has states of its own because every other rule asks for `draft`, `approved` or `rejected` by name. Shop, review, deliveries and stock leave an offer alone without knowing that offers exist.
 
-Each change of an offer gives it a new version number, and the answer of the farmer must name the version. Without it, a price that staff change in the same second would be accepted unseen.
+Each change of an offer gives it a new version number, and the answer of the farmer must name the version. Without it, a price that changes in the same second would be accepted unseen.
 
 ## Decisions, and what they cost
 
@@ -82,7 +111,7 @@ Each change of an offer gives it a new version number, and the answer of the far
 
 **Limits are counted inside one program.** Two servers would each allow ten wrong logins. Before you run more than one, give `express-rate-limit` a shared store.
 
-**The rating is stored with the product.** Each product keeps the sum and the number of its stars, so a list of 24 products needs no extra search. The cost: a changed review must correct the sum in the same transaction.
+**The rating is stored with the product, the store and the driver.** Each keeps the sum and the number of its stars, so a list of 24 products needs no extra search. The cost: a changed review must correct the sum in the same transaction.
 
 **Photos lie in the database.** A backup has everything, both stores work the same, and deleting a farm photo is one transaction. The bytes have a collection of their own, so a list can never load them. The cost: the database does the work of a file server. With thousands of farms, move `photoFiles` to a file store.
 
@@ -90,8 +119,12 @@ Each change of an offer gives it a new version number, and the answer of the far
 
 **Numbers do not count.** An order is called `FC-7K3F-9QXD`, not number 1,204. Two orders a week apart would tell any customer how much we sell.
 
-**The shop says less than it knows.** Stock ends at ten, which means "ten or more", delivery times say "2 left" only when it is true, and what Honeydew keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers and staff see the exact numbers. The cost: two views of one product.
+**The shop says less than it knows.** Stock ends at ten, which means "ten or more", delivery times say "2 left" only when it is true, and what Freshbee keeps is shown to farmers, not to customers. The percentages in this code are samples. A real shop keeps its own out of a public repo. Farmers, stores and the admin see the exact numbers. The cost: two views of one product.
 
-**One order comes from one warehouse.** If the nearest one lacks something, the customer chooses: everything from the next one, or wait until the missing goods are moved. We never send two vans to one door.
+**One order comes from one store.** If the nearest one lacks something, the customer chooses: something similar that is there, everything from the next one, or wait until the missing goods come with the next supply trip. We never send two vans to one door.
 
-**Money for farmers is written down at the door.** Each delivered order makes one row for each farm. A payout marks those rows, and a marked row cannot be paid again.
+**A store comes only as far as it pays.** Nobody drives 85 km for one garlic. Homes get food from stores within 20 km. A restaurant further away can order too when the basket is large, and pays for each extra kilometre. The limit follows the sum, so the answer to a basket says what is missing for it.
+
+**Money is written down at the door.** Each delivered order makes one row for each farm, one for the store that packed it, one for the driver, and one for a store that sent goods. A payout marks those rows, and a marked row cannot be paid again.
+
+**The driver gets the whole fee, also when delivery is free.** Then it comes from the part of Freshbee. So a small order can cost us money, and the sales report shows that day below zero instead of hiding it.

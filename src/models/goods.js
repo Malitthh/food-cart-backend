@@ -27,6 +27,8 @@ const warehouse = new Schema(
     lat: degree,
     lng: degree,
     active: { type: Boolean, required: true },
+    ratingSum: { ...amount, default: 0 },
+    ratingCount: { ...amount, default: 0 },
   },
   options,
 );
@@ -54,7 +56,7 @@ const product = new Schema(
     status: { ...text, enum: PRODUCT_STATES },
     // Why staff said no, or why the farmer declined an offer.
     rejectionReason: textOrEmpty,
-    // Only for a product that Honeydew proposed. It stays after the yes, as a record.
+    // Only for a product that Freshbee proposed. It stays after the yes, as a record.
     offer: {
       type: new Schema({ by: { type: person, required: true }, at: when, version: amount }, plain),
       default: null,
@@ -82,6 +84,8 @@ const shelf = new Schema(
     quantity: amount,
     // Copied from the product, so one search finds everything that runs low.
     lowStockAt: amount,
+    // When the store asked the farm for more. Empty again as soon as goods arrive.
+    askedAt: { type: Date, default: null },
   },
   options,
 );

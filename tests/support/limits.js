@@ -29,6 +29,7 @@ import {
   address,
   items,
 } from './limit-groups.js';
+import { JOINING_LIMITS } from './joining-limits.js';
 import { WORK_LIMITS } from './work-limits.js';
 
 /**
@@ -37,6 +38,7 @@ import { WORK_LIMITS } from './work-limits.js';
  * @type {Record<string, { as?: string, fresh?: boolean, body?: () => object, query?: object, fields: object }>}
  */
 export const LIMITS = {
+  ...JOINING_LIMITS,
   ...WORK_LIMITS,
   'post /auth/signup': {
     body: () => ({ name: 'Emma Clarke', email: uniqueEmail(), password: 'four quiet green owls' }),
@@ -44,7 +46,7 @@ export const LIMITS = {
       name: is.text(3, 60),
       email: is.email,
       password: is.newPassword,
-      as: is.choice('customer', 'restaurant', 'farmer'),
+      as: is.choice('customer', 'restaurant', 'farmer', 'store', 'driver'),
     },
   },
   'post /auth/login': {

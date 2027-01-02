@@ -1,22 +1,23 @@
 import { conflict, invalidField, notFound } from '../errors.js';
 import { ON_THE_MOVE, OPEN_STATES } from '../rules/order-states.js';
-import { LONGEST_KM, nearestFirst } from '../rules/route.js';
+import { DELIVERY } from '../rules/money.js';
+import { nearestFirst } from '../rules/route.js';
+import { ownBuilding } from './reach.js';
 import { isDuplicate } from '../store/types.js';
 import { locate } from './locate.js';
 
-const FIELDS = Object.freeze({ name: 'town', postalCode: 'postalCode', pin: 'pin' });
 const HOME = Object.freeze({ name: 'city', postalCode: 'postalCode', pin: 'pin' });
 
 /** What other rows keep of a warehouse. */
 export const toPlace = ({ _id, id = _id, name, town }) => ({ id: String(id), name, town });
 
-/** The buildings in the cities. Homes are served from the nearest one that is open. */
+/** The buildings of the stores. Homes are served from the nearest one that is open. */
 export function createWarehouseService({ store, shelves }) {
   const list = (filter) => store.warehouses.find(filter, { sort: { name: 1 } });
 
   async function get(id) {
     const warehouse = await store.warehouses.findOne({ _id: id });
-    if (!warehouse) throw notFound('The warehouse');
+    if (!warehouse) throw notFound('The store');
     return warehouse;
   }
 
@@ -24,7 +25,7 @@ export function createWarehouseService({ store, shelves }) {
     try {
       return await work();
     } catch (error) {
-      if (isDuplicate(error)) throw conflict('There is already a warehouse with this name.');
+      if (isDuplicate(error)) throw conflict('There is already a store with this name.');
       throw error;
     }
   }
@@ -33,7 +34,7 @@ export function createWarehouseService({ store, shelves }) {
     // Like the last admin in users.js: one shared row, so two people closing the last two clash.
     await tx.counters.update({ _id: 'warehouses' }, { $inc: { value: 1 } });
     const others = await tx.warehouses.count({ active: true, _id: { $ne: id } });
-    if (others === 0) throw invalidField('active', 'This is the last open warehouse');
+    if (others === 0) throw invalidField('active', 'This is the last open store');
   }
 
   async function watch(warehouse) {
@@ -57,25 +58,29 @@ export function createWarehouseService({ store, shelves }) {
     };
   }
 
+  async function setOpen(tx, id, active) {
+    if (!active) await refuseLast(tx, id);
+    return tx.warehouses.update({ _id: id }, { $set: { active } });
+  }
+
   return {
     get,
+    /** Part of switching the owner off or on. */
+    setOpen,
     listOpen: () => list({ active: true }),
 
-    /** The nearest one to a suburb. `delivers` is false when even that is too far away. */
+    /** The nearest one to a suburb. `delivers` is false when that is too far away for a home. */
     async nearest({ city, postalCode }) {
       const home = locate({ name: city, postalCode }, HOME);
       const [warehouse] = nearestFirst(await list({ active: true }), home);
-      if (!warehouse) throw notFound('A warehouse');
-      return { warehouse, km: warehouse.km, delivers: warehouse.km <= LONGEST_KM };
+      if (!warehouse) throw notFound('A store');
+      return { warehouse, km: warehouse.km, delivers: warehouse.km <= DELIVERY.nearKm };
     },
 
-    /** For the people who watch the stock: one line for each building. */
-    watchAll: async () => Promise.all((await list({})).map(watch)),
-
-    create({ town, postalCode, pin, ...input }) {
-      const { name, lat, lng } = locate({ name: town, postalCode, pin }, FIELDS);
-      const warehouse = { ...input, town: name, postalCode, lat, lng, active: true };
-      return refuseSameName(() => store.warehouses.insert(warehouse));
+    /** For the people who watch the stock: one line for each building they may see. */
+    async watchAll(user) {
+      const own = ownBuilding(user);
+      return Promise.all((await list(own ? { _id: own } : {})).map(watch));
     },
 
     async edit(id, changes) {

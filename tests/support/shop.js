@@ -4,6 +4,7 @@ import { AppError } from '../../src/errors.js';
 import * as input from '../../src/schemas/input.js';
 import { newRun, newVehicle } from '../../src/schemas/runs.js';
 import { createServices } from '../../src/services/index.js';
+import { locate } from '../../src/services/locate.js';
 import { createPasswords } from '../../src/services/passwords.js';
 import { createMemoryStore } from '../../src/store/memory.js';
 import { prepareStore } from '../../src/store/types.js';
@@ -55,12 +56,31 @@ export async function openShop({ now = MORNING } = {}) {
   const store = await openStore();
   const time = { now: new Date(now) };
   const services = createServices({ store, clock: () => time.now, passwords: cheapPasswords });
-  const { accounts, farms, orders, products, runs, shelves, vehicles, warehouses } = services;
+  const { accounts, farms, orders, products, runs, shelves, vehicles } = services;
 
   /** The account as it is now. The server reads it again for every request too. */
   const fresh = ({ _id }) => store.users.findOne({ _id });
-  const as = (role) =>
-    accounts.createUser({ name: `Test ${role}`, email: uniqueEmail(role), password: PASSWORD, role });
+  /** A store as an approval makes it. */
+  async function warehouse(changes) {
+    const { town, postalCode, ...details } = warehouseInput(changes);
+    const { name, ...point } = locate({ name: town, postalCode }, { name: 'town', postalCode: 'postalCode' });
+    return store.warehouses.insert({ ...details, ...point, town: name, active: true });
+  }
+  /** The nearest store of everybody, unless a test adds others. */
+  const home = await warehouse();
+  const { lat, lng, town, postalCode } = home;
+  /** What an approval writes into the account. Without anything else, people work at the nearest store. */
+  const OPENED = {
+    store: { warehouseId: home._id },
+    driver: { ride: 'van', base: { town, postalCode, lat, lng } },
+  };
+  /** An account that is open already. How somebody gets there is tested in applications.test.js. */
+  const as = (role, changes) =>
+    accounts.createUser({
+      ...{ name: `Test ${role}`, email: uniqueEmail(role), password: PASSWORD, role, approved: true },
+      ...OPENED[role],
+      ...changes,
+    });
   /** A farmer who may sell, because we know the farm. */
   async function farmer(changes) {
     const user = await as('farmer');
@@ -80,15 +100,11 @@ export async function openShop({ now = MORNING } = {}) {
     return helpers.get(role);
   };
 
-  const warehouse = (changes) => warehouses.create(warehouseInput(changes));
-  /** The nearest warehouse of everybody, unless a test adds others. */
-  const home = await warehouse();
-
   /** Somebody counted: changes what lies on one shelf, in as many steps as it needs. */
   async function count({ _id }, change, shelf = home) {
     const step = Math.sign(change) * Math.min(Math.abs(change), 2000);
     const counted = { warehouseId: idOf(shelf), change: step, reason: 'Counted' };
-    await shelves.correct(await helper('employee'), String(_id), counted);
+    await shelves.correct(await helper('admin'), String(_id), counted);
     if (step !== change) await count({ _id }, change - step, shelf);
   }
   const shelfOf = async (product, shelf = home) =>
@@ -121,15 +137,21 @@ export async function openShop({ now = MORNING } = {}) {
   }
   const buy = async (...sent) => (await checkout(...sent)).order;
 
-  const addVehicle = (changes) =>
-    vehicles.create(newVehicle.parse(vehicleInput({ warehouseId: idOf(home), ...changes })));
+  const addVehicle = async (changes) =>
+    vehicles.create(
+      await helper('admin'),
+      newVehicle.parse(vehicleInput({ warehouseId: idOf(home), ...changes })),
+    );
 
   /** Puts orders of one delivery time on a run, with a driver and a vehicle of its own. */
   async function planRun(own, { driver, vehicle, type = 'lorry' } = {}) {
     const person = driver ?? (await as('driver'));
     const van = vehicle ?? (await addVehicle({ type }));
     const ids = { driverId: idOf(person), vehicleId: idOf(van), orderIds: own.map(idOf) };
-    return { driver: person, run: await runs.plan(newRun.parse({ ...own[0].delivery, ...ids })) };
+    return {
+      driver: person,
+      run: await runs.plan(await helper('admin'), newRun.parse({ ...own[0].delivery, ...ids })),
+    };
   }
   /** The driver finishes every stop of this kind. */
   async function finishStops({ driver, run }, kind) {
@@ -148,13 +170,13 @@ export async function openShop({ now = MORNING } = {}) {
     },
     delivered: (order) => finishStops(running.get(idOf(order)), 'home'),
   };
-  const orderNow = (order) => orders.getAny(idOf(order));
+  const orderNow = (order) => helper('admin').then((admin) => orders.getAny(admin, idOf(order)));
   /** Brings an order through the given steps, each done by the person who does it in real life. */
   async function advance(order, ...names) {
-    const employee = await helper('employee');
+    const admin = await helper('admin');
     for (const status of names) {
       if (steps[status]) await steps[status](order);
-      else await orders.changeStatus(employee, idOf(order), { status });
+      else await orders.changeStatus(admin, idOf(order), { status });
     }
     return orderNow(order);
   }
